@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-01b';
+var APP_VERSION='2026-12-01c';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8297,36 +8297,67 @@ window.__dataReady.then(data => {
   // ตัดตัวเลือกเดือน/ปีออกให้กระชับ (แสดงปีล่าสุด+ทุกเดือนที่มีข้อมูลเสมอ) และเพิ่มคลิกตัวเลขเพื่อดูรายละเอียดได้
   // แถบเตือน: รายการเสียหายซ้ำ (แถวเหมือนกันทุกช่อง) — ข้อมูลมาจากชีทผ่าน Apps Script ซึ่งลบแล้วใส่ใหม่ทั้งชุดทุกครั้ง
   // ซ้ำที่ฐานข้อมูล = ซ้ำที่ชีทต้นทาง → ต้องแก้ที่ชีท (ลบที่ฐานข้อมูลจะถูกซิงก์ทับ) · แสดงเฉพาะแอดมิน
+  // ตรวจแล้วว่าไม่ซ้ำจริง (เช่น บิลลงสินค้าเท่ากัน 2 บรรทัดจริง) → กด "ตรวจแล้ว ไม่ซ้ำ" รายการนั้นจะไม่เตือนอีก (เก็บใน damage_dup_ok ใช้ร่วมกันทุกเครื่อง)
   function DamageDupWarning({isAdmin}){
+    const LS='damage_dup_ok';
     const [open,setOpen]=useState(false);
+    const [showAck,setShowAck]=useState(false);
+    const [msg,setMsg]=useState('');
+    const [okSet,setOkSet]=useState(()=>{try{return new Set(JSON.parse(localStorage.getItem(LS)||'[]'));}catch(e){return new Set();}});
+    const persist=n=>{try{localStorage.setItem(LS,JSON.stringify([...n]));}catch(e){}};
+    useEffect(()=>{
+      if(!isAdmin)return;
+      DB.from('damage_dup_ok').select('key').then(({data,error})=>{
+        if(error||!data)return;
+        const n=new Set(data.map(r=>r.key));setOkSet(n);persist(n);
+      }).catch(()=>{});
+    },[isAdmin]);
+    const mark=(k,on)=>{
+      setOkSet(prev=>{const n=new Set(prev);if(on)n.add(k);else n.delete(k);persist(n);return n;});
+      const q=on?DB.from('damage_dup_ok').upsert([{key:k}],{onConflict:'key'}):DB.from('damage_dup_ok').delete().eq('key',k);
+      q.then(({error})=>setMsg(error?'บันทึกในเครื่องนี้เท่านั้น — ยังไม่ได้รัน SQL ไฟล์ supabase-damage-dup-ok.sql เครื่องอื่นจะยังเห็นแถบเตือนเดิม':'')).catch(()=>setMsg('บันทึกในเครื่องนี้เท่านั้น'));
+    };
     if(!isAdmin)return null;
     const items=D.damageItems||[];
     const key=x=>[x.year,x.month,x.code_type,x.customer_name,x.bill_no,x.product_name,x.qty,x.amount,x.reason].join('|');
     const g={};items.forEach(x=>{(g[key(x)]=g[key(x)]||[]).push(x);});
-    const dups=Object.values(g).filter(a=>a.length>1);
-    if(!dups.length)return null;
-    const extra=dups.reduce((a,x)=>a+x.length-1,0);
-    const baht=dups.reduce((a,x)=>a+(x.length-1)*(Number(x[0].amount)||0),0);
-    const piles=dups.reduce((a,x)=>a+(x.length-1)*(Number(x[0].qty)||0),0);
-    const byYM={};
-    dups.forEach(a=>{const k=a[0].year*100+a[0].month;(byYM[k]=byYM[k]||[]).push(a);});
-    const yms=Object.keys(byYM).map(Number).sort((a,b)=>b-a);
+    // กุญแจจำค่า "ตรวจแล้ว" รวมจำนวนสำเนาด้วย — ถ้าสำเนาเพิ่มขึ้นภายหลัง จะเตือนใหม่
+    const all=Object.entries(g).filter(([,a])=>a.length>1).map(([k,a])=>({k:k+'|x'+a.length,a}));
+    if(!all.length)return null;
+    const act=all.filter(o=>!okSet.has(o.k)),ack=all.filter(o=>okSet.has(o.k));
     const adjacent=a=>{const ids=a.map(x=>Number(x.id)).sort((p,q)=>p-q);for(let i=1;i<ids.length;i++)if(ids[i]-ids[i-1]<=1)return true;return false;};
-    return <div style={{gridColumn:'1 / -1',margin:'0 0 14px',padding:'10px 14px',borderRadius:12,background:'#fffbeb',border:'1px solid #fde68a',color:'#92400e',fontSize:13.5,lineHeight:1.7}}>
+    const btn={marginLeft:8,padding:'2px 10px',borderRadius:8,border:'1.5px solid #f59e0b',background:'#fff',color:'#92400e',fontSize:12,fontWeight:700,cursor:'pointer',fontFamily:'inherit'};
+    const line=(o,i,done)=>{const a=o.a;return <div key={o.k} style={{fontSize:12.5,paddingLeft:10,opacity:done?0.65:1}}>
+      • {a[0].bill_no||'–'} · {a[0].customer_name||'–'} · {a[0].product_name||'–'}{a[0].qty?' · '+fmt(a[0].qty)+' ต้น':''} · {fmt(a[0].amount,2)} บาท <b>× {a.length}</b>
+      {!done&&(adjacent(a)?<span style={{color:'#b45309'}}> — อยู่ติดกัน อาจเป็นรายการเดียวกันที่ลงจริง 2 บรรทัด ตรวจกับบิล</span>:<span style={{color:'#b91c1c'}}> — ซ้ำห่างกัน น่าจะคัดลอกซ้ำ</span>)}
+      <button type="button" onClick={()=>mark(o.k,!done)} style={btn}>{done?'ยกเลิก':'ตรวจแล้ว ไม่ซ้ำ'}</button>
+    </div>;};
+    const box={gridColumn:'1 / -1',margin:'0 0 14px',padding:'10px 14px',borderRadius:12,background:'#fffbeb',border:'1px solid #fde68a',color:'#92400e',fontSize:13.5,lineHeight:1.7};
+    const ackBlock=ack.length>0&&<div style={{marginTop:8,fontSize:12.5,color:'#78716c'}}>
+      ตรวจแล้วว่าไม่ซ้ำ {ack.length} รายการ <button type="button" onClick={()=>setShowAck(v=>!v)} style={btn}>{showAck?'ซ่อน':'ดู / ยกเลิก'}</button>
+      {showAck&&<div style={{marginTop:6}}>{ack.map((o,i)=>line(o,i,true))}</div>}
+    </div>;
+    if(!act.length)return <div style={{...box,background:'#f8fafc',border:'1px solid #e2e8f0',color:'#64748b',fontSize:12.5,padding:'6px 14px'}}>{ackBlock}{msg&&<div style={{color:'#b45309'}}>{msg}</div>}</div>;
+    const extra=act.reduce((n,o)=>n+o.a.length-1,0);
+    const baht=act.reduce((n,o)=>n+(o.a.length-1)*(Number(o.a[0].amount)||0),0);
+    const piles=act.reduce((n,o)=>n+(o.a.length-1)*(Number(o.a[0].qty)||0),0);
+    const byYM={};
+    act.forEach(o=>{const k=o.a[0].year*100+o.a[0].month;(byYM[k]=byYM[k]||[]).push(o);});
+    const yms=Object.keys(byYM).map(Number).sort((p,q)=>q-p);
+    return <div style={box}>
       <b>⚠️ พบรายการเสียหายซ้ำ {extra} แถว</b> ({piles>0?fmt(piles)+' ต้น · ':''}{fmt(baht,2)} บาท) — ยอดเสียหายของเดือนที่เกี่ยวข้องอาจสูงเกินจริง
-      <button type="button" onClick={()=>setOpen(v=>!v)} style={{marginLeft:10,padding:'3px 12px',borderRadius:8,border:'1.5px solid #f59e0b',background:'#fff',color:'#92400e',fontSize:12.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{open?'ซ่อนรายการ':'ดูรายการที่ซ้ำ'}</button>
+      <button type="button" onClick={()=>setOpen(v=>!v)} style={{...btn,marginLeft:10,fontSize:12.5,padding:'3px 12px'}}>{open?'ซ่อนรายการ':'ดูรายการที่ซ้ำ'}</button>
       {open&&<div style={{marginTop:10,color:'#44403c'}}>
         {yms.map(ym=>{const arr=byYM[ym];const y=Math.floor(ym/100),m=ym%100;
-          const mb=arr.reduce((a,x)=>a+(x.length-1)*(Number(x[0].amount)||0),0);
+          const mb=arr.reduce((n,o)=>n+(o.a.length-1)*(Number(o.a[0].amount)||0),0);
           return <div key={ym} style={{marginBottom:10}}>
-            <div style={{fontWeight:800,color:'#78350f'}}>{MONTHS_TH_SHORT[m-1]} {y} — เกิน {arr.reduce((a,x)=>a+x.length-1,0)} แถว · {fmt(mb,2)} บาท</div>
-            {arr.sort((p,q)=>String(p[0].bill_no).localeCompare(String(q[0].bill_no))).map((a,i)=><div key={i} style={{fontSize:12.5,paddingLeft:10}}>
-              • {a[0].bill_no||'–'} · {a[0].customer_name||'–'} · {a[0].product_name||'–'}{a[0].qty?' · '+fmt(a[0].qty)+' ต้น':''} · {fmt(a[0].amount,2)} บาท <b>× {a.length}</b>
-              {adjacent(a)?<span style={{color:'#b45309'}}> — อยู่ติดกัน อาจเป็นรายการเดียวกันที่ลงจริง 2 บรรทัด ตรวจกับบิล</span>:<span style={{color:'#b91c1c'}}> — ซ้ำห่างกัน น่าจะคัดลอกซ้ำ</span>}
-            </div>)}
+            <div style={{fontWeight:800,color:'#78350f'}}>{MONTHS_TH_SHORT[m-1]} {y} — เกิน {arr.reduce((n,o)=>n+o.a.length-1,0)} แถว · {fmt(mb,2)} บาท</div>
+            {arr.sort((p,q)=>String(p.a[0].bill_no).localeCompare(String(q.a[0].bill_no))).map((o,i)=>line(o,i,false))}
           </div>;})}
-        <div style={{fontSize:12.5,color:'#7c2d12',borderTop:'1px dashed #fcd34d',paddingTop:8}}>วิธีแก้: ลบแถวที่ซ้ำที่ <b>ชีท "รับคืนสินค้า-เสียหายหน้างาน บางเลน รหัสREB-ROB"</b> แล้วรอซิงก์ — ลบในฐานข้อมูลโดยตรงไม่ได้ เพราะรอบซิงก์ถัดไปจะดึงจากชีทมาใส่ทับ</div>
+        <div style={{fontSize:12.5,color:'#7c2d12',borderTop:'1px dashed #fcd34d',paddingTop:8}}>ถ้าซ้ำจริง: ลบแถวที่ซ้ำที่ <b>ชีท "รับคืนสินค้า-เสียหายหน้างาน บางเลน รหัสREB-ROB"</b> แล้วรอซิงก์ — ลบในฐานข้อมูลโดยตรงไม่ได้ เพราะรอบซิงก์ถัดไปจะดึงจากชีทมาใส่ทับ · ถ้าตรวจกับบิลแล้วไม่ซ้ำ กด "ตรวจแล้ว ไม่ซ้ำ" ที่รายการนั้น</div>
       </div>}
+      {ackBlock}
+      {msg&&<div style={{marginTop:6,fontSize:12.5,color:'#b45309'}}>{msg}</div>}
     </div>;
   }
 
@@ -14298,7 +14329,7 @@ window.__dataReady.then(data => {
   // ---------- สำรองข้อมูลลงเครื่อง (เฉพาะผู้ดูแลระบบ) ----------
   // กดปุ่ม → ดึงข้อมูลทุกตารางสำคัญ (อ่านอย่างเดียว) → ดาวน์โหลดเป็นไฟล์ .json ลงเครื่องที่กด · จำวันที่สำรองล่าสุดไว้ในเครื่องนี้ แล้วเตือนว่าไม่ได้สำรองมากี่วัน
   // (รูปถ่ายไม่รวมในไฟล์ — ไฟล์เก็บรายการ URL รูปไว้ · รูปสำรองด้วยสคริปต์ tools/backup-supabase.cjs)
-  const BACKUP_TABLES=["accident_reports","blow_counts","calibration_items","cancel_causes","capacity_config","cement_addition_log","cement_config","cement_usage","concrete_mix_design","concrete_results","concrete_unit_weight_tests","damage_items","damage_sales","foreman_reports","materials_daily","mix_targets","monthly_input","panel_monthly","pending_work","pile_fail_inspections","pile_materials_state","pile_output","plant_amp_readings","plant_amp_spec","plate_usage","pour_daily","production_monthly","qc_check_images","qc_check_items","qc_checklist","qc_checks","qc_elongation_spec","qc_inspectors","qc_production_day","quality_decade","quality_report_images","quality_reports","repair_assets","repair_causes","repair_events","repair_expense_details","repair_line_items","repair_requests","repair_staff","sand_fm_tests","sand_moisture_tests","sand_organic_tests","sand_silt_spec","sand_silt_tests","stone_gradation_tests","transport_assignments","transport_day_notes","transport_drivers","transport_trips","transport_vehicles","transport_workdays","worktrack_raft_info","worktrack_raft_parts","worktrack_tasks","worktrack_users"];
+  const BACKUP_TABLES=["accident_reports","blow_counts","calibration_items","cancel_causes","capacity_config","cement_addition_log","cement_config","cement_usage","concrete_mix_design","damage_dup_ok","concrete_results","concrete_unit_weight_tests","damage_items","damage_sales","foreman_reports","materials_daily","mix_targets","monthly_input","panel_monthly","pending_work","pile_fail_inspections","pile_materials_state","pile_output","plant_amp_readings","plant_amp_spec","plate_usage","pour_daily","production_monthly","qc_check_images","qc_check_items","qc_checklist","qc_checks","qc_elongation_spec","qc_inspectors","qc_production_day","quality_decade","quality_report_images","quality_reports","repair_assets","repair_causes","repair_events","repair_expense_details","repair_line_items","repair_requests","repair_staff","sand_fm_tests","sand_moisture_tests","sand_organic_tests","sand_silt_spec","sand_silt_tests","stone_gradation_tests","transport_assignments","transport_day_notes","transport_drivers","transport_trips","transport_vehicles","transport_workdays","worktrack_raft_info","worktrack_raft_parts","worktrack_tasks","worktrack_users"];
   const BACKUP_KEY='rmc_last_backup';
   function BackupBar({currentUser}){
     const [last,setLast]=React.useState(()=>{try{return localStorage.getItem(BACKUP_KEY)||'';}catch(e){return '';}});
