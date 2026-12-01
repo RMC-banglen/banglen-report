@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-01c';
+var APP_VERSION='2026-12-01d';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8337,7 +8337,7 @@ window.__dataReady.then(data => {
       ตรวจแล้วว่าไม่ซ้ำ {ack.length} รายการ <button type="button" onClick={()=>setShowAck(v=>!v)} style={btn}>{showAck?'ซ่อน':'ดู / ยกเลิก'}</button>
       {showAck&&<div style={{marginTop:6}}>{ack.map((o,i)=>line(o,i,true))}</div>}
     </div>;
-    if(!act.length)return <div style={{...box,background:'#f8fafc',border:'1px solid #e2e8f0',color:'#64748b',fontSize:12.5,padding:'6px 14px'}}>{ackBlock}{msg&&<div style={{color:'#b45309'}}>{msg}</div>}</div>;
+    if(!act.length)return null;   // ตรวจแล้วไม่ซ้ำทุกรายการ → ไม่แสดงอะไรเลย
     const extra=act.reduce((n,o)=>n+o.a.length-1,0);
     const baht=act.reduce((n,o)=>n+(o.a.length-1)*(Number(o.a[0].amount)||0),0);
     const piles=act.reduce((n,o)=>n+(o.a.length-1)*(Number(o.a[0].qty)||0),0);
