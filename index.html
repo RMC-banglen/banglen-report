@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-11-24h';
+var APP_VERSION='2026-12-01a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1451,7 +1451,93 @@ window.__dataReady.then(data => {
   }
 
 
+  // ============================================================
+  // ภาพรวมการผลิต — แผ่นกันดิน: คิวผลิต–ขนส่งรายเดือน (กรอกเอง · ตาราง panel_monthly · แยกจากเสาเข็ม)
+  // ============================================================
+  function PanelOverview({year,canEdit}){
+    const MTH=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    const [rows,setRows]=useState(null);
+    const [missing,setMissing]=useState(false);
+    const [draft,setDraft]=useState({});
+    const [open,setOpen]=useState(false);
+    const [saving,setSaving]=useState(false);
+    const [msg,setMsg]=useState('');
+    const load=()=>{
+      DB.from('panel_monthly').select('*').eq('year',Number(year)).then(({data,error})=>{
+        if(error){setMissing(true);setRows({});return;}
+        setMissing(false);const m={};(data||[]).forEach(r=>{m[r.month]=r;});setRows(m);
+      }).catch(()=>{setMissing(true);setRows({});});
+    };
+    useEffect(()=>{setRows(null);setDraft({});setMsg('');load();},[year]);
+    if(rows===null)return <div className="empty">กำลังโหลด…</div>;
+    const toN=v=>{const n=Number(v);return v===''||v==null||!isFinite(n)?null:n;};
+    const months=[1,2,3,4,5,6,7,8,9,10,11,12];
+    const saved=(m,f)=>rows[m]&&rows[m][f]!=null?Number(rows[m][f]):null;
+    const prod=months.map(m=>saved(m,'produced')),trn=months.map(m=>saved(m,'transport'));
+    let last=-1;months.forEach((m,i)=>{if(prod[i]!=null||trn[i]!=null)last=i;});
+    const hasData=last>=0;
+    const cats=months.slice(0,last+1).map(m=>MTH[m-1]);
+    const pS=prod.slice(0,last+1),tS=trn.slice(0,last+1);
+    const sumP=pS.reduce((a,v)=>a+(v||0),0),sumT=tS.reduce((a,v)=>a+(v||0),0);
+    const net=sumP-sumT;
+    const nMonths=pS.filter(v=>v!=null).length;
+    const val=(m,f)=>{const k=m+'|'+f;if(draft[k]!==undefined)return draft[k];const v=saved(m,f);return v==null?'':String(v);};
+    const dirtyMonths=[...new Set(Object.keys(draft).map(k=>Number(k.split('|')[0])))];
+    const save=()=>{
+      const recs=dirtyMonths.map(m=>({year:Number(year),month:m,produced:toN(val(m,'produced')),transport:toN(val(m,'transport')),updated_at:new Date().toISOString()}));
+      if(!recs.length)return;
+      setSaving(true);setMsg('');
+      DB.from('panel_monthly').upsert(recs,{onConflict:'year,month'}).then(({error})=>{
+        setSaving(false);
+        if(error){setMsg('❌ '+error.message+(/panel_monthly/.test(error.message)?' — ต้องรันไฟล์ supabase-panel-monthly.sql ก่อน':''));return;}
+        setDraft({});setMsg('✅ บันทึกแล้ว '+recs.length+' เดือน');load();setTimeout(()=>setMsg(''),4000);
+      }).catch(e=>{setSaving(false);setMsg('❌ '+(e.message||e));});
+    };
+    const inp={width:110,padding:'7px 9px',borderRadius:8,border:'1.5px solid #d6d8e0',fontSize:14,textAlign:'right',fontFamily:'inherit'};
+    const showEntry=canEdit&&(open||!hasData);
+    return <>
+      {missing&&<div className="card card--full" style={{padding:'14px 18px',color:'#b45309',background:'#fffbeb',border:'1px solid #fde68a',borderRadius:12}}>
+        ⚠️ ยังไม่มีตารางเก็บข้อมูลแผ่นกันดิน — ให้แอดมินรันไฟล์ <b>supabase-panel-monthly.sql</b> ใน Supabase ก่อน (ครั้งเดียว) แล้วรีเฟรชหน้านี้</div>}
+      {hasData&&<div className="kpi-row kpi-row--3">
+        <KpiCard label={'คิวผลิตแผ่นกันดินรวม ปี '+year} value={fmt(sumP,1)} unit=" m³" sub={nMonths?('เฉลี่ย '+fmt(sumP/nMonths,1)+' m³/เดือน ('+nMonths+' เดือนที่มีข้อมูล)'):''} accent={PALETTE.produced}/>
+        <KpiCard label="คิวขนส่งแผ่นกันดินรวม" value={fmt(sumT,1)} unit=" m³" sub={'ถึงเดือน'+cats[cats.length-1]} accent={PALETTE.transport}/>
+        <KpiCard label="ผลิต − ขนส่ง (สะสม)" value={(net>=0?'+':'')+fmt(net,1)} unit=" m³" sub={net>=0?'ผลิตมากกว่าขนส่ง (ค้างในสต็อค)':'ขนส่งมากกว่าผลิต'} accent={net>=0?PALETTE.produced:PALETTE.cancel}/>
+      </div>}
+      {hasData
+        ?<ChartCard span="wide" title="คิวผลิต–ขนส่ง แผ่นกันดิน รายเดือน" subtitle={'หน่วย: ลูกบาศก์เมตร (m³) · ปี '+year+' · กรอกแยกจากเสาเข็ม ไม่รวมในยอดเสาเข็ม'} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>}>
+          <GroupedBarChart categories={cats} unit="m³" decimals={1} series={[{key:'p',label:'คิวผลิตจริง',color:PALETTE.produced,data:pS.map(v=>v==null?0:v)},{key:'t',label:'คิวขนส่ง',color:PALETTE.transport,data:tS.map(v=>v==null?0:v)}]} height={300}/>
+        </ChartCard>
+        :!missing&&<div className="card card--full" style={{padding:'28px 20px',textAlign:'center',color:'#64748b'}}>
+          <div style={{fontSize:30,marginBottom:6}}>🧱</div>
+          <div style={{fontWeight:700,color:'#1a2540',fontSize:15}}>ยังไม่มีข้อมูลคิวผลิตแผ่นกันดินของปี {year}</div>
+          <div style={{fontSize:13,marginTop:4}}>{canEdit?'กรอกคิวผลิต/ขนส่งรายเดือนด้านล่าง กราฟและตัวเลขสรุปจะขึ้นเอง':'ผู้มีสิทธิ์แก้ไขกรอกตัวเลขได้ที่หน้านี้'}</div>
+        </div>}
+      {canEdit&&!missing&&<div className="card card--full" style={{padding:'14px 18px'}}>
+        {hasData&&<button type="button" onClick={()=>setOpen(v=>!v)} style={{padding:'8px 14px',borderRadius:10,border:'1.5px solid #cbd5e1',background:'#fff',color:'#475569',fontSize:13.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{open?'▲ ซ่อนช่องกรอก':'✏️ กรอก / แก้ตัวเลขรายเดือน'}</button>}
+        {showEntry&&<div style={{marginTop:hasData?12:0}}>
+          <div style={{fontSize:13.5,fontWeight:700,color:'#1a2540',marginBottom:8}}>กรอกคิวแผ่นกันดิน ปี {year} <span style={{fontWeight:500,color:'#64748b'}}>(หน่วย m³ · เดือนที่ไม่เกี่ยวเว้นว่างไว้)</span></div>
+          <div style={{overflowX:'auto'}}>
+            <table style={{borderCollapse:'collapse',fontSize:13.5}}>
+              <thead><tr style={{background:'#f4f6fa',color:'#475569'}}><th style={{padding:'6px 12px',textAlign:'left'}}>เดือน</th><th style={{padding:'6px 12px'}}>คิวผลิตจริง</th><th style={{padding:'6px 12px'}}>คิวขนส่ง</th></tr></thead>
+              <tbody>{months.map(m=><tr key={m} style={{borderTop:'1px solid #eef0f4'}}>
+                <td style={{padding:'4px 12px',fontWeight:700}}>{MTH[m-1]}</td>
+                {['produced','transport'].map(f=><td key={f} style={{padding:'4px 8px'}}>
+                  <input type="number" inputMode="decimal" step="any" value={val(m,f)} placeholder="–" onChange={e=>setDraft(d=>({...d,[m+'|'+f]:e.target.value}))}
+                    style={{...inp,background:draft[m+'|'+f]!==undefined?'#fffbeb':'#fff'}}/></td>)}
+              </tr>)}</tbody>
+            </table>
+          </div>
+          <div style={{display:'flex',gap:12,alignItems:'center',marginTop:12,flexWrap:'wrap'}}>
+            <button onClick={save} disabled={!dirtyMonths.length||saving} style={{padding:'9px 20px',borderRadius:8,border:'none',fontSize:14.5,fontWeight:700,fontFamily:'inherit',background:dirtyMonths.length?'#1a56db':'#e8eaf0',color:dirtyMonths.length?'#fff':'#98a0b0',cursor:dirtyMonths.length&&!saving?'pointer':'default'}}>{saving?'กำลังบันทึก…':'บันทึก'+(dirtyMonths.length?' ('+dirtyMonths.length+' เดือน)':'')}</button>
+            {msg&&<span style={{fontSize:13.5,fontWeight:700,color:/❌/.test(msg)?'#d13438':'#15803d'}}>{msg}</span>}
+          </div>
+        </div>}
+      </div>}
+    </>;
+  }
+
   function OverviewTab({year,canEdit}){
+    const [kind,setKind]=useState('pile');   // เสาเข็ม | แผ่นกันดิน
     const yd=yearData(year),cats=monthsPresent(year).map(m=>M[m-1]);
     const produced=yd.months.map(mo=>mo.produced),transport=yd.months.map(mo=>mo.transport);
     const stock=yd.months.map(mo=>mo.stock),pctInfo=yd.months.map(mo=>computePct(mo)),pct=pctInfo.map(p=>p.pct);
@@ -1474,7 +1560,10 @@ window.__dataReady.then(data => {
     }
     const lm=yd.months[yd.months.length-1];
     const apd=lm.days>0?lm.produced/lm.days:0;
+    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 เสาเข็ม'},{value:'panel',label:'🧱 แผ่นกันดิน'}]} value={kind} onChange={setKind}/></div>;
+    if(kind==='panel')return <div className="grid">{kindBar}<PanelOverview year={year} canEdit={canEdit}/></div>;
     return <div className="grid">
+      {kindBar}
       <div className="kpi-row" style={{gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))'}}>
         <KpiCard label="คิวผลิตจริงรวม" value={fmt(totalProduced)} unit=" m³" sub={`เฉลี่ย ${fmt(totalProduced/yd.months[yd.months.length-1].m)} m³/เดือน`} accent={PALETTE.produced}/>
         <KpiCard label="คิวขนส่งรวม" value={fmt(totalTransport)} unit=" m³" sub={`เฉลี่ย ${fmt(avg(transport))} m³/เดือน`} accent={PALETTE.transport}/>
@@ -14172,7 +14261,7 @@ window.__dataReady.then(data => {
   // ---------- สำรองข้อมูลลงเครื่อง (เฉพาะผู้ดูแลระบบ) ----------
   // กดปุ่ม → ดึงข้อมูลทุกตารางสำคัญ (อ่านอย่างเดียว) → ดาวน์โหลดเป็นไฟล์ .json ลงเครื่องที่กด · จำวันที่สำรองล่าสุดไว้ในเครื่องนี้ แล้วเตือนว่าไม่ได้สำรองมากี่วัน
   // (รูปถ่ายไม่รวมในไฟล์ — ไฟล์เก็บรายการ URL รูปไว้ · รูปสำรองด้วยสคริปต์ tools/backup-supabase.cjs)
-  const BACKUP_TABLES=["accident_reports","blow_counts","calibration_items","cancel_causes","capacity_config","cement_addition_log","cement_config","cement_usage","concrete_mix_design","concrete_results","concrete_unit_weight_tests","damage_items","damage_sales","foreman_reports","materials_daily","mix_targets","monthly_input","pending_work","pile_fail_inspections","pile_materials_state","pile_output","plant_amp_readings","plant_amp_spec","plate_usage","pour_daily","production_monthly","qc_check_images","qc_check_items","qc_checklist","qc_checks","qc_elongation_spec","qc_inspectors","qc_production_day","quality_decade","quality_report_images","quality_reports","repair_assets","repair_causes","repair_events","repair_expense_details","repair_line_items","repair_requests","repair_staff","sand_fm_tests","sand_moisture_tests","sand_organic_tests","sand_silt_spec","sand_silt_tests","stone_gradation_tests","transport_assignments","transport_day_notes","transport_drivers","transport_trips","transport_vehicles","transport_workdays","worktrack_raft_info","worktrack_raft_parts","worktrack_tasks","worktrack_users"];
+  const BACKUP_TABLES=["accident_reports","blow_counts","calibration_items","cancel_causes","capacity_config","cement_addition_log","cement_config","cement_usage","concrete_mix_design","concrete_results","concrete_unit_weight_tests","damage_items","damage_sales","foreman_reports","materials_daily","mix_targets","monthly_input","panel_monthly","pending_work","pile_fail_inspections","pile_materials_state","pile_output","plant_amp_readings","plant_amp_spec","plate_usage","pour_daily","production_monthly","qc_check_images","qc_check_items","qc_checklist","qc_checks","qc_elongation_spec","qc_inspectors","qc_production_day","quality_decade","quality_report_images","quality_reports","repair_assets","repair_causes","repair_events","repair_expense_details","repair_line_items","repair_requests","repair_staff","sand_fm_tests","sand_moisture_tests","sand_organic_tests","sand_silt_spec","sand_silt_tests","stone_gradation_tests","transport_assignments","transport_day_notes","transport_drivers","transport_trips","transport_vehicles","transport_workdays","worktrack_raft_info","worktrack_raft_parts","worktrack_tasks","worktrack_users"];
   const BACKUP_KEY='rmc_last_backup';
   function BackupBar({currentUser}){
     const [last,setLast]=React.useState(()=>{try{return localStorage.getItem(BACKUP_KEY)||'';}catch(e){return '';}});
