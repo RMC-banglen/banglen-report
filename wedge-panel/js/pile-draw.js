@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261123060504";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261123060504";
-import { m2, wireLayout } from "./pile-calc.js?v=20261123060504";
+import { pilePoly, esc } from "./draw2d.js?v=20261201081007";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261201081007";
+import { m2, wireLayout } from "./pile-calc.js?v=20261201081007";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -66,7 +66,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   ex.forEach((e) => {
     const r = e.d / 2, top = Math.ceil(e.n / 2), bot = e.n - top, yRow = Math.min(hb - 35, limX - r - 1) - 5, xmax = limX - r - 2;
     [[-1, top], [1, bot]].forEach(([sg, cnt]) => {
-      const y = sg * yRow, rowW = wiresAll.filter((q) => Math.abs(q.y - sg * (hb - 35)) < 5).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || p.x - q.x);
+      const y = sg * yRow, rowW = wiresAll.filter((q) => Math.abs(q.y - sg * (hb - 35)) < 5).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || (sg === -1 ? p.x - q.x : q.x - p.x)); // แถวบนเริ่มจากซ้าย แถวล่างเริ่มจากขวา → เหล็กเสริม 2 เส้นอยู่ทแยงมุมกัน (บนซ้าย/ล่างขวา) ไม่อยู่ฝั่งเดียวกัน
       const free = (x) => x >= -xmax && x <= xmax && obs.every((q) => Math.hypot(x - q.x, y - q.y) >= r + q.r + 1);
       for (let i = 0; i < cnt; i++) {
         // เกาะลวดริมนอกสุดก่อน (ซ้ายสุด/ขวาสุดสลับกัน) ถัดไปค่อยเกาะเส้นในๆ — ถึงเส้นในสุดเมื่อเหล็กมีมาก; วางด้านใน (หันเข้าแกน) ของลวด ห่างขอบลวด 1.5 มม.
