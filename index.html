@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-01d';
+var APP_VERSION='2026-12-01e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5819,6 +5819,14 @@ window.__dataReady.then(data => {
       .then(({data})=>{const d=data||[];setHist(d);
         const today=new Date().toISOString().slice(0,10);
         if(d[0]&&String(d[0].test_date).slice(0,10)===today)setCur(c=>c===''?String(Number(d[0].total_pct)):c);});},[]);
+    // ค่าเฉลี่ยความชื้นรายเดือน (ทุกครั้งที่ทดสอบในเดือนนั้น) — แสดง 6 เดือนล่าสุด
+    const [monAvg,setMonAvg]=useState([]);
+    useEffect(()=>{DB.from('sand_moisture_tests').select('test_date,total_pct').order('test_date',{ascending:false}).limit(1500)
+      .then(({data})=>{const g={};
+        (data||[]).forEach(r=>{const v=Number(r.total_pct);if(!isFinite(v)||v<=0)return;const k=String(r.test_date).slice(0,7);(g[k]=g[k]||[]).push(v);});
+        setMonAvg(Object.keys(g).sort().reverse().slice(0,6).map(k=>{const a=g[k];
+          return{k,y:Number(k.slice(0,4))+543,m:Number(k.slice(5,7)),n:a.length,avg:a.reduce((s,x)=>s+x,0)/a.length,min:Math.min(...a),max:Math.max(...a)};}));
+      }).catch(()=>{});},[]);
     const S=Number(sand)||0,B=(Number(base)||0)/100;
     const dry=S/(1+B);                 // เนื้อทรายแห้งที่สูตรต้องการ
     const calc=m=>{const M=m/100;
@@ -5869,6 +5877,12 @@ window.__dataReady.then(data => {
             style={{padding:'3px 9px',borderRadius:999,border:`1px solid ${i===0?'#93c5fd':'#e2e8f0'}`,background:i===0?'#eff6ff':'#fff',color:i===0?'#1d4ed8':'#475569',fontSize:12.5,cursor:'pointer',fontWeight:i===0?700:400}}>
             {d.slice(8)+'/'+d.slice(5,7)}{round?' รอบ '+round:''}{round&&tm?' ('+tm+')':''} · {v.toFixed(2)}%{i===0?' ล่าสุด':''}</button>;})}
         <span style={{color:'#94a3b8'}}>กดเพื่อใช้ค่านั้น · บันทึกเพิ่มได้ที่แอปบันทึกผลทดสอบวัตถุดิบ แท็บ 💦 ความชื้น</span>
+      </div>}
+      {monAvg.length>0&&<div style={{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap',marginBottom:12,fontSize:12.5,color:'#475569'}}>
+        <b>📊 ค่าเฉลี่ยรายเดือน:</b>
+        {monAvg.map((x,i)=><span key={x.k} title={`ต่ำสุด ${x.min.toFixed(2)}% · สูงสุด ${x.max.toFixed(2)}%`}
+          style={{padding:'3px 9px',borderRadius:999,border:`1px solid ${i===0?'#86efac':'#e2e8f0'}`,background:i===0?'#f0fdf4':'#fff',color:i===0?'#15803d':'#475569',fontWeight:i===0?700:500}}>
+          {MONTHS_TH_SHORT[x.m-1]} {String(x.y).slice(2)} · <b>{x.avg.toFixed(2)}%</b> <span style={{color:'#94a3b8',fontWeight:400}}>({x.n} ครั้ง)</span></span>)}
       </div>}
       {/* ตัวคำนวณความชื้นจากการคั่วทราย ย้ายไปอยู่ในแอปมือถืออย่างเดียว (แท็บ 💦 ความชื้น)
           หน้านี้แค่ดึงผลที่บันทึกไว้มาใช้ ไม่ต้องกรอกซ้ำสองที่ */}
