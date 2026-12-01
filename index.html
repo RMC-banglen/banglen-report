@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-01a';
+var APP_VERSION='2026-12-01b';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -3934,6 +3934,7 @@ window.__dataReady.then(data => {
     const maxCust  = custSorted[0]?.value||1;
 
     return <div className="grid">
+      <DamageDupWarning isAdmin={isAdmin}/>
       {/* Filter bar */}
       <div className="yc-head">
         <Segmented value={view} onChange={v=>setView(v)} options={dmgSubTabs}/>
@@ -8294,6 +8295,41 @@ window.__dataReady.then(data => {
   // ตารางสรุปความเสียหายรายเดือน (เวอร์ชันย่อ สำหรับหน้าออฟฟิศใหญ่) — คัดลอกตรรกะการคำนวณมาจาก
   // ตารางสรุปในแท็บ "มูลค่า-เปอร์เซ็นต์เสียหาย" (ไม่ได้แก้ของเดิม หน้าเดิมทำงานเหมือนเดิมทุกประการ)
   // ตัดตัวเลือกเดือน/ปีออกให้กระชับ (แสดงปีล่าสุด+ทุกเดือนที่มีข้อมูลเสมอ) และเพิ่มคลิกตัวเลขเพื่อดูรายละเอียดได้
+  // แถบเตือน: รายการเสียหายซ้ำ (แถวเหมือนกันทุกช่อง) — ข้อมูลมาจากชีทผ่าน Apps Script ซึ่งลบแล้วใส่ใหม่ทั้งชุดทุกครั้ง
+  // ซ้ำที่ฐานข้อมูล = ซ้ำที่ชีทต้นทาง → ต้องแก้ที่ชีท (ลบที่ฐานข้อมูลจะถูกซิงก์ทับ) · แสดงเฉพาะแอดมิน
+  function DamageDupWarning({isAdmin}){
+    const [open,setOpen]=useState(false);
+    if(!isAdmin)return null;
+    const items=D.damageItems||[];
+    const key=x=>[x.year,x.month,x.code_type,x.customer_name,x.bill_no,x.product_name,x.qty,x.amount,x.reason].join('|');
+    const g={};items.forEach(x=>{(g[key(x)]=g[key(x)]||[]).push(x);});
+    const dups=Object.values(g).filter(a=>a.length>1);
+    if(!dups.length)return null;
+    const extra=dups.reduce((a,x)=>a+x.length-1,0);
+    const baht=dups.reduce((a,x)=>a+(x.length-1)*(Number(x[0].amount)||0),0);
+    const piles=dups.reduce((a,x)=>a+(x.length-1)*(Number(x[0].qty)||0),0);
+    const byYM={};
+    dups.forEach(a=>{const k=a[0].year*100+a[0].month;(byYM[k]=byYM[k]||[]).push(a);});
+    const yms=Object.keys(byYM).map(Number).sort((a,b)=>b-a);
+    const adjacent=a=>{const ids=a.map(x=>Number(x.id)).sort((p,q)=>p-q);for(let i=1;i<ids.length;i++)if(ids[i]-ids[i-1]<=1)return true;return false;};
+    return <div style={{gridColumn:'1 / -1',margin:'0 0 14px',padding:'10px 14px',borderRadius:12,background:'#fffbeb',border:'1px solid #fde68a',color:'#92400e',fontSize:13.5,lineHeight:1.7}}>
+      <b>⚠️ พบรายการเสียหายซ้ำ {extra} แถว</b> ({piles>0?fmt(piles)+' ต้น · ':''}{fmt(baht,2)} บาท) — ยอดเสียหายของเดือนที่เกี่ยวข้องอาจสูงเกินจริง
+      <button type="button" onClick={()=>setOpen(v=>!v)} style={{marginLeft:10,padding:'3px 12px',borderRadius:8,border:'1.5px solid #f59e0b',background:'#fff',color:'#92400e',fontSize:12.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{open?'ซ่อนรายการ':'ดูรายการที่ซ้ำ'}</button>
+      {open&&<div style={{marginTop:10,color:'#44403c'}}>
+        {yms.map(ym=>{const arr=byYM[ym];const y=Math.floor(ym/100),m=ym%100;
+          const mb=arr.reduce((a,x)=>a+(x.length-1)*(Number(x[0].amount)||0),0);
+          return <div key={ym} style={{marginBottom:10}}>
+            <div style={{fontWeight:800,color:'#78350f'}}>{MONTHS_TH_SHORT[m-1]} {y} — เกิน {arr.reduce((a,x)=>a+x.length-1,0)} แถว · {fmt(mb,2)} บาท</div>
+            {arr.sort((p,q)=>String(p[0].bill_no).localeCompare(String(q[0].bill_no))).map((a,i)=><div key={i} style={{fontSize:12.5,paddingLeft:10}}>
+              • {a[0].bill_no||'–'} · {a[0].customer_name||'–'} · {a[0].product_name||'–'}{a[0].qty?' · '+fmt(a[0].qty)+' ต้น':''} · {fmt(a[0].amount,2)} บาท <b>× {a.length}</b>
+              {adjacent(a)?<span style={{color:'#b45309'}}> — อยู่ติดกัน อาจเป็นรายการเดียวกันที่ลงจริง 2 บรรทัด ตรวจกับบิล</span>:<span style={{color:'#b91c1c'}}> — ซ้ำห่างกัน น่าจะคัดลอกซ้ำ</span>}
+            </div>)}
+          </div>;})}
+        <div style={{fontSize:12.5,color:'#7c2d12',borderTop:'1px dashed #fcd34d',paddingTop:8}}>วิธีแก้: ลบแถวที่ซ้ำที่ <b>ชีท "รับคืนสินค้า-เสียหายหน้างาน บางเลน รหัสREB-ROB"</b> แล้วรอซิงก์ — ลบในฐานข้อมูลโดยตรงไม่ได้ เพราะรอบซิงก์ถัดไปจะดึงจากชีทมาใส่ทับ</div>
+      </div>}
+    </div>;
+  }
+
   function DamageSummaryTable({currentUser}){
     // เคารพสิทธิ์ย่อยของแท็บเสียหายเดิม (dmg_cause) — ถ้าผู้ใช้ไม่มีสิทธิ์เปิด "แยกสาเหตุ" ก็ไม่ให้คลิกดูรายละเอียดจากที่นี่เช่นกัน
     const isAdmin = currentUser?.role==='admin';
@@ -8417,6 +8453,7 @@ window.__dataReady.then(data => {
     }
 
     return <>
+    <DamageDupWarning isAdmin={isAdmin}/>
     <ChartCard title="ตารางสรุปความเสียหายรายเดือน" subtitle={`มูลค่า (บาท) และ % เทียบยอดขาย${canDrill?' — คลิกตัวเลขในแถวรายการเพื่อดูรายละเอียด':''}`} span="full">
       <div style={{display:'flex',gap:8,marginBottom:12,flexWrap:'wrap',alignItems:'center'}}>
         <button onClick={()=>setYoyMode(false)} style={{padding:'6px 14px',borderRadius:8,border:`1.5px solid ${!yoyMode?'#2f5fd0':'#e2e8f0'}`,background:!yoyMode?'#2f5fd0':'#fff',color:!yoyMode?'#fff':'#64748b',fontSize:12,fontWeight:700,cursor:'pointer'}}>รายเดือน</button>
