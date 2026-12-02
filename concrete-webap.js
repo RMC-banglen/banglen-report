@@ -1233,7 +1233,11 @@ function syncConcrete() {
 function qcAlertEvening() { qcCheckPending(0, 'เย็นนี้'); }
 function qcAlertMorning() { qcCheckPending(-1, 'เมื่อวาน'); }
 
+// ปิดแจ้งเตือน "ตรวจก่อนผลิต" เข้ากลุ่ม QC (ผู้ใช้สั่งเอาออก) — จะเปิดใหม่ให้เปลี่ยนเป็น true
+var QC_PRE_ALERT_ON = false;
+
 function qcCheckPending(dayOffset, whenLabel) {
+  if (!QC_PRE_ALERT_ON) return;
   try {
     var d = new Date();
     d.setDate(d.getDate() + (dayOffset || 0));
