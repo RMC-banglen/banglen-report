@@ -1012,7 +1012,9 @@ function addPersonnelColumns(ss) {
 
 // ============================================================
 // Sync Sheet "ยอดขายประจำเดือน" → damage_sales
-// คอลัมน์: เดือน/ปี | ยอดขาย/บาท  (เดือน/ปี เป็นชื่อเดือนไทย เช่น "เมษายน 2569")
+// คอลัมน์: เดือน/ปี | ยอดขาย/บาท | ยอดขายแผ่นกันดิน/บาท (คอลัมน์ C — ไม่บังคับ)
+// (เดือน/ปี เป็นชื่อเดือนไทย เช่น "เมษายน 2569")
+// ส่ง panel_sales เฉพาะเมื่อชีทมีหัวคอลัมน์ C — ต้องรัน SQL supabase-damage-panel-sales.sql ก่อน ไม่งั้นทั้งชุดบันทึกไม่ผ่าน
 // ============================================================
 function syncDamageSales(ss) {
   const sheet = ss.getSheetByName('ยอดขายประจำเดือน');
@@ -1021,14 +1023,18 @@ function syncDamageSales(ss) {
   const rows = sheet.getDataRange().getValues();
   if (rows.length < 2) return;
 
+  const hasPanelCol = String(rows[0][2] || '').trim() !== '';
   const records = [];
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     const ym = parseThaiMonthYear(r[0]);
     if (!ym) continue;
     const sales = toNum(r[1]);
-    if (sales === 0) continue;
-    records.push({ year: ym.year, month: ym.month, sales });
+    const panel = hasPanelCol ? toNum(r[2]) : 0;
+    if (sales === 0 && panel === 0) continue;
+    const rec = { year: ym.year, month: ym.month, sales };
+    if (hasPanelCol) rec.panel_sales = panel;
+    records.push(rec);
   }
 
   if (records.length === 0) { Logger.log('damage_sales: ไม่มีข้อมูล'); return; }

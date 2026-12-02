@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ตั้งค่าครั้งเดียว — ยอดขายแผ่นกันดิน</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#1f2733;--muted:#64748b;--line:#e2e8f0;--brand:#1a56db;--ok:#059669}
+  @media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--brand:#60a5fa;--ok:#34d399}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun','IBM Plex Sans Thai',system-ui,sans-serif;font-size:16px;line-height:1.6}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:21px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  ol{margin:6px 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 12px;font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre;max-height:190px}
+  pre.ctx{max-height:none;white-space:pre-wrap}
+  pre.ctx .here{display:block;background:#fef3c7;color:#92400e;font-weight:700;border-radius:6px;padding:4px 6px;margin:3px 0}
+  @media (prefers-color-scheme: dark){pre.ctx .here{background:#78350f;color:#fde68a}}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button,a.btn{font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;padding:12px 18px;border:0;cursor:pointer;text-decoration:none;display:inline-block}
+  .copy{background:var(--brand);color:#fff}
+  .copy.done{background:var(--ok)}
+  a.btn{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+  .note{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ตั้งค่าครั้งเดียว — ยอดขาย/เสียหายแผ่นกันดิน</h1>
+  <div class="sub">มี 3 ขั้น: ① SQL ใน Supabase ② เติมคอลัมน์ C ในชีท ③ Apps Script ของชีทการผลิต (pile-production-data)</div>
+
+  <div class="card">
+    <h2>① SQL — Supabase</h2>
+    <ol>
+      <li>กด <b>คัดลอก SQL</b></li>
+      <li>กด <b>เปิด SQL Editor</b> → วางลงไป → กด <b>Run</b> (รันซ้ำได้ ไม่ซ้อน)</li>
+    </ol>
+    <pre id="sql">alter table damage_sales add column if not exists panel_sales numeric;</pre>
+    <div class="row">
+      <button class="copy" data-src="sql">📋 คัดลอก SQL</button>
+      <a class="btn" href="https://supabase.com/dashboard/project/npxzerdirspwunuckcqr/sql/new" target="_blank" rel="noopener">เปิด SQL Editor ↗</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② ชีท — เติมยอดขายแผ่นกันดิน</h2>
+    <ol>
+      <li>เปิดแท็บ <b>ยอดขายประจำเดือน</b></li>
+      <li>ที่ช่อง <b>C1</b> พิมพ์หัวคอลัมน์: <code>ยอดขายแผ่นกันดิน/บาท</code> (ชื่ออะไรก็ได้ ขอแค่ไม่ว่าง)</li>
+      <li>ใต้หัว กรอกยอดขายแผ่นกันดินของแต่ละเดือนให้ตรงแถวเดือนนั้น (เดือนไหนไม่มียอด เว้นว่างได้)</li>
+      <li><b>รายการเสียหายแผ่นกันดิน:</b> ลงในชีทเสียหายตามปกติ (รหัส ID / REB / ROB) ขอให้ <b>ช่องรายการสินค้า</b> มีคำว่า <code>แผ่นกันดิน</code> ระบบจะแยกเข้าหัวข้อแผ่นกันดินให้เอง</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>③ Apps Script — ดึงยอดขายแผ่นกันดิน</h2>
+    <p class="note" style="margin-top:0">ใช้โปรเจกต์ Apps Script ของชีท <b>pile-production-data</b> (ตัวที่มีฟังก์ชัน syncDamageSales)</p>
+    <ol>
+      <li>กด <b>คัดลอกโค้ด</b></li>
+      <li>ใน Apps Script กด <b>Ctrl+F</b> พิมพ์ <code>function syncDamageSales</code> → จะเจอ 1 แห่ง</li>
+      <li>แก้ชื่อเป็น <code>function syncDamageSales_OLD(ss) {</code> (เติม <b>_OLD</b> ต่อท้ายชื่อ ไม่ต้องลบอะไรเลย)</li>
+      <li>กด <b>Ctrl+End</b> (ท้ายไฟล์) → <b>Enter</b> 2 ครั้ง → <b>Ctrl+V</b> วางโค้ด → Save (<b>ห้ามวางทับทั้งไฟล์</b> เพราะโทเคน Telegram อยู่ในไฟล์จริง)</li>
+      <li><b>Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy</b></li>
+      <li>ซิงก์ครั้งถัดไป (หรือกด Sync Dashboard ในเมนูชีท) ยอดขายแผ่นกันดินจะขึ้นในแดชบอร์ด</li>
+    </ol>
+    <pre class="ctx">ก่อนแก้:   function syncDamageSales(ss) {
+<span class="here">หลังแก้:   function syncDamageSales_OLD(ss) {</span></pre>
+    <pre id="gas">function syncDamageSales(ss) {
+  const sheet = ss.getSheetByName('ยอดขายประจำเดือน');
+  if (!sheet) { Logger.log('⚠️ ไม่พบ Sheet "ยอดขายประจำเดือน"'); return; }
+
+  const rows = sheet.getDataRange().getValues();
+  if (rows.length &lt; 2) return;
+
+  const hasPanelCol = String(rows[0][2] || '').trim() !== '';
+  const records = [];
+  for (let i = 1; i &lt; rows.length; i++) {
+    const r = rows[i];
+    const ym = parseThaiMonthYear(r[0]);
+    if (!ym) continue;
+    const sales = toNum(r[1]);
+    const panel = hasPanelCol ? toNum(r[2]) : 0;
+    if (sales === 0 &amp;&amp; panel === 0) continue;
+    const rec = { year: ym.year, month: ym.month, sales };
+    if (hasPanelCol) rec.panel_sales = panel;
+    records.push(rec);
+  }
+
+  if (records.length === 0) { Logger.log('damage_sales: ไม่มีข้อมูล'); return; }
+
+  const years = [...new Set(records.map(r =&gt; r.year))];
+  years.forEach(y =&gt; deleteFromSupabase('damage_sales', `year=eq.${y}`));
+  upsertToSupabase('damage_sales', records, 'year,month');
+  Logger.log(`✅ damage_sales: sync ${records.length} แถว`);
+}</pre>
+    <div class="row"><button class="copy" data-src="gas">📋 คัดลอกโค้ด</button></div>
+    <p class="note">ต้องรัน SQL ข้อ ① ก่อนข้อ ③ เสมอ ไม่งั้นการซิงก์ยอดขายทั้งชุดจะบันทึกไม่ผ่าน · ถ้า Save แล้วขึ้น error "ประกาศชื่อซ้ำ" แปลว่าข้อ 3 ยังไม่ได้เติม _OLD</p>
+  </div>
+</div>
+<script>
+document.querySelectorAll('button.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var el=document.getElementById(b.getAttribute('data-src')),txt=el.textContent,label=b.textContent;
+    var ok=function(){b.textContent='✓ คัดลอกแล้ว';b.classList.add('done');setTimeout(function(){b.textContent=label;b.classList.remove('done');},2200);};
+    var fallback=function(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){alert('คัดลอกไม่สำเร็จ — กดค้างที่กล่องโค้ดเพื่อเลือกแล้วคัดลอกเอง');}document.body.removeChild(t);};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok,fallback);}else fallback();
+  });
+});
+</script>
+</body>
+</html>

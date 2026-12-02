@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-01e';
+var APP_VERSION='2026-12-02a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -582,11 +582,15 @@ window.__dataReady = (async function loadData() {
       db.from('damage_sales').select('*').order('year').order('month'),
     ]);
     // กันข้อมูลซ้ำ (id เดียวกัน) เผื่อการดึงข้อมูลซ้อนกันชั่วคราว ทำให้ยอดเสียหายบวกซ้ำ
-    const damageItems = [...new Map((diRes.data || []).map(r => [r.id, r])).values()];
-    const damageSales = {};
-    (dsRes.data || []).forEach(r => { damageSales[`${r.year}-${r.month}`] = +r.sales; });
+    const allDamage = [...new Map((diRes.data || []).map(r => [r.id, r])).values()];
+    // รายการเสียหาย "แผ่นกันดิน" (ชื่อสินค้า/สาเหตุ/กลุ่ม มีคำว่าแผ่นกันดิน) แยกไว้ต่างหาก ไม่ปนกับยอดเสียหายเสาเข็ม
+    const isPanelRow = r => /แผ่น\s*(กัน|กั้น)\s*ดิน/.test([r.product_name, r.cause, r.damage_group].join(' '));
+    const damageItems = allDamage.filter(r => !isPanelRow(r));
+    const panelDamageItems = allDamage.filter(isPanelRow);
+    const damageSales = {}, panelSales = {};
+    (dsRes.data || []).forEach(r => { damageSales[`${r.year}-${r.month}`] = +r.sales || 0; if (r.panel_sales != null) panelSales[`${r.year}-${r.month}`] = +r.panel_sales || 0; });
 
-    return { MONTHS_TH, unit:'m³', capacity, years:yearGroups, causeLabels, mixTarget, damageItems, damageSales };
+    return { MONTHS_TH, unit:'m³', capacity, years:yearGroups, causeLabels, mixTarget, damageItems, damageSales, panelDamageItems, panelSales };
 
   } catch (err) {
     console.error('[Dashboard] Supabase error:', err);
@@ -1777,6 +1781,59 @@ window.__dataReady.then(data => {
         { label:'เสาเข็มหายจากนับสต็อค',         fn: c=> /หาย.*สต|นับสต/i.test(c||'') },
       ]},
   ];
+
+  // ---- แผ่นกันดิน ในตารางสรุปความเสียหายรายเดือน (ใช้ร่วมกันทั้งแท็บเสียหายและหน้าออฟฟิศใหญ่) ----
+  // ยอดขาย = คอลัมน์ C ของชีท "ยอดขายประจำเดือน" · รายการเสียหาย = แถวที่ชื่อสินค้า/สาเหตุมีคำว่า "แผ่นกันดิน" แยกตามสาเหตุที่มีจริง
+  const PANEL_GRP = {bg:'#ccfbf1', hd:'#0f766e'};
+  const panelItemsAll = () => (D.panelDamageItems||[]).filter(r => !/รับคืนสินค้าใช้ได้/i.test(r.cause||''));
+  function buildPanelSummary({curYear, prevYear, yoyMode, monthKeysCur, monthKeysPrev}){
+    const panelSales = D.panelSales || {};
+    const panelAll = panelItemsAll();
+    const panCur  = panelAll.filter(r => !curYear || r.year===curYear);
+    const panPrev = prevYear ? panelAll.filter(r=>r.year===prevYear) : [];
+    const colPanelSales = col => {
+      if(col.type==='yearAny')  return Object.entries(panelSales).filter(([k])=>k.startsWith(col.year+'-')).reduce((a,[,v])=>a+(v||0),0);
+      if(col.type==='year')     return monthKeysCur.reduce((a,k)=>a+(panelSales[k]||0),0);
+      if(col.type==='prevYear') return monthKeysPrev.reduce((a,k)=>a+(panelSales[k]||0),0);
+      return panelSales[col.key]||0;
+    };
+    const colAmtP = (matchFn, col) => {
+      if(col.type==='yearAny')  return panelAll.filter(r=>r.year===col.year&&matchFn(r.cause)).reduce((a,r)=>a+(r.amount||0),0);
+      if(col.type==='year')     return panCur.filter(r=>matchFn(r.cause)).reduce((a,r)=>a+(r.amount||0),0);
+      if(col.type==='prevYear') return panPrev.filter(r=>matchFn(r.cause)).reduce((a,r)=>a+(r.amount||0),0);
+      const[y,m]=col.key.split('-').map(Number);
+      return panelAll.filter(r=>r.year===y&&r.month===m&&matchFn(r.cause)).reduce((a,r)=>a+(r.amount||0),0);
+    };
+    const tot = {};
+    (yoyMode ? panelAll : [...panCur,...panPrev]).forEach(r=>{ const c=r.cause||'ไม่ระบุ'; tot[c]=(tot[c]||0)+(r.amount||0); });
+    const rows = Object.entries(tot).sort((a,b)=>b[1]-a[1]).map(([c])=>({label:c, panel:true, fn:x=>(x||'ไม่ระบุ')===c}));
+    const totalAmt = col => rows.reduce((a,row)=>a+colAmtP(row.fn,col),0);
+    return {colPanelSales, colAmtP, rows, totalAmt};
+  }
+  function PanelSummaryRows({ps, cols, SZ, nCols, canDrill, onDrill, tdNum, tdNumClick}){
+    const span = 1+cols.length*2;
+    return <>
+      <tr><td colSpan={span} style={{background:PANEL_GRP.hd,color:'#fff',fontWeight:700,fontSize:SZ.grp,padding:SZ.row,textAlign:'left',borderTop:'6px solid #fff'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>แผ่นกันดิน</span></td></tr>
+      <tr style={{background:'#e6f4ea'}}>
+        <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e6f4ea',zIndex:1,padding:'4px 8px'}}>ยอดขายแผ่นกันดิน</td>
+        {cols.map((c,i)=>{const sv=ps.colPanelSales(c);return <td key={i} colSpan={2} style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#e6f4ea'}}>
+          {sv?Number(sv).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
+        </td>;})}
+      </tr>
+      {ps.rows.length===0 && <tr><td colSpan={span} style={{padding:'8px 12px',fontSize:SZ.sub+1,color:'var(--muted-text)',textAlign:'left'}}>
+        <span style={{position:'sticky',left:8,display:'inline-block'}}>ยังไม่มีรายการเสียหายแผ่นกันดิน — ลงรายการในชีทเสียหายที่ชื่อสินค้ามีคำว่า "แผ่นกันดิน" แล้วจะขึ้นที่นี่เอง</span></td></tr>}
+      {ps.rows.map((row,ri)=><tr key={'p'+ri} style={{background: ri%2===0?'#fff':PANEL_GRP.bg+'55'}}>
+        <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(PANEL_GRP.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?28:20,fontSize:SZ.label}}>{row.label}</td>
+        {cols.map((c,ci)=>{const v=ps.colAmtP(row.fn,c),sv=ps.colPanelSales(c);
+          return <React.Fragment key={ci}>{canDrill ? tdNumClick(v,sv,ri%2===0?'':PANEL_GRP.bg+'33',()=>onDrill(row,c)) : tdNum(v,sv,false,ri%2===0?'':PANEL_GRP.bg+'33')}</React.Fragment>;})}
+      </tr>)}
+      {ps.rows.length>0 && <tr style={{background:PANEL_GRP.bg,fontWeight:700}}>
+        <td className="ta-l strong" style={{position:'sticky',left:0,background:PANEL_GRP.bg,zIndex:1,padding:'4px 8px',color:PANEL_GRP.hd}}>รวมเสียหายแผ่นกันดิน</td>
+        {cols.map((c,ci)=>{const v=ps.totalAmt(c),sv=ps.colPanelSales(c);
+          return <React.Fragment key={ci}>{tdNum(v,sv,true,PANEL_GRP.bg)}</React.Fragment>;})}
+      </tr>}
+    </>;
+  }
 
   const BAR_COLORS = ['#c0392b','#e67e22','#f39c12','#27ae60','#2980b9','#8e44ad','#16a085','#2c3e50','#d35400','#7f8c8d'];
 
@@ -4139,14 +4196,14 @@ window.__dataReady.then(data => {
         const allItemsPrev = prevYear ? allItemsYear.filter(r=>r.year===prevYear) : [];
 
         // เดือนของปีปัจจุบัน
-        const allMonthsCur = [...new Set(allItemsCur.map(r=>r.month))].sort((a,b)=>a-b);
+        const allMonthsCur = [...new Set([...allItemsCur,...panelItemsAll().filter(r=>!curYear||r.year===curYear)].map(r=>r.month))].sort((a,b)=>a-b);
         // เดือนที่จะแสดง (ถ้าเลือก selMonths ให้กรอง)
         const showMonths = selMonths.size>0 ? allMonthsCur.filter(m=>selMonths.has(m)) : allMonthsCur;
 
         // สร้าง cols: [รวมปีก่อน, รวมปีปัจจุบัน, เดือนที่เลือก...] หรือถ้าเทียบปีต่อปี = รวมทุกปี ไม่มีคอลัมน์เดือน
         const cols = [];
         if(yoyMode){
-          const allYears=[...new Set(allItemsYear.map(r=>r.year))].sort((a,b)=>a-b);
+          const allYears=[...new Set([...allItemsYear,...panelItemsAll()].map(r=>r.year))].sort((a,b)=>a-b);
           allYears.forEach(y=>cols.push({type:'yearAny', year:y, label:`รวมปี ${y}`}));
         }else{
           if(prevYear) cols.push({type:'prevYear', year:prevYear, label:`รวมปี ${prevYear}`});
@@ -4159,7 +4216,7 @@ window.__dataReady.then(data => {
 
         // เดือน keys ทั้งหมดของปีปัจจุบัน (สำหรับ colSales รวมปี)
         const monthKeysCur = allMonthsCur.map(m=>`${curYear}-${m}`);
-        const monthKeysPrev = prevYear ? [...new Set(allItemsPrev.map(r=>r.month))].sort((a,b)=>a-b).map(m=>`${prevYear}-${m}`) : [];
+        const monthKeysPrev = prevYear ? [...new Set([...allItemsPrev,...panelItemsAll().filter(r=>r.year===prevYear)].map(r=>r.month))].sort((a,b)=>a-b).map(m=>`${prevYear}-${m}`) : [];
 
         // helper: ยอดขายตามคอลัมน์
         const colSales = col => {
@@ -4178,6 +4235,7 @@ window.__dataReady.then(data => {
         };
         const groupAmt = (grp, col) => grp.rows.reduce((a,row)=>a+colAmt(row.fn,col),0);
         const totalAmt = col => DAMAGE_GROUPS.reduce((a,g)=>a+groupAmt(g,col),0);
+        const ps = buildPanelSummary({curYear,prevYear,yoyMode,monthKeysCur,monthKeysPrev});
 
         // คอลัมน์น้อย (เลือกเดือนเดียว) เหลือที่ว่างเยอะ → ขยายตัวเลขและ % ให้อ่านง่าย
         const nCols=cols.length;
@@ -4209,7 +4267,7 @@ window.__dataReady.then(data => {
         };
         const canDrillSummary = isAdmin||tp['dmg_cause']!==false;
         const drillSummary = (row,col) => {
-          if(!canDrillSummary || colAmt(row.fn,col)<=0) return;
+          if(!canDrillSummary || (row.panel?ps.colAmtP(row.fn,col):colAmt(row.fn,col))<=0) return;
           setDmgModalCtx({row,col});
         };
 
@@ -4280,6 +4338,7 @@ window.__dataReady.then(data => {
                 {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
                   return <React.Fragment key={ci}>{tdNum(v,s,true,'#fff2cc')}</React.Fragment>;})}
               </tr>
+              <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrillSummary} onDrill={drillSummary} tdNum={tdNum} tdNumClick={tdNumClick}/>
             </tbody>
           </table>
           </div>
@@ -4291,7 +4350,7 @@ window.__dataReady.then(data => {
         const {row,col} = dmgModalCtx;
         const y = col.type==='month' ? (filterYear==='ALL'?null:Number(filterYear)) : col.year;
         const m = col.type==='month' ? col.month : null;
-        const modalItems = rawItems.filter(r =>
+        const modalItems = (row.panel ? panelItemsAll() : rawItems).filter(r =>
           !/รับคืนสินค้าใช้ได้/i.test(r.cause||'') &&
           (y==null || r.year===y) &&
           (m==null || r.month===m)
@@ -8332,7 +8391,7 @@ window.__dataReady.then(data => {
       q.then(({error})=>setMsg(error?'บันทึกในเครื่องนี้เท่านั้น — ยังไม่ได้รัน SQL ไฟล์ supabase-damage-dup-ok.sql เครื่องอื่นจะยังเห็นแถบเตือนเดิม':'')).catch(()=>setMsg('บันทึกในเครื่องนี้เท่านั้น'));
     };
     if(!isAdmin)return null;
-    const items=D.damageItems||[];
+    const items=[...(D.damageItems||[]),...(D.panelDamageItems||[])];
     const key=x=>[x.year,x.month,x.code_type,x.customer_name,x.bill_no,x.product_name,x.qty,x.amount,x.reason].join('|');
     const g={};items.forEach(x=>{(g[key(x)]=g[key(x)]||[]).push(x);});
     // กุญแจจำค่า "ตรวจแล้ว" รวมจำนวนสำเนาด้วย — ถ้าสำเนาเพิ่มขึ้นภายหลัง จะเตือนใหม่
@@ -8399,7 +8458,7 @@ window.__dataReady.then(data => {
       return ()=>window.removeEventListener('resize',measure);
     });
 
-    const years = [...new Set(rawItemsAll.map(r=>r.year))].sort((a,b)=>a-b);
+    const years = [...new Set([...rawItemsAll,...panelItemsAll()].map(r=>r.year))].sort((a,b)=>a-b);
     // เลือกปี/เดือนได้เอง (ค่าเริ่มต้น: ปีล่าสุด + ทุกเดือนที่มีข้อมูล)
     const [filterYear,setFilterYear] = useState(()=> years.length ? years[years.length-1] : null);
     const [selMonths,setSelMonths] = useState(new Set()); // เดือนที่เลือก (empty = ทุกเดือน)
@@ -8409,7 +8468,7 @@ window.__dataReady.then(data => {
     const allItemsYear = rawItemsAll.filter(r => !/รับคืนสินค้าใช้ได้/i.test(r.cause||''));
     const allItemsCur  = allItemsYear.filter(r => !curYear || r.year===curYear);
     const allItemsPrev = prevYear ? allItemsYear.filter(r=>r.year===prevYear) : [];
-    const monthsAvail  = [...new Set(allItemsCur.map(r=>r.month))].sort((a,b)=>a-b);
+    const monthsAvail  = [...new Set([...allItemsCur,...panelItemsAll().filter(r=>!curYear||r.year===curYear)].map(r=>r.month))].sort((a,b)=>a-b);
     const showMonths   = selMonths.size>0 ? monthsAvail.filter(m=>selMonths.has(m)) : monthsAvail;
 
     const cols = [];
@@ -8427,7 +8486,7 @@ window.__dataReady.then(data => {
     // ใช้ monthsAvail (ทุกเดือนของปีนี้) เสมอ ไม่ใช่ showMonths (เดือนที่เลือกโชว์เป็นคอลัมน์) —
     // ไม่งั้นพอกรองเหลือเดือนเดียว ยอดขาย "รวมปี" จะกลายเป็นยอดขายแค่เดือนนั้นไปด้วย (บั๊กที่เจอ)
     const monthKeysCur  = monthsAvail.map(m=>`${curYear}-${m}`);
-    const monthKeysPrev = prevYear ? [...new Set(allItemsPrev.map(r=>r.month))].sort((a,b)=>a-b).map(m=>`${prevYear}-${m}`) : [];
+    const monthKeysPrev = prevYear ? [...new Set([...allItemsPrev,...panelItemsAll().filter(r=>r.year===prevYear)].map(r=>r.month))].sort((a,b)=>a-b).map(m=>`${prevYear}-${m}`) : [];
 
     const colSales = col => {
       if(col.type==='yearAny')  return Object.entries(sales).filter(([k])=>k.startsWith(col.year+'-')).reduce((a,[,v])=>a+(v||0),0);
@@ -8444,6 +8503,7 @@ window.__dataReady.then(data => {
     };
     const groupAmt = (grp, col) => grp.rows.reduce((a,row)=>a+colAmt(row.fn,col),0);
     const totalAmt = col => DAMAGE_GROUPS.reduce((a,g)=>a+groupAmt(g,col),0);
+    const ps = buildPanelSummary({curYear,prevYear,yoyMode,monthKeysCur,monthKeysPrev});
 
     // คอลัมน์น้อย (เช่นเลือกเดือนล่าสุดเดือนเดียว) เหลือพื้นที่ว่างเยอะ → ขยายตัวเลขให้อ่านง่ายขึ้น
     const nCols=cols.length;
@@ -8474,7 +8534,7 @@ window.__dataReady.then(data => {
       </>;
     };
     const drill = (row,col) => {
-      if(!canDrill || colAmt(row.fn,col)<=0) return; // ไม่มีข้อมูลในช่องนี้ ไม่ต้องเปิดหน้าต่างเปล่าๆ
+      if(!canDrill || (row.panel?ps.colAmtP(row.fn,col):colAmt(row.fn,col))<=0) return; // ไม่มีข้อมูลในช่องนี้ ไม่ต้องเปิดหน้าต่างเปล่าๆ
       setModalCtx({row,col});
     };
 
@@ -8485,7 +8545,7 @@ window.__dataReady.then(data => {
       const {row,col} = modalCtx;
       const y = col.type==='month' ? curYear : col.year; // เดือน อ้างอิงปีปัจจุบันเสมอ ส่วนคอลัมน์ปี ใช้ปีของคอลัมน์นั้น
       const m = col.type==='month' ? col.month : null;
-      const modalItems = rawItemsAll.filter(r =>
+      const modalItems = (row.panel ? panelItemsAll() : rawItemsAll).filter(r =>
         !/รับคืนสินค้าใช้ได้/i.test(r.cause||'') &&
         (y==null || r.year===y) &&
         (m==null || r.month===m)
@@ -8602,6 +8662,7 @@ window.__dataReady.then(data => {
             {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
               return <React.Fragment key={ci}>{tdNum(v,s,true,'#fff2cc')}</React.Fragment>;})}
           </tr>
+          <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrill} onDrill={drill} tdNum={tdNum} tdNumClick={tdNumClick}/>
         </tbody>
       </table>
       </div>
