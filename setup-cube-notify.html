@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ตั้งค่าครั้งเดียว — แจ้งเตือนผลก้อนปูน</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#1f2733;--muted:#64748b;--line:#e2e8f0;--brand:#1a56db;--ok:#059669}
+  @media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--brand:#60a5fa;--ok:#34d399}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun','IBM Plex Sans Thai',system-ui,sans-serif;font-size:16px;line-height:1.6}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:21px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  ol{margin:6px 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 12px;font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre;max-height:190px}
+  pre.ctx{max-height:none;white-space:pre-wrap}
+  pre.ctx .here{display:block;background:#fef3c7;color:#92400e;font-weight:700;border-radius:6px;padding:4px 6px;margin:3px 0}
+  @media (prefers-color-scheme: dark){pre.ctx .here{background:#78350f;color:#fde68a}}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button,a.btn{font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;padding:12px 18px;border:0;cursor:pointer;text-decoration:none;display:inline-block}
+  .copy{background:var(--brand);color:#fff}
+  .copy.done{background:var(--ok)}
+  a.btn{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+  .note{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ตั้งค่าครั้งเดียว — แจ้งเตือนกลุ่ม QC</h1>
+  <div class="sub">มี 3 ขั้น: ① เลิกแจ้ง "ตรวจก่อนผลิต" ② ผลก้อนปูนเข้า แจ้งทุกครั้ง (ผ่าน/ไม่ผ่าน) ③ เช็คตัวจับเวลา · ทำใน Apps Script ของชีทก้อนปูน</div>
+
+  <div class="card">
+    <h2>① เลิกแจ้ง "ตรวจก่อนผลิต (แพ)"</h2>
+    <ol>
+      <li>เปิด Apps Script → กดไอคอน <b>นาฬิกา (Triggers)</b> ที่แถบซ้าย</li>
+      <li>หาแถวที่ชื่อ <code>qcAlertEvening</code> และ <code>qcAlertMorning</code></li>
+      <li>กดจุดสามจุดท้ายแถว → <b>Delete trigger</b> ทั้ง 2 แถว</li>
+    </ol>
+    <p class="note">ไม่ต้องแก้โค้ด · ถ้าไม่เจอ 2 ชื่อนี้ แปลว่าไม่ได้ตั้งไว้ ข้ามไปข้อ ② ได้เลย</p>
+  </div>
+
+  <div class="card">
+    <h2>② ผลก้อนปูนเข้า → แจ้งทุกครั้ง ✅ ผ่าน / 🚨 ไม่ผ่าน</h2>
+    <ol>
+      <li>กด <b>คัดลอกโค้ด</b> (ด้านล่าง)</li>
+      <li>ใน Apps Script กด <b>Ctrl+F</b> พิมพ์ <code>function notifyIfBelowTarget</code> → จะเจอ 1 แห่ง</li>
+      <li>แก้ชื่อเป็น <code>function notifyIfBelowTarget_OLD(r) {</code> (เติม <b>_OLD</b> ต่อท้ายชื่อ ไม่ต้องลบอะไรเลย) — เป็นการเก็บฟังก์ชันเก่าไว้เฉยๆ</li>
+      <li>กด <b>Ctrl+End</b> (ไปท้ายไฟล์) → กด <b>Enter</b> 2 ครั้ง → กด <b>Ctrl+V</b> วางโค้ด → กด Save (<b>ห้ามวางทับทั้งไฟล์</b> เพราะโทเคน Telegram อยู่ในไฟล์จริง)</li>
+      <li><b>Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy</b></li>
+    </ol>
+    <pre class="ctx">ก่อนแก้:   function notifyIfBelowTarget(r) {
+<span class="here">หลังแก้:   function notifyIfBelowTarget_OLD(r) {</span></pre>
+    <pre id="gas">function notifyIfBelowTarget(r) {
+  try {
+    var ksc = Number(r.ksc);
+    if (!isFinite(ksc) || ksc &lt;= 0) return;
+    try { if (notifySpecialIfNeeded(r)) return; } catch (spErr) { Logger.log('special alert error: ' + spErr.message); }
+    var target = targetFor(r.formula, r.age);
+    var failed = target != null &amp;&amp; ksc &lt; target;
+    // ผ่าน/ไม่มีเกณฑ์ = แจ้งทุกครั้งที่มีผลเข้า (ยกเว้นตรวจย้อนหลังทั้งชีท จะไม่ถล่มผลเก่าที่ผ่านแล้ว)
+    if (!failed &amp;&amp; r.backfill) return;
+
+    // กันส่งซ้ำ: ถ้าแถวนี้เคยแจ้งแล้วด้วยค่าเดิม ไม่ส่งอีก
+    var stamp = String(r.formula) + '|' + r.age + '|' + ksc;
+    if (r.row) {
+      var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+      var cell = sh.getRange(r.row, flagCol(sh));
+      if (String(cell.getValue()) === stamp) return;
+      cell.setValue(stamp);
+    }
+
+    if (!failed) {
+      var dates = 'เก็บตัวอย่าง ' + fmtThaiDate(r.sampleDate) + ' · ทดสอบ ' + fmtThaiDate(r.testDate);
+      var okMsg;
+      if (target == null) {
+        okMsg = 'ℹ️ &lt;b&gt;มีผลลูกปูนเข้าใหม่ (อายุนี้ไม่มีเกณฑ์ตัดสิน)&lt;/b&gt;\n\n'
+              + '&lt;b&gt;สูตร:&lt;/b&gt; ' + esc(r.formula || '-') + '\n'
+              + '&lt;b&gt;อายุ:&lt;/b&gt; ' + r.age + ' วัน\n'
+              + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n\n' + dates;
+      } else {
+        var over = Math.round((ksc - target) * 10) / 10;
+        okMsg = '✅ &lt;b&gt;ผลลูกปูนผ่านเกณฑ์&lt;/b&gt;\n\n'
+              + '&lt;b&gt;สูตร:&lt;/b&gt; ' + esc(r.formula || '-') + '\n'
+              + '&lt;b&gt;อายุ:&lt;/b&gt; ' + r.age + ' วัน\n'
+              + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n'
+              + '&lt;b&gt;เกณฑ์:&lt;/b&gt; ' + target + ' ksc\n'
+              + '&lt;b&gt;สูงกว่าเกณฑ์:&lt;/b&gt; ' + (over &gt;= 0 ? '+' : '') + over + ' ksc\n\n' + dates;
+      }
+      sendTelegram(okMsg, tgChatQC());
+      return;
+    }
+
+    var diff = Math.round((target - ksc) * 10) / 10;
+    var pct  = Math.round(diff / target * 1000) / 10;
+    var msg = '🚨 &lt;b&gt;ผลลูกปูนไม่ผ่านเกณฑ์&lt;/b&gt;\n\n'
+            + '&lt;b&gt;สูตร:&lt;/b&gt; ' + (r.formula || '-') + '\n'
+            + '&lt;b&gt;อายุ:&lt;/b&gt; ' + r.age + ' วัน\n'
+            + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n'
+            + '&lt;b&gt;เกณฑ์:&lt;/b&gt; ' + target + ' ksc\n'
+            + '&lt;b&gt;ต่ำกว่าเกณฑ์:&lt;/b&gt; ' + diff + ' ksc (' + pct + '%)\n\n'
+            + 'เก็บตัวอย่าง ' + fmtThaiDate(r.sampleDate) + ' · ทดสอบ ' + fmtThaiDate(r.testDate);
+    sendTelegram(msg, tgChatQC());
+  } catch (err) {
+    Logger.log('notifyIfBelowTarget error: ' + err.message);
+  }
+}</pre>
+    <div class="row"><button class="copy" data-src="gas">📋 คัดลอกโค้ด</button></div>
+    <p class="note">ถ้า Save แล้วขึ้น error "ประกาศชื่อซ้ำ" แปลว่าข้อ 3 ยังไม่ได้เติม _OLD · ถ้าไม่ทำข้อนี้ ไม่เสียหาย: แจ้งเฉพาะผลที่ไม่ผ่านเหมือนเดิม</p>
+  </div>
+
+  <div class="card">
+    <h2>③ เช็คว่ากรอกในชีทเองก็แจ้งด้วย</h2>
+    <ol>
+      <li>ใน Triggers (ไอคอนนาฬิกา) หาแถวที่ฟังก์ชันคือ <code>onEditConcreteResult</code> · เหตุการณ์ <b>From spreadsheet – On edit</b></li>
+      <li>ถ้ามี = กรอกหรือแก้ตัวเลขในชีทแล้วจะแจ้งเหมือนบันทึกจากแอป</li>
+      <li>ถ้าไม่มี = บันทึกจากแอปยังแจ้งปกติ แต่กรอกในชีทเองจะเงียบ — บอกผม ผมทำขั้นตอนเพิ่มตัวจับเวลาให้</li>
+    </ol>
+  </div>
+</div>
+<script>
+document.querySelectorAll('button.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var el=document.getElementById(b.getAttribute('data-src')),txt=el.textContent,label=b.textContent;
+    var ok=function(){b.textContent='✓ คัดลอกแล้ว';b.classList.add('done');setTimeout(function(){b.textContent=label;b.classList.remove('done');},2200);};
+    var fallback=function(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){alert('คัดลอกไม่สำเร็จ — กดค้างที่กล่องโค้ดเพื่อเลือกแล้วคัดลอกเอง');}document.body.removeChild(t);};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok,fallback);}else fallback();
+  });
+});
+</script>
+</body>
+</html>
