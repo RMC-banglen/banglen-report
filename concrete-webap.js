@@ -871,8 +871,9 @@ function notifyIfBelowTarget(r) {
     if (!isFinite(ksc) || ksc <= 0) return;
     try { if (notifySpecialIfNeeded(r)) return; } catch (spErr) { Logger.log('special alert error: ' + spErr.message); }
     var target = targetFor(r.formula, r.age);
-    if (target == null) return;
-    if (ksc >= target) return;                       // ผ่านเกณฑ์ ไม่ต้องแจ้ง
+    var failed = target != null && ksc < target;
+    // ผ่าน/ไม่มีเกณฑ์ = แจ้งทุกครั้งที่มีผลเข้า (ยกเว้นตรวจย้อนหลังทั้งชีท จะไม่ถล่มผลเก่าที่ผ่านแล้ว)
+    if (!failed && r.backfill) return;
 
     // กันส่งซ้ำ: ถ้าแถวนี้เคยแจ้งแล้วด้วยค่าเดิม ไม่ส่งอีก
     var stamp = String(r.formula) + '|' + r.age + '|' + ksc;
@@ -881,6 +882,27 @@ function notifyIfBelowTarget(r) {
       var cell = sh.getRange(r.row, flagCol(sh));
       if (String(cell.getValue()) === stamp) return;
       cell.setValue(stamp);
+    }
+
+    if (!failed) {
+      var dates = 'เก็บตัวอย่าง ' + fmtThaiDate(r.sampleDate) + ' · ทดสอบ ' + fmtThaiDate(r.testDate);
+      var okMsg;
+      if (target == null) {
+        okMsg = 'ℹ️ <b>มีผลลูกปูนเข้าใหม่ (อายุนี้ไม่มีเกณฑ์ตัดสิน)</b>\n\n'
+              + '<b>สูตร:</b> ' + esc(r.formula || '-') + '\n'
+              + '<b>อายุ:</b> ' + r.age + ' วัน\n'
+              + '<b>ผลที่ได้:</b> ' + ksc + ' ksc\n\n' + dates;
+      } else {
+        var over = Math.round((ksc - target) * 10) / 10;
+        okMsg = '✅ <b>ผลลูกปูนผ่านเกณฑ์</b>\n\n'
+              + '<b>สูตร:</b> ' + esc(r.formula || '-') + '\n'
+              + '<b>อายุ:</b> ' + r.age + ' วัน\n'
+              + '<b>ผลที่ได้:</b> ' + ksc + ' ksc\n'
+              + '<b>เกณฑ์:</b> ' + target + ' ksc\n'
+              + '<b>สูงกว่าเกณฑ์:</b> ' + (over >= 0 ? '+' : '') + over + ' ksc\n\n' + dates;
+      }
+      sendTelegram(okMsg, tgChatQC());
+      return;
     }
 
     var diff = Math.round((target - ksc) * 10) / 10;
