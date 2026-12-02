@@ -84,7 +84,9 @@
               + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n\n' + dates;
       } else {
         var over = Math.round((ksc - target) * 10) / 10;
-        okMsg = '✅ &lt;b&gt;ผลลูกปูนผ่านเกณฑ์&lt;/b&gt;\n\n'
+        // บรรทัดแรกบอกผลชัด อ่านออกตั้งแต่ตัวอย่างข้อความบนหน้าจอล็อก: 🟢 ผ่าน
+        okMsg = '🟢🟢 &lt;b&gt;ผ่าน ✅&lt;/b&gt; · ' + esc(r.formula || '-') + ' · ' + r.age + ' วัน\n'
+              + '&lt;b&gt;' + ksc + '&lt;/b&gt; ksc (เกณฑ์ ' + target + ')\n\n'
               + '&lt;b&gt;สูตร:&lt;/b&gt; ' + esc(r.formula || '-') + '\n'
               + '&lt;b&gt;อายุ:&lt;/b&gt; ' + r.age + ' วัน\n'
               + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n'
@@ -97,7 +99,8 @@
 
     var diff = Math.round((target - ksc) * 10) / 10;
     var pct  = Math.round(diff / target * 1000) / 10;
-    var msg = '🚨 &lt;b&gt;ผลลูกปูนไม่ผ่านเกณฑ์&lt;/b&gt;\n\n'
+    var msg = '🔴🔴 &lt;b&gt;ไม่ผ่าน ❌&lt;/b&gt; · ' + esc(r.formula || '-') + ' · ' + r.age + ' วัน\n'
+            + '&lt;b&gt;' + ksc + '&lt;/b&gt; ksc (เกณฑ์ ' + target + ')\n\n'
             + '&lt;b&gt;สูตร:&lt;/b&gt; ' + (r.formula || '-') + '\n'
             + '&lt;b&gt;อายุ:&lt;/b&gt; ' + r.age + ' วัน\n'
             + '&lt;b&gt;ผลที่ได้:&lt;/b&gt; ' + ksc + ' ksc\n'

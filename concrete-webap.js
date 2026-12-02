@@ -894,7 +894,9 @@ function notifyIfBelowTarget(r) {
               + '<b>ผลที่ได้:</b> ' + ksc + ' ksc\n\n' + dates;
       } else {
         var over = Math.round((ksc - target) * 10) / 10;
-        okMsg = '✅ <b>ผลลูกปูนผ่านเกณฑ์</b>\n\n'
+        // บรรทัดแรกบอกผลชัด อ่านออกตั้งแต่ตัวอย่างข้อความบนหน้าจอล็อก: 🟢 ผ่าน
+        okMsg = '🟢🟢 <b>ผ่าน ✅</b> · ' + esc(r.formula || '-') + ' · ' + r.age + ' วัน\n'
+              + '<b>' + ksc + '</b> ksc (เกณฑ์ ' + target + ')\n\n'
               + '<b>สูตร:</b> ' + esc(r.formula || '-') + '\n'
               + '<b>อายุ:</b> ' + r.age + ' วัน\n'
               + '<b>ผลที่ได้:</b> ' + ksc + ' ksc\n'
@@ -907,7 +909,8 @@ function notifyIfBelowTarget(r) {
 
     var diff = Math.round((target - ksc) * 10) / 10;
     var pct  = Math.round(diff / target * 1000) / 10;
-    var msg = '🚨 <b>ผลลูกปูนไม่ผ่านเกณฑ์</b>\n\n'
+    var msg = '🔴🔴 <b>ไม่ผ่าน ❌</b> · ' + esc(r.formula || '-') + ' · ' + r.age + ' วัน\n'
+            + '<b>' + ksc + '</b> ksc (เกณฑ์ ' + target + ')\n\n'
             + '<b>สูตร:</b> ' + (r.formula || '-') + '\n'
             + '<b>อายุ:</b> ' + r.age + ' วัน\n'
             + '<b>ผลที่ได้:</b> ' + ksc + ' ksc\n'
