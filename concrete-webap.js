@@ -923,6 +923,54 @@ function notifyIfBelowTarget(r) {
   }
 }
 
+// กวาดชีทหาแถวผลลูกปูนที่ยังไม่เคยแจ้ง — จับกรณีที่ตัวจับ onEditConcreteResult มองไม่เห็น
+// (วางหลายแถวพร้อมกัน / ลากเติม / สคริปต์ใส่ให้) · ดูเฉพาะแถวที่ "วันทดสอบ" อยู่ใน SWEEP_DAYS วันล่าสุด
+// ใช้ธงกันแจ้งซ้ำตัวเดียวกับตัวแจ้งปกติ → แถวที่แจ้งไปแล้วจะข้าม · ตั้งให้รันเองด้วย setupCubeSweep() ครั้งเดียว
+var SWEEP_DAYS = 3;
+var SWEEP_MAX  = 25;   // ต่อรอบ — กัน Telegram จำกัดอัตราการส่ง (เหลือจะส่งรอบถัดไป)
+
+function notifyNewConcreteRows() {
+  try {
+    var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET_NAME);
+    var last = sh.getLastRow(), width = sh.getLastColumn();
+    if (last < 2) return;
+    var headers = sh.getRange(1, 1, 1, width).getValues()[0].map(function (x) { return String(x).trim(); });
+    var ci = {}; headers.forEach(function (n, i) { ci[n] = i; });
+    var iAge  = ci['อายุ(วัน)'] !== undefined ? ci['อายุ(วัน)'] : (ci['อายุ (วัน)'] !== undefined ? ci['อายุ (วัน)'] : 2);
+    var iForm = ci['ชื่อสูตร'] !== undefined ? ci['ชื่อสูตร'] : 3;
+    var iKsc  = ci['เฉลี่ย KSC'] !== undefined ? ci['เฉลี่ย KSC'] : 10;
+    var iTest = ci['วันที่ทดสอบ'] !== undefined ? ci['วันที่ทดสอบ'] : 1;
+    var fc = flagCol(sh) - 1;
+    var rows = sh.getRange(2, 1, last - 1, width).getValues();
+    var since = Utilities.formatDate(new Date(Date.now() - SWEEP_DAYS * 86400000), 'Asia/Bangkok', 'yyyy-MM-dd');
+    var sent = 0;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (!r[0]) continue;
+      var td = fmtDate(r[iTest]);
+      if (!td || td < since) continue;
+      var ksc = Number(r[iKsc]);
+      if (!isFinite(ksc) || ksc <= 0) continue;
+      if (String(r[fc]) === String(r[iForm]) + '|' + r[iAge] + '|' + ksc) continue;   // แจ้งแล้ว
+      if (sent >= SWEEP_MAX) break;
+      notifyIfBelowTarget({ sampleDate: r[0], testDate: r[iTest], age: r[iAge], formula: r[iForm], ksc: ksc, row: i + 2 });
+      sent++;
+      Utilities.sleep(1200);
+    }
+  } catch (err) {
+    Logger.log('notifyNewConcreteRows error: ' + err.message);
+  }
+}
+
+// ติดตั้งตัวกวาดให้รันทุก 30 นาที — กด Run ครั้งเดียว (รันซ้ำได้ ไม่ซ้อน)
+function setupCubeSweep() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'notifyNewConcreteRows') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('notifyNewConcreteRows').timeBased().everyMinutes(30).create();
+  sendTelegram('✅ ตั้งตัวตรวจผลลูกปูนที่หลุดแจ้งแล้ว — ตรวจทุก 30 นาที (ดูผลที่ทดสอบภายใน ' + SWEEP_DAYS + ' วันล่าสุด)', tgChatQC());
+}
+
 // แจ้งเตือนผลทดสอบวัตถุดิบที่ไม่ผ่านเกณฑ์ → กลุ่ม QC
 // ยิงมาจากหน้า sieve.html หลังบันทึกลง Supabase สำเร็จแล้วเท่านั้น
 function notifyMaterialFail(d) {
