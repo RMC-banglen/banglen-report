@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03e';
+var APP_VERSION='2026-12-03f';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1047,10 +1047,10 @@ window.__dataReady.then(data => {
       </div>
     </section>;
   }
-  function LatestCompareCard({month,label,year}){
+  function LatestCompareCard({month,label,year,showPanel}){
     const prod=month.produced,trans=month.transport,diff=prod-trans,prodMore=diff>=0;
     const max=Math.max(prod,trans)||1,ratio=(trans/(prod||1))*100;
-    const pP=Number(month.panelProduced)||0,pT=Number(month.panelTransport)||0;   // ยอดแผ่นกันดินที่รวมอยู่ในตัวเลข
+    const pP=showPanel?(Number(month.panelProduced)||0):0,pT=showPanel?(Number(month.panelTransport)||0):0;   // ยอดแผ่นกันดินที่รวมอยู่ในตัวเลข
     return <section className="card card--full latest">
       <header className="card__head">
         <div><h3 className="card__title">คิวผลิต–ขนส่ง เดือนล่าสุด</h3><p className="card__sub">ข้อมูลเดือน{label} {year}</p></div>
@@ -1570,10 +1570,11 @@ window.__dataReady.then(data => {
   }
 
   function OverviewTab({year,canEdit}){
-    const [kind,setKind]=useState('pile');   // เสาเข็ม | แผ่นกันดิน
+    const [kind,setKind]=useState('pile');   // pile = เสาเข็มล้วน | panel = แผ่นกันดินล้วน | all = ภาพรวมรวมสองอย่าง
     const yd=yearData(year),cats=monthsPresent(year).map(m=>M[m-1]);
-    const ya=yearDataHQ(year);   // รวมแผ่นกันดิน (ใช้กับคิวผลิต/ขนส่ง/%/คิวต่อวัน) — yd = เสาเข็มล้วน (ใช้กับสต็อค/เทียบเทเสร็จรายวัน)
-    const panelP=sum(yd.months.map(mo=>Number(mo.panelProduced)||0)),panelT=sum(yd.months.map(mo=>Number(mo.panelTransport)||0));
+    const allMode=kind==='all';
+    const ya=allMode?yearDataHQ(year):yd;   // โหมด 'ภาพรวม' = รวมแผ่นกันดินในคิวผลิต/ขนส่ง/%/คิวต่อวัน · สต็อค/เทียบเทเสร็จรายวันเป็นเสาเข็มล้วนเสมอ
+    const panelP=allMode?sum(yd.months.map(mo=>Number(mo.panelProduced)||0)):0,panelT=allMode?sum(yd.months.map(mo=>Number(mo.panelTransport)||0)):0;
     const produced=ya.months.map(mo=>mo.produced),transport=ya.months.map(mo=>mo.transport);
     const stock=yd.months.map(mo=>mo.stock),pctInfo=ya.months.map(mo=>computePct(mo)),pct=pctInfo.map(p=>p.pct);
     const raftCancel=yd.months.map(mo=>mo.raftCancel);
@@ -1595,7 +1596,7 @@ window.__dataReady.then(data => {
     }
     const lm=ya.months[ya.months.length-1];
     const apd=lm.days>0?lm.produced/lm.days:0;
-    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 ภาพรวม (รวมแผ่นกันดิน)'},{value:'panel',label:'🧱 แผ่นกันดิน (แยก)'}]} value={kind} onChange={setKind}/></div>;
+    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 เสาเข็ม'},{value:'panel',label:'🧱 แผ่นกันดิน'},{value:'all',label:'📊 ภาพรวม (เสาเข็ม+แผ่นกันดิน)'}]} value={kind} onChange={setKind}/></div>;
     if(kind==='panel')return <div className="grid">{kindBar}<PanelOverview year={year} canEdit={canEdit}/></div>;
     return <div className="grid">
       {kindBar}
@@ -1607,8 +1608,8 @@ window.__dataReady.then(data => {
         <KpiCard label="% ผลิตได้จริงเฉลี่ย" value={fmt(avgPct,1)} unit="%" sub={`ค่าเฉลี่ย ${cats[0]}–${cats[cats.length-1]} ${String(year).slice(-2)}`} accent={avgPct>=90?'#5a8f3c':PALETTE.cancel}/>
         <KpiCard label="เฉลี่ยคิว/วัน (เดือนล่าสุด)" value={fmt(apd,1)} unit=" m³" sub={`${cats[cats.length-1]} ${year} • ${lm.days} วันผลิต`} accent='#7b61c4'/>
       </div>
-      <LatestCompareCard month={ya.months[ya.months.length-1]} label={cats[cats.length-1]} year={year}/>
-      <ChartCard title="เทียบคิวผลิตจริงกับคิวขนส่งรายเดือน" subtitle="หน่วย: ลูกบาศก์เมตร (m³) · รวมแผ่นกันดิน" right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>} span="wide">
+      <LatestCompareCard month={ya.months[ya.months.length-1]} label={cats[cats.length-1]} year={year} showPanel={allMode}/>
+      <ChartCard title="เทียบคิวผลิตจริงกับคิวขนส่งรายเดือน" subtitle={allMode?"หน่วย: ลูกบาศก์เมตร (m³) · รวมแผ่นกันดิน":"หน่วย: ลูกบาศก์เมตร (m³)"} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>} span="wide">
         <GroupedBarChart categories={cats} unit="m³" series={[{key:'p',label:'คิวผลิตจริง',color:PALETTE.produced,data:produced},{key:'t',label:'คิวขนส่ง',color:PALETTE.transport,data:transport}]} height={320}/>
       </ChartCard>
       {/* ส่งเฉลี่ยคิว/วัน(เดือนล่าสุด)+จำนวนวันผลิตที่ใช้คิดเฉลี่ยลงไปด้วย เพื่อเทียบกับตารางเทเสร็จรายวัน
