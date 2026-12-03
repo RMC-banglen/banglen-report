@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03u';
+var APP_VERSION='2026-12-03v';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11434,7 +11434,7 @@ window.__dataReady.then(data => {
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
               <th style={{...th,textAlign:'left'}}>คนขับ (ล่าสุด)</th><th style={th}>ทะเบียน</th>
               {months.map(m=><th key={m} style={th}>{FUEL_MO[m-1]}</th>)}
-              <th style={{...th,background:'#fef9c3'}} title="เอา กม./ลิตร ของแต่ละเดือนมาเฉลี่ยกัน (ตรงกับแถว 'ค่าเฉลี่ยระยะทาง' ในชีท Excel)">เฉลี่ยทั้งปี</th><th style={{...th,background:'#eef2ff'}}>ลิตรรวม</th><th style={{...th,background:'#eef2ff'}}>กม.รวม</th>
+              <th style={{...th,background:'#fef9c3'}} title="เอา กม./ลิตร ของแต่ละเดือนมาเฉลี่ยกัน · ไม่นับเดือนที่วิ่งน้อยกว่า 1,500 กม. (ตัวเลขสีเทา)">เฉลี่ยทั้งปี</th><th style={{...th,background:'#eef2ff'}}>ลิตรรวม</th><th style={{...th,background:'#eef2ff'}}>กม.รวม</th>
             </tr></thead>
             <tbody>{plates.map(p=>{
               const mine=yr.filter(r=>r.plate===p.plate);
@@ -11445,7 +11445,7 @@ window.__dataReady.then(data => {
                   if(!r)return <td key={m} style={{...td,color:'#cbd5e1'}}>–</td>;
                   const v=kmL(r);
                   return <td key={m} title={r.driver_name+' · '+r.km.toLocaleString('th-TH')+' กม. · '+r.liters.toLocaleString('th-TH',{maximumFractionDigits:1})+' ลิตร'} style={{...td,fontWeight:700,color:full(r)?'#1e293b':'#94a3b8',...shade(r)}}>{v==null?'–':v.toFixed(2)}</td>;})}
-                <td style={{...td,fontWeight:800,background:'#fffef0'}}>{(()=>{const vs=mine.map(kmL).filter(v=>v!=null);return vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(2):'–';})()}</td>
+                <td style={{...td,fontWeight:800,background:'#fffef0'}}>{(()=>{const vs=mine.filter(full).map(kmL);return vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(2):'–';})()}</td>
                 <td style={{...td,background:'#f8faff'}}>{fmt(sumL(mine),0)}</td>
                 <td style={{...td,background:'#f8faff'}}>{fmt(sumKm(mine),0)}</td>
               </tr>;})}</tbody>
