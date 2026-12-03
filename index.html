@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03m';
+var APP_VERSION='2026-12-03n';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11350,11 +11350,10 @@ window.__dataReady.then(data => {
     const posNeg=v=>({color:v>=0?'#166534':'#b91c1c'});
     const shade=r=>{
       if(!full(r))return {};
-      const ref=avgType[r.vehicle_type]||avgAll;if(!ref)return {};
-      const q=kmL(r)/ref;
-      if(q>=1.06)return {background:'#dcfce7',color:'#166534'};
-      if(q<=0.94)return {background:'#fee2e2',color:'#b91c1c'};
-      if(q<=0.97)return {background:'#ffedd5',color:'#9a3412'};
+      // สีอิงเกณฑ์/เป้าที่ตั้งไว้ในส่วน 💰 (ไม่ใช่ค่าเฉลี่ยฝูง): แดง = ต่ำกว่าเกณฑ์ · เขียว = ถึงเป้ารางวัล
+      const v=kmL(r),bm=bmOf(r.vehicle_type);
+      if(v<bm)return {background:'#fee2e2',color:'#b91c1c'};
+      if(v>=tg&&v>=bm)return {background:'#dcfce7',color:'#166534'};
       return {};
     };
 
@@ -11425,7 +11424,7 @@ window.__dataReady.then(data => {
         <div className="card card--full" style={{padding:'14px 16px'}}>
           <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>กม./ลิตร รายคัน × เดือน</div>
           <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>
-            สี: <b style={{color:'#166534'}}>เขียว</b> = ประหยัดกว่าเฉลี่ยชนิดรถ 6%+ · <b style={{color:'#9a3412'}}>ส้ม</b> = ต่ำกว่า 3%+ · <b style={{color:'#b91c1c'}}>แดง</b> = ต่ำกว่า 6%+ · ตัวเลขสีเทา = เดือนที่วิ่งน้อยกว่า {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ซ่อม/ครึ่งเดือน/รถสำรอง) ไม่ลงสี · เอาเมาส์ชี้ที่ช่องเพื่อดู กม. และลิตร
+            สี: <b style={{color:'#166534'}}>เขียว</b> = ถึงเป้ารางวัล ({tg} กม./ลิตรขึ้นไป) · <b style={{color:'#b91c1c'}}>แดง</b> = ต่ำกว่าเกณฑ์ (เทรลเลอร์ {bmOf('เทรลเลอร์')} · 10-12 ล้อ {bmOf('10ล้อ-12ล้อ')}) · ไม่มีสี = อยู่ระหว่างเกณฑ์กับเป้า · ตัวเลขสีเทา = เดือนที่วิ่งน้อยกว่า {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ซ่อม/ครึ่งเดือน/รถสำรอง) ไม่ลงสี · ปรับเกณฑ์/เป้าได้ที่ส่วน 💰 ด้านล่าง · เอาเมาส์ชี้ที่ช่องเพื่อดู กม. และลิตร
           </div>
           <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
