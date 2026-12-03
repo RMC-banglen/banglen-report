@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03d';
+var APP_VERSION='2026-12-03e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1050,6 +1050,7 @@ window.__dataReady.then(data => {
   function LatestCompareCard({month,label,year}){
     const prod=month.produced,trans=month.transport,diff=prod-trans,prodMore=diff>=0;
     const max=Math.max(prod,trans)||1,ratio=(trans/(prod||1))*100;
+    const pP=Number(month.panelProduced)||0,pT=Number(month.panelTransport)||0;   // ยอดแผ่นกันดินที่รวมอยู่ในตัวเลข
     return <section className="card card--full latest">
       <header className="card__head">
         <div><h3 className="card__title">คิวผลิต–ขนส่ง เดือนล่าสุด</h3><p className="card__sub">ข้อมูลเดือน{label} {year}</p></div>
@@ -1061,7 +1062,7 @@ window.__dataReady.then(data => {
       <div className="card__body latest__body">
         <div className="latest__stat">
           <span className="latest__dot" style={{background:PALETTE.produced}}/>
-          <div><div className="latest__lbl">คิวผลิตจริง</div><div className="latest__num" style={{color:PALETTE.produced}}>{fmt(prod,0)}<span> m³</span></div></div>
+          <div><div className="latest__lbl">คิวผลิตจริง</div><div className="latest__num" style={{color:PALETTE.produced}}>{fmt(prod,0)}<span> m³</span></div>{pP>0&&<div style={{fontSize:13,fontWeight:700,color:'#0f766e'}}>🧱 รวมแผ่นกันดิน {fmt(pP,1)} m³</div>}</div>
         </div>
         <div className="latest__bars">
           <div className="latest__bar"><div className="latest__fill" style={{width:(prod/max*100)+'%',background:PALETTE.produced}}/></div>
@@ -1069,7 +1070,7 @@ window.__dataReady.then(data => {
           <div className="latest__ratio">ขนส่งคิดเป็น {fmt(ratio,0)}% ของที่ผลิต</div>
         </div>
         <div className="latest__stat latest__stat--r">
-          <div><div className="latest__lbl">คิวขนส่ง</div><div className="latest__num" style={{color:PALETTE.transport}}>{fmt(trans,0)}<span> m³</span></div></div>
+          <div><div className="latest__lbl">คิวขนส่ง</div><div className="latest__num" style={{color:PALETTE.transport}}>{fmt(trans,0)}<span> m³</span></div>{pT>0&&<div style={{fontSize:13,fontWeight:700,color:'#0f766e'}}>🧱 รวมแผ่นกันดิน {fmt(pT,1)} m³</div>}</div>
           <span className="latest__dot" style={{background:PALETTE.transport}}/>
         </div>
       </div>
@@ -1598,7 +1599,6 @@ window.__dataReady.then(data => {
     if(kind==='panel')return <div className="grid">{kindBar}<PanelOverview year={year} canEdit={canEdit}/></div>;
     return <div className="grid">
       {kindBar}
-      {(panelP>0||panelT>0)&&<div style={{gridColumn:'1 / -1',padding:'8px 14px',borderRadius:10,background:'#ccfbf1',color:'#0f766e',fontSize:13.5,fontWeight:700}}>🧱 คิวผลิต/คิวขนส่งในหน้านี้ รวมแผ่นกันดินแล้ว (ปี {year}: แผ่นกันดินผลิต {fmt(panelP,1)} · ขนส่ง {fmt(panelT,1)} m³) · ดูแยกได้ที่แท็บ "แผ่นกันดิน" · สต็อคคงเหลือเป็นของเสาเข็มอย่างเดียว</div>}
       <div className="kpi-row" style={{gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))'}}>
         <KpiCard label="คิวผลิตจริงรวม" value={fmt(totalProduced)} unit=" m³" sub={`เฉลี่ย ${fmt(totalProduced/yd.months[yd.months.length-1].m)} m³/เดือน`+(panelP>0?` · แผ่นกันดิน ${fmt(panelP,1)}`:'')} accent={PALETTE.produced}/>
         <KpiCard label="คิวขนส่งรวม" value={fmt(totalTransport)} unit=" m³" sub={`เฉลี่ย ${fmt(avg(transport))} m³/เดือน`+(panelT>0?` · แผ่นกันดิน ${fmt(panelT,1)}`:'')} accent={PALETTE.transport}/>
