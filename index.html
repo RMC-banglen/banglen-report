@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03s';
+var APP_VERSION='2026-12-03t';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11301,7 +11301,7 @@ window.__dataReady.then(data => {
     const [bmT,setBmT]=useState(()=>lsGet('fuel_bm_trailer','2.7'));
     const [bmW,setBmW]=useState(()=>lsGet('fuel_bm_wheel','3.3'));
     const [price,setPrice]=useState(()=>lsGet('fuel_price','35'));
-    const [target,setTarget]=useState(()=>lsGet('fuel_target','3.0'));
+    const [target,setTarget]=useState(()=>lsGet('fuel_target_add','0.3'));   // เป้ารางวัล = เกณฑ์ + ค่านี้
     const pref=(k,set)=>e=>{const v=e.target.value;set(v);try{localStorage.setItem(k,v);}catch(err){}};
     const load=()=>{
       DB.from('transport_vehicles').select('plate,vehicle_type').then(({data})=>{const m={};(data||[]).forEach(v=>{m[v.plate]=v.vehicle_type;});setVmap(m);}).catch(()=>{});
@@ -11338,13 +11338,14 @@ window.__dataReady.then(data => {
     const best=lastFull[0],worst=lastFull[lastFull.length-1];
     const flags=Y?fuelFlags(all,Y):[];
     // ---- ประหยัด/เกินเกณฑ์ (เฉพาะเดือนที่วิ่งเต็ม) ----
-    const px=Number(price)>0?Number(price):35,tg=Number(target)>0?Number(target):3.0;
+    const px=Number(price)>0?Number(price):35,tAdd=(target!==''&&Number(target)>=0)?Number(target):0.3;
     const bmOf=t=>t==='เทรลเลอร์'?(Number(bmT)>0?Number(bmT):2.7):(Number(bmW)>0?Number(bmW):3.3);
+    const tgOf=t=>bmOf(t)+tAdd;   // เป้ารางวัลของรถแต่ละชนิด
     const saveRows=plates.map(p=>{
       const fr=yr.filter(r=>r.plate===p.plate&&full(r));
       if(!fr.length)return null;
-      const km=sumKm(fr),L=sumL(fr),bm=bmOf(p.type),n=fr.length,exp=km/bm,sav=exp-L,v=km/L;
-      return {p,km,L,n,bm,v,exp,sav,savB:sav*px,perM:sav*px/n,tPerM:(exp-km/tg)*px/n,gap:tg-v};
+      const km=sumKm(fr),L=sumL(fr),bm=bmOf(p.type),tg=tgOf(p.type),n=fr.length,exp=km/bm,sav=exp-L,v=km/L;
+      return {p,km,L,n,bm,tg,v,exp,sav,savB:sav*px,perM:sav*px/n,tPerM:(exp-km/tg)*px/n,gapT:tg-v,gapB:bm-v};
     }).filter(Boolean);
     const totSav=saveRows.reduce((s,r)=>s+r.sav,0),totSavB=totSav*px;
     const saveByMonth=months.map(m=>yr.filter(r=>r.month===m&&full(r)).reduce((s,r)=>s+(r.km/bmOf(r.vehicle_type)-r.liters)*px,0));
@@ -11356,7 +11357,7 @@ window.__dataReady.then(data => {
       // สีอิงเกณฑ์/เป้าที่ตั้งไว้ในส่วน 💰 (ไม่ใช่ค่าเฉลี่ยรถทั้งหมด): แดง = ต่ำกว่าเกณฑ์ · เขียว = ถึงเป้ารางวัล
       const v=kmL(r),bm=bmOf(r.vehicle_type);
       if(v<bm)return {background:'#fee2e2',color:'#b91c1c'};
-      if(v>=tg&&v>=bm)return {background:'#dcfce7',color:'#166534'};
+      if(v>=tgOf(r.vehicle_type))return {background:'#dcfce7',color:'#166534'};
       return {};
     };
 
@@ -11427,7 +11428,7 @@ window.__dataReady.then(data => {
         <div className="card card--full" style={{padding:'14px 16px'}}>
           <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>กม./ลิตร รายคัน × เดือน</div>
           <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>
-            สี: <b style={{color:'#166534'}}>เขียว</b> = ถึงเป้ารางวัล ({tg} กม./ลิตรขึ้นไป) · <b style={{color:'#b91c1c'}}>แดง</b> = ต่ำกว่าเกณฑ์ (เทรลเลอร์ {bmOf('เทรลเลอร์')} · 10-12 ล้อ {bmOf('10ล้อ-12ล้อ')}) · ไม่มีสี = อยู่ระหว่างเกณฑ์กับเป้า · ตัวเลขสีเทา = เดือนที่วิ่งน้อยกว่า {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ซ่อม/ครึ่งเดือน/รถสำรอง) ไม่ลงสี · ปรับเกณฑ์/เป้าได้ที่ส่วน 💰 ด้านล่าง · เอาเมาส์ชี้ที่ช่องเพื่อดู กม. และลิตร
+            สี: <b style={{color:'#166534'}}>เขียว</b> = ถึงเป้ารางวัล (เทรลเลอร์ {tgOf('เทรลเลอร์').toFixed(1)}+ · 10-12 ล้อ {tgOf('10ล้อ-12ล้อ').toFixed(1)}+) · <b style={{color:'#b91c1c'}}>แดง</b> = ต่ำกว่าเกณฑ์ (เทรลเลอร์ {bmOf('เทรลเลอร์')} · 10-12 ล้อ {bmOf('10ล้อ-12ล้อ')}) · ไม่มีสี = อยู่ระหว่างเกณฑ์กับเป้า · ตัวเลขสีเทา = เดือนที่วิ่งน้อยกว่า {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ซ่อม/ครึ่งเดือน/รถสำรอง) ไม่ลงสี · ปรับเกณฑ์/เป้าได้ที่ส่วน 💰 ด้านล่าง · เอาเมาส์ชี้ที่ช่องเพื่อดู กม. และลิตร
           </div>
           <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
@@ -11460,10 +11461,10 @@ window.__dataReady.then(data => {
         <div className="card card--full" style={{padding:'14px 16px'}}>
           <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>💰 ประหยัด / เกินเกณฑ์ น้ำมัน</div>
           <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>
-            ควรใช้ = กม. ÷ เกณฑ์ · ประหยัด = ควรใช้ − ใช้จริง (<b style={{color:'#166534'}}>+ ประหยัด</b> / <b style={{color:'#b91c1c'}}>− เกินเกณฑ์</b>) · นับเฉพาะเดือนที่วิ่งตั้งแต่ {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ไม่รวมซ่อม/ครึ่งเดือน/รถสำรอง)
+            กม./ลิตร <b>สูงกว่าเกณฑ์</b> = <b style={{color:'#166534'}}>ประหยัด</b> · <b>ต่ำกว่าเกณฑ์</b> = <b style={{color:'#b91c1c'}}>เกินเกณฑ์</b> · <b>เป้ารางวัล = เกณฑ์ + {tAdd}</b> (เทรลเลอร์ {tgOf('เทรลเลอร์').toFixed(1)} · 10-12 ล้อ {tgOf('10ล้อ-12ล้อ').toFixed(1)}) · นับเฉพาะเดือนที่วิ่งตั้งแต่ {FUEL_FULL_KM.toLocaleString('th-TH')} กม.
           </div>
           <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'center',marginBottom:12,fontSize:13.5,fontWeight:700,color:'#475569'}}>
-            {[['เกณฑ์เทรลเลอร์ (กม./ลิตร)',bmT,setBmT,'fuel_bm_trailer'],['เกณฑ์ 10-12 ล้อ',bmW,setBmW,'fuel_bm_wheel'],['ราคาน้ำมัน (บาท/ลิตร)',price,setPrice,'fuel_price'],['เป้ารางวัล (กม./ลิตร)',target,setTarget,'fuel_target']].map(([l,v,set,k])=>
+            {[['เกณฑ์เทรลเลอร์ (กม./ลิตร)',bmT,setBmT,'fuel_bm_trailer'],['เกณฑ์ 10-12 ล้อ',bmW,setBmW,'fuel_bm_wheel'],['ราคาน้ำมัน (บาท/ลิตร)',price,setPrice,'fuel_price'],['เป้ารางวัล = เกณฑ์ + (กม./ลิตร)',target,setTarget,'fuel_target_add']].map(([l,v,set,k])=>
               <label key={k} style={{display:'flex',alignItems:'center',gap:6}}>{l}
                 <input type="number" step="0.1" min="0" value={v} onChange={pref(k,set)} style={{width:76,padding:'6px 8px',borderRadius:8,border:'1.5px solid #d6d8e0',fontSize:14,textAlign:'right',fontFamily:'inherit'}}/>
               </label>)}
@@ -11474,29 +11475,30 @@ window.__dataReady.then(data => {
           </div>
           <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
-              <th style={{...th,textAlign:'left'}}>คนขับ (ล่าสุด)</th><th style={th}>ทะเบียน</th><th style={th} title="กม.รวม ÷ ลิตรรวม ของเดือนที่วิ่งเต็ม — ใช้คิดลิตรที่ประหยัด จึงอาจต่างจาก 'เฉลี่ยทั้งปี' ในตารางด้านบนเล็กน้อย">กม./ลิตร<div style={{fontSize:11,fontWeight:500,color:'#64748b'}}>รวม กม.÷ลิตร</div></th><th style={th}>เกณฑ์</th><th style={th}>กม.รวม</th><th style={th}>ใช้จริง (ล.)</th><th style={th}>ควรใช้ (ล.)</th>
-              <th style={{...th,background:'#eef2ff'}}>ประหยัด (ล.)</th><th style={{...th,background:'#eef2ff'}}>ประหยัด (฿)</th><th style={{...th,background:'#eef2ff'}}>฿/เดือน</th>
-              <th style={{...th,background:'#fef9c3'}}>ถ้าถึงเป้า {tg} ฿/เดือน</th><th style={{...th,background:'#fef9c3'}}>เป้ารางวัล</th>
+              <th style={{...th,textAlign:'left'}}>คนขับ (ล่าสุด)</th><th style={th}>ทะเบียน</th>
+              <th style={th} title="กม.รวม ÷ ลิตรรวม ของเดือนที่วิ่งเต็ม">กม./ลิตร</th><th style={th}>เกณฑ์</th><th style={th}>เป้ารางวัล</th>
+              <th style={{...th,background:'#f1f5f9'}}>ผล</th>
+              <th style={{...th,background:'#eef2ff'}} title="เทียบกับเกณฑ์ เฉลี่ยต่อเดือน (+ ประหยัด / − เกินเกณฑ์)">ประหยัดได้จริง<div style={{fontSize:11,fontWeight:500,color:'#64748b'}}>฿/เดือน</div></th>
+              <th style={{...th,background:'#fef9c3'}} title="ถ้าคันนี้ทำได้ตามเป้ารางวัลตลอด จะประหยัดเทียบเกณฑ์ได้เท่าไร (ไว้ประเมินว่ารางวัลคุ้มไหม)">ถ้าทำได้ตามเป้า<div style={{fontSize:11,fontWeight:500,color:'#64748b'}}>ประหยัด ฿/เดือน</div></th>
             </tr></thead>
-            <tbody>{saveRows.map(r=><tr key={r.p.plate} style={{borderTop:'1px solid #eef0f4'}}>
+            <tbody>{saveRows.map(r=>{
+              const st=r.v>=r.tg?{t:'🏆 ถึงเป้ารางวัล',bg:'#fef9c3',c:'#854d0e'}:(r.v>=r.bm?{t:'✅ ผ่านเกณฑ์',bg:'#dcfce7',c:'#166534',sub:'ขาดอีก '+r.gapT.toFixed(2)+' ถึงเป้า'}:{t:'❌ ต่ำกว่าเกณฑ์',bg:'#fee2e2',c:'#b91c1c',sub:'ขาด '+r.gapB.toFixed(2)+' ถึงเกณฑ์'});
+              return <tr key={r.p.plate} style={{borderTop:'1px solid #eef0f4'}} title={'กม.รวม '+fmt(r.km,0)+' · ใช้จริง '+fmt(r.L,0)+' ลิตร · ควรใช้ '+fmt(r.exp,0)+' ลิตร · ประหยัด '+money(r.sav)+' ลิตร ('+money(r.savB)+' ฿ ตลอดปี)'}>
               <td style={{...td,textAlign:'left',fontWeight:700}}>{r.p.driver||'–'}</td>
-              <td style={{...td,color:'#64748b'}}>{r.p.plate}</td>
+              <td style={{...td,color:'#64748b'}}>{r.p.plate}{r.p.type!=='เทรลเลอร์'?' (10-12 ล้อ)':''}</td>
               <td style={{...td,fontWeight:800}}>{r.v.toFixed(2)}</td>
               <td style={{...td,color:'#64748b'}}>{r.bm}</td>
-              <td style={td}>{fmt(r.km,0)}</td><td style={td}>{fmt(r.L,0)}</td><td style={td}>{fmt(r.exp,0)}</td>
-              <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.sav)}</td>
-              <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.savB)}</td>
+              <td style={{...td,color:'#64748b'}}>{r.tg.toFixed(1)}</td>
+              <td style={{...td,background:st.bg,color:st.c,fontWeight:800}}>{st.t}{st.sub&&<div style={{fontSize:11,fontWeight:600,opacity:.85}}>{st.sub}</div>}</td>
               <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.perM)}</td>
               <td style={{...td,fontWeight:800,background:'#fffef0',...posNeg(r.tPerM)}}>{money(r.tPerM)}</td>
-              <td style={{...td,background:'#fffef0',fontWeight:700,color:r.gap<=0?'#166534':'#9a3412'}}>{r.gap<=0?'✅ ถึงเป้าแล้ว':'ต้องเพิ่ม '+r.gap.toFixed(2)}</td>
-            </tr>)}</tbody>
+            </tr>;})}</tbody>
             <tfoot><tr style={{background:'#f1f5f9',fontWeight:800}}>
-              <td style={{...td,textAlign:'left'}} colSpan={7}>รวมทุกคัน</td>
-              <td style={{...td,...posNeg(totSav)}}>{money(totSav)}</td><td style={{...td,...posNeg(totSav)}}>{money(totSavB)}</td>
-              <td style={{...td,...posNeg(totSav)}}>{months.length?money(totSavB/months.length):'–'}</td><td style={td} colSpan={2}></td>
+              <td style={{...td,textAlign:'left'}} colSpan={6}>รวมทุกคัน</td>
+              <td style={{...td,...posNeg(totSav)}}>{months.length?money(totSavB/months.length):'–'}</td><td style={td}></td>
             </tr></tfoot>
           </table></div>
-          <div style={{fontSize:12,color:'#94a3b8',marginTop:8}}>“ถ้าถึงเป้า” = น้ำมันที่ประหยัดได้เมื่อเทียบเกณฑ์ ถ้าคันนั้นทำได้ {tg} กม./ลิตร ตลอด (ใช้ประเมินต้นทุนของรางวัล เช่น ถ้าให้รางวัลไม่เกินเท่านี้บริษัทยังคุ้ม)</div>
+          <div style={{fontSize:12,color:'#94a3b8',marginTop:8}}>ชี้เมาส์ที่แถวเพื่อดู กม./ลิตร รวม ใช้จริง และควรใช้ · “ถ้าทำได้ตามเป้า” = ต้นทุนที่บริษัทประหยัดได้ถ้าคันนั้นถึงเป้ารางวัลทุกเดือน ใช้ประเมินว่าให้รางวัลเท่าไรยังคุ้ม</div>
         </div>
 
         <div className="grid">
