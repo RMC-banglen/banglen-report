@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03h';
+var APP_VERSION='2026-12-03i';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8758,7 +8758,6 @@ window.__dataReady.then(data => {
         {prevLabel&&<span style={{fontSize:15,fontWeight:600,color:'#64748b',background:'#fff',border:'1.5px solid #e2e8f0',borderRadius:8,padding:'4px 12px'}}>
           {`เทียบกับ${THAI_M_FULL[prev.m-1]} ${lastYear}`}
         </span>}
-        <span title="คิวผลิต/คิวขนส่ง = เสาเข็ม + แผ่นกันดิน (ดึงจากชีทรายเดือน)" style={{fontSize:13,fontWeight:700,color:'#0f766e',background:'#ccfbf1',borderRadius:8,padding:'4px 12px'}}>🧱 คิวรวมแผ่นกันดินแล้ว{(Number(cur.panelProduced)>0)?` (แผ่นกันดิน ${Number(cur.panelProduced).toFixed(1)} m³)`:''}</span>
       </div>
       <div style={{display:'flex',gap:16,marginBottom:24,flexWrap:'wrap'}}>
         <div style={{display:'flex',flexDirection:'column',background:'#fff',border:'3px solid '+PALETTE.produced,borderRadius:18,padding:'20px clamp(16px,3vw,40px) 18px',flex:'1 1 220px',minWidth:0,boxShadow:'0 4px 20px rgba(47,150,80,0.12)'}}>
