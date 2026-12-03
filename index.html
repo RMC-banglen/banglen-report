@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03c';
+var APP_VERSION='2026-12-03d';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1571,8 +1571,10 @@ window.__dataReady.then(data => {
   function OverviewTab({year,canEdit}){
     const [kind,setKind]=useState('pile');   // เสาเข็ม | แผ่นกันดิน
     const yd=yearData(year),cats=monthsPresent(year).map(m=>M[m-1]);
-    const produced=yd.months.map(mo=>mo.produced),transport=yd.months.map(mo=>mo.transport);
-    const stock=yd.months.map(mo=>mo.stock),pctInfo=yd.months.map(mo=>computePct(mo)),pct=pctInfo.map(p=>p.pct);
+    const ya=yearDataHQ(year);   // รวมแผ่นกันดิน (ใช้กับคิวผลิต/ขนส่ง/%/คิวต่อวัน) — yd = เสาเข็มล้วน (ใช้กับสต็อค/เทียบเทเสร็จรายวัน)
+    const panelP=sum(yd.months.map(mo=>Number(mo.panelProduced)||0)),panelT=sum(yd.months.map(mo=>Number(mo.panelTransport)||0));
+    const produced=ya.months.map(mo=>mo.produced),transport=ya.months.map(mo=>mo.transport);
+    const stock=yd.months.map(mo=>mo.stock),pctInfo=ya.months.map(mo=>computePct(mo)),pct=pctInfo.map(p=>p.pct);
     const raftCancel=yd.months.map(mo=>mo.raftCancel);
     const totalProduced=sum(produced),totalTransport=sum(transport),latestStock=stock[stock.length-1];
     const avgPct=avg(pct),totalRaftCancel=sum(raftCancel),net=totalProduced-totalTransport;
@@ -1590,22 +1592,23 @@ window.__dataReady.then(data => {
       const paired=D.causeLabels.map((l,i)=>({label:l,value:totals[i],color:CAUSE_COLORS[i]})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value);
       causeItems=paired; causeSegments=paired;
     }
-    const lm=yd.months[yd.months.length-1];
+    const lm=ya.months[ya.months.length-1];
     const apd=lm.days>0?lm.produced/lm.days:0;
-    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 เสาเข็ม'},{value:'panel',label:'🧱 แผ่นกันดิน'}]} value={kind} onChange={setKind}/></div>;
+    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 ภาพรวม (รวมแผ่นกันดิน)'},{value:'panel',label:'🧱 แผ่นกันดิน (แยก)'}]} value={kind} onChange={setKind}/></div>;
     if(kind==='panel')return <div className="grid">{kindBar}<PanelOverview year={year} canEdit={canEdit}/></div>;
     return <div className="grid">
       {kindBar}
+      {(panelP>0||panelT>0)&&<div style={{gridColumn:'1 / -1',padding:'8px 14px',borderRadius:10,background:'#ccfbf1',color:'#0f766e',fontSize:13.5,fontWeight:700}}>🧱 คิวผลิต/คิวขนส่งในหน้านี้ รวมแผ่นกันดินแล้ว (ปี {year}: แผ่นกันดินผลิต {fmt(panelP,1)} · ขนส่ง {fmt(panelT,1)} m³) · ดูแยกได้ที่แท็บ "แผ่นกันดิน" · สต็อคคงเหลือเป็นของเสาเข็มอย่างเดียว</div>}
       <div className="kpi-row" style={{gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))'}}>
-        <KpiCard label="คิวผลิตจริงรวม" value={fmt(totalProduced)} unit=" m³" sub={`เฉลี่ย ${fmt(totalProduced/yd.months[yd.months.length-1].m)} m³/เดือน`} accent={PALETTE.produced}/>
-        <KpiCard label="คิวขนส่งรวม" value={fmt(totalTransport)} unit=" m³" sub={`เฉลี่ย ${fmt(avg(transport))} m³/เดือน`} accent={PALETTE.transport}/>
+        <KpiCard label="คิวผลิตจริงรวม" value={fmt(totalProduced)} unit=" m³" sub={`เฉลี่ย ${fmt(totalProduced/yd.months[yd.months.length-1].m)} m³/เดือน`+(panelP>0?` · แผ่นกันดิน ${fmt(panelP,1)}`:'')} accent={PALETTE.produced}/>
+        <KpiCard label="คิวขนส่งรวม" value={fmt(totalTransport)} unit=" m³" sub={`เฉลี่ย ${fmt(avg(transport))} m³/เดือน`+(panelT>0?` · แผ่นกันดิน ${fmt(panelT,1)}`:'')} accent={PALETTE.transport}/>
         <KpiCard label="ผลิต − ขนส่ง (สุทธิ)" value={(net>=0?'+':'')+fmt(net)} unit=" m³" sub={net>=0?'ผลิตมากกว่าขนส่ง':'ขนส่งมากกว่าผลิต'} accent={net>=0?PALETTE.produced:PALETTE.cancel}/>
         <KpiCard label="สต็อคคงเหลือล่าสุด" value={fmt(latestStock)} unit=" m³" sub={`ณ เดือน${cats[cats.length-1]}`} accent={PALETTE.stock}/>
         <KpiCard label="% ผลิตได้จริงเฉลี่ย" value={fmt(avgPct,1)} unit="%" sub={`ค่าเฉลี่ย ${cats[0]}–${cats[cats.length-1]} ${String(year).slice(-2)}`} accent={avgPct>=90?'#5a8f3c':PALETTE.cancel}/>
         <KpiCard label="เฉลี่ยคิว/วัน (เดือนล่าสุด)" value={fmt(apd,1)} unit=" m³" sub={`${cats[cats.length-1]} ${year} • ${lm.days} วันผลิต`} accent='#7b61c4'/>
       </div>
-      <LatestCompareCard month={yd.months[yd.months.length-1]} label={cats[cats.length-1]} year={year}/>
-      <ChartCard title="เทียบคิวผลิตจริงกับคิวขนส่งรายเดือน" subtitle="หน่วย: ลูกบาศก์เมตร (m³)" right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>} span="wide">
+      <LatestCompareCard month={ya.months[ya.months.length-1]} label={cats[cats.length-1]} year={year}/>
+      <ChartCard title="เทียบคิวผลิตจริงกับคิวขนส่งรายเดือน" subtitle="หน่วย: ลูกบาศก์เมตร (m³) · รวมแผ่นกันดิน" right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>} span="wide">
         <GroupedBarChart categories={cats} unit="m³" series={[{key:'p',label:'คิวผลิตจริง',color:PALETTE.produced,data:produced},{key:'t',label:'คิวขนส่ง',color:PALETTE.transport,data:transport}]} height={320}/>
       </ChartCard>
       {/* ส่งเฉลี่ยคิว/วัน(เดือนล่าสุด)+จำนวนวันผลิตที่ใช้คิดเฉลี่ยลงไปด้วย เพื่อเทียบกับตารางเทเสร็จรายวัน
@@ -8757,7 +8760,7 @@ window.__dataReady.then(data => {
         {prevLabel&&<span style={{fontSize:15,fontWeight:600,color:'#64748b',background:'#fff',border:'1.5px solid #e2e8f0',borderRadius:8,padding:'4px 12px'}}>
           {`เทียบกับ${THAI_M_FULL[prev.m-1]} ${lastYear}`}
         </span>}
-        <span title="คิวผลิต/คิวขนส่ง = เสาเข็ม + แผ่นกันดิน (ดึงจากชีทรายเดือน)" style={{fontSize:13,fontWeight:700,color:'#0f766e',background:'#ccfbf1',borderRadius:8,padding:'4px 12px'}}>🧱 คิวรวมแผ่นกันดินแล้ว</span>
+        <span title="คิวผลิต/คิวขนส่ง = เสาเข็ม + แผ่นกันดิน (ดึงจากชีทรายเดือน)" style={{fontSize:13,fontWeight:700,color:'#0f766e',background:'#ccfbf1',borderRadius:8,padding:'4px 12px'}}>🧱 คิวรวมแผ่นกันดินแล้ว{(Number(cur.panelProduced)>0)?` (แผ่นกันดิน ${Number(cur.panelProduced).toFixed(1)} m³)`:''}</span>
       </div>
       <div style={{display:'flex',gap:16,marginBottom:24,flexWrap:'wrap'}}>
         <div style={{display:'flex',flexDirection:'column',background:'#fff',border:'3px solid '+PALETTE.produced,borderRadius:18,padding:'20px clamp(16px,3vw,40px) 18px',flex:'1 1 220px',minWidth:0,boxShadow:'0 4px 20px rgba(47,150,80,0.12)'}}>
