@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03b';
+var APP_VERSION='2026-12-03c';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1535,15 +1535,16 @@ window.__dataReady.then(data => {
         <KpiCard label="ผลิต − ขนส่ง (สะสม)" value={(net>=0?'+':'')+fmt(net,1)} unit=" m³" sub={net>=0?'ผลิตมากกว่าขนส่ง (ค้างในสต็อค)':'ขนส่งมากกว่าผลิต'} accent={net>=0?PALETTE.produced:PALETTE.cancel}/>
       </div>}
       {hasData
-        ?<ChartCard span="wide" title="คิวผลิต–ขนส่ง แผ่นกันดิน รายเดือน" subtitle={'หน่วย: ลูกบาศก์เมตร (m³) · ปี '+year+' · ดึงจากชีท "รายเดือน" (หรือกรอกเอง) · แยกจากเสาเข็ม — หน้าประชุมสำนักงานใหญ่จะรวมให้เอง'} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>}>
+        ?<ChartCard span="wide" title="คิวผลิต–ขนส่ง แผ่นกันดิน รายเดือน" subtitle={'หน่วย: ลูกบาศก์เมตร (m³) · ปี '+year+' · ดึงจากชีท "รายเดือน" · แยกจากเสาเข็ม — หน้าประชุมสำนักงานใหญ่จะรวมให้เอง'} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>}>
           <GroupedBarChart categories={cats} unit="m³" decimals={1} series={[{key:'p',label:'คิวผลิตจริง',color:PALETTE.produced,data:pS.map(v=>v==null?0:v)},{key:'t',label:'คิวขนส่ง',color:PALETTE.transport,data:tS.map(v=>v==null?0:v)}]} height={300}/>
         </ChartCard>
         :!missing&&<div className="card card--full" style={{padding:'28px 20px',textAlign:'center',color:'#64748b'}}>
           <div style={{fontSize:30,marginBottom:6}}>🧱</div>
           <div style={{fontWeight:700,color:'#1a2540',fontSize:15}}>ยังไม่มีข้อมูลคิวผลิตแผ่นกันดินของปี {year}</div>
-          <div style={{fontSize:13,marginTop:4}}>{canEdit?'กรอกคิวผลิต/ขนส่งรายเดือนด้านล่าง กราฟและตัวเลขสรุปจะขึ้นเอง':'ผู้มีสิทธิ์แก้ไขกรอกตัวเลขได้ที่หน้านี้'}</div>
+          <div style={{fontSize:13,marginTop:4}}>กรอกคิวที่ชีท "รายเดือน" (คอลัมน์ คิวแผ่นกันดิน / คิวขนส่งแผ่นกันดิน) แล้วกด Sync Dashboard</div>
         </div>}
-      {canEdit&&!missing&&<div className="card card--full" style={{padding:'14px 18px'}}>
+      {/* ปิดช่องกรอกเอง — คิวแผ่นกันดินกรอกที่ชีท "รายเดือน" แล้วซิงก์เข้ามา */}
+      {false&&canEdit&&!missing&&<div className="card card--full" style={{padding:'14px 18px'}}>
         {hasData&&<button type="button" onClick={()=>setOpen(v=>!v)} style={{padding:'8px 14px',borderRadius:10,border:'1.5px solid #cbd5e1',background:'#fff',color:'#475569',fontSize:13.5,fontWeight:700,cursor:'pointer',fontFamily:'inherit'}}>{open?'▲ ซ่อนช่องกรอก':'✏️ กรอก / แก้ตัวเลขรายเดือน'}</button>}
         {showEntry&&<div style={{marginTop:hasData?12:0}}>
           <div style={{fontSize:13.5,fontWeight:700,color:'#1a2540',marginBottom:8}}>กรอกคิวแผ่นกันดิน ปี {year} <span style={{fontWeight:500,color:'#64748b'}}>(หน่วย m³ · เดือนที่ไม่เกี่ยวเว้นว่างไว้)</span></div>
