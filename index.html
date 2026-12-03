@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03f';
+var APP_VERSION='2026-12-03g';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1570,7 +1570,7 @@ window.__dataReady.then(data => {
   }
 
   function OverviewTab({year,canEdit}){
-    const [kind,setKind]=useState('pile');   // pile = เสาเข็มล้วน | panel = แผ่นกันดินล้วน | all = ภาพรวมรวมสองอย่าง
+    const [kind,setKind]=useState('all');   // pile = เสาเข็มล้วน | panel = แผ่นกันดินล้วน | all = ภาพรวมรวมสองอย่าง
     const yd=yearData(year),cats=monthsPresent(year).map(m=>M[m-1]);
     const allMode=kind==='all';
     const ya=allMode?yearDataHQ(year):yd;   // โหมด 'ภาพรวม' = รวมแผ่นกันดินในคิวผลิต/ขนส่ง/%/คิวต่อวัน · สต็อค/เทียบเทเสร็จรายวันเป็นเสาเข็มล้วนเสมอ
@@ -1596,7 +1596,7 @@ window.__dataReady.then(data => {
     }
     const lm=ya.months[ya.months.length-1];
     const apd=lm.days>0?lm.produced/lm.days:0;
-    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'pile',label:'🏗 เสาเข็ม'},{value:'panel',label:'🧱 แผ่นกันดิน'},{value:'all',label:'📊 ภาพรวม (เสาเข็ม+แผ่นกันดิน)'}]} value={kind} onChange={setKind}/></div>;
+    const kindBar=<div style={{gridColumn:'1 / -1'}}><Segmented options={[{value:'all',label:'📊 ภาพรวม (เสาเข็ม+แผ่นกันดิน)'},{value:'pile',label:'🏗 เสาเข็ม'},{value:'panel',label:'🧱 แผ่นกันดิน'}]} value={kind} onChange={setKind}/></div>;
     if(kind==='panel')return <div className="grid">{kindBar}<PanelOverview year={year} canEdit={canEdit}/></div>;
     return <div className="grid">
       {kindBar}
