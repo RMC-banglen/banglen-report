@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03j';
+var APP_VERSION='2026-12-03k';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11458,6 +11458,248 @@ window.__dataReady.then(data => {
     </div>;
   }
 
+  // ============================================================
+  // 🏭 น้ำมันในโรงงาน (ถัง 400 ลิตร) — รับเข้า / เบิกออก / คงเหลือ / ยอดปรับปรุง แยกตามเครื่อง
+  // นำเข้าจากไฟล์ Excel "บันทึกเบิก-จ่ายน้ำมันในโรงงาน" (ชีท "400ลิตร <เดือน> 69") → ตาราง factory_fuel_log
+  // ============================================================
+  const FACTORY_CATS=[
+    {k:'รถตักคันใหม่',color:'#2f5fd0'},{k:'โฟคลิฟต์',color:'#e8750f'},{k:'แมคโค/แบคโฮ',color:'#059669'},{k:'รถตักคันเก่า',color:'#7b61c4'},{k:'อื่นๆ',color:'#94a3b8'},
+  ];
+  function factoryCategory(use){
+    const u=String(use||'');
+    if(/ตัก.*ใหม่/.test(u))return 'รถตักคันใหม่';
+    if(/ตัก.*เก่า/.test(u))return 'รถตักคันเก่า';
+    if(/โฟ/.test(u))return 'โฟคลิฟต์';
+    if(/แบค|แมค/.test(u))return 'แมคโค/แบคโฮ';
+    return 'อื่นๆ';
+  }
+  function parseFactoryFuel(buf){
+    const MAP={'มค':1,'กพ':2,'มีค':3,'เมย':4,'พค':5,'มิย':6,'กค':7,'สค':8,'กย':9,'ตค':10,'พย':11,'ธค':12};
+    const toNum=v=>{if(v==null||v==='')return null;const n=typeof v==='number'?v:parseFloat(String(v).replace(/[,\s]/g,''));return isFinite(n)?n:null;};
+    const iso=sv=>new Date(Date.UTC(1899,11,30)+Math.round(sv)*86400000).toISOString().slice(0,10);
+    const clean=v=>{const t=String(v==null?'':v).replace(/\s+/g,' ').trim();return t&&t!=='-'?t:null;};
+    const names=XLSX.read(buf,{type:'array',bookSheets:true}).SheetNames.filter(n=>/^400\s*ลิตร/.test(String(n).trim()));
+    const wb=XLSX.read(buf,{type:'array',sheets:names});
+    const recs=[],sheets=[],skipped=[];
+    names.forEach(name=>{
+      const m=String(name).trim().replace(/^400\s*ลิตร\s*/,'').match(/^(.+?)\s*(\d{2})$/);
+      const mo=m&&MAP[m[1].replace(/[.\s]/g,'')];
+      if(!mo){skipped.push(name);return;}
+      const year=2500+Number(m[2]);
+      const a=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''});
+      const hi=a.findIndex(r=>String(r[0]).includes('ว/ด/ป'));
+      const oi=a.findIndex(r=>String(r[0]).includes('ยอดยกมา'));
+      if(hi<0||oi<0){skipped.push(name);return;}
+      const opening=toNum(a[oi][1])||0;
+      let prev=opening,no=0,lastDate=null;
+      recs.push({year,month:mo,row_no:0,log_date:null,received:0,issued:0,adjust:0,balance:opening,use_for:'ยอดยกมา',category:'ยกมา',requester:null,giver:null});
+      for(let i=hi+2;i<a.length;i++){
+        const r=a[i];
+        if(String(r[0]).trim()==='รวม')break;
+        const bal=toNum(r[3]);
+        if(typeof r[0]==='number'){
+          const rec=toNum(r[1]),iss=toNum(r[2]);
+          lastDate=iso(r[0]);
+          if(!(rec>0)&&!(iss>0)){if(bal!=null)prev=bal;continue;}
+          no++;
+          recs.push({year,month:mo,row_no:no,log_date:lastDate,received:rec>0?rec:0,issued:iss>0?iss:0,adjust:0,balance:bal,use_for:clean(r[5]),
+            category:rec>0?'รับเข้า':factoryCategory(r[5]),requester:clean(r[6]),giver:clean(r[7])});
+        }else if(toNum(r[4])){
+          // แถวปรับยอด (ไม่มีวันที่): ยอดปรับ = คงเหลือหลังปรับ − คงเหลือก่อนปรับ (+ = เพิ่มเข้าระบบ)
+          no++;
+          recs.push({year,month:mo,row_no:no,log_date:lastDate,received:0,issued:0,adjust:bal!=null?+(bal-prev).toFixed(2):-toNum(r[4]),balance:bal,use_for:'ปรับปรุงยอด',category:'ปรับปรุง',requester:null,giver:null});
+        }
+        if(bal!=null)prev=bal;
+      }
+      sheets.push({name,year,month:mo,rows:no});
+    });
+    return {recs:recs.map(r=>({...r,updated_at:new Date().toISOString()})),sheets,skipped};
+  }
+
+  function FactoryFuelPanel({canEdit}){
+    const [rows,setRows]=useState(null);
+    const [missing,setMissing]=useState(false);
+    const [year,setYear]=useState(null);
+    const [mSel,setMSel]=useState(null);
+    const [pending,setPending]=useState(null);
+    const [saving,setSaving]=useState(false);
+    const [msg,setMsg]=useState('');
+    const fileRef=React.useRef(null);
+    const load=()=>{
+      DB.from('factory_fuel_log').select('*').then(({data,error})=>{
+        if(error){setMissing(true);setRows([]);return;}
+        setMissing(false);setRows(data||[]);
+      }).catch(()=>{setMissing(true);setRows([]);});
+    };
+    useEffect(()=>{load();},[]);
+    if(rows===null)return <div className="empty">กำลังโหลด…</div>;
+
+    const num=v=>{const n=Number(v);return isFinite(n)?n:0;};
+    const all=rows.map(r=>({...r,received:num(r.received),issued:num(r.issued),adjust:num(r.adjust),balance:r.balance==null?null:num(r.balance)}));
+    const years=[...new Set(all.map(r=>r.year))].sort((a,b)=>b-a);
+    const Y=year&&years.includes(year)?year:years[0];
+    const yr=all.filter(r=>r.year===Y);
+    const months=[...new Set(yr.map(r=>r.month))].sort((a,b)=>a-b);
+    const lastM=months[months.length-1];
+    const ofMonth=m=>yr.filter(r=>r.month===m).sort((a,b)=>a.row_no-b.row_no);
+    const sumF=(l,f)=>l.reduce((s,r)=>s+r[f],0);
+    const perMonth=months.map(m=>{
+      const l=ofMonth(m),op=l.find(r=>r.row_no===0),lastB=[...l].reverse().find(r=>r.balance!=null);
+      return {m,opening:op?op.balance:null,received:sumF(l,'received'),issued:sumF(l,'issued'),adjust:sumF(l,'adjust'),closing:lastB?lastB.balance:null};
+    });
+    const totRec=sumF(perMonth,'received'),totIss=sumF(perMonth,'issued'),totAdj=sumF(perMonth,'adjust');
+    const lastPM=perMonth[perMonth.length-1];
+    const usedMonths=perMonth.filter(x=>x.issued>0).length||1;
+    const catMonth=(c,m)=>sumF(ofMonth(m).filter(r=>r.category===c),'issued');
+    const catTot=c=>months.reduce((s,m)=>s+catMonth(c,m),0);
+    const adjEvents=yr.filter(r=>r.category==='ปรับปรุง'&&Math.abs(r.adjust)>0).sort((a,b)=>b.month-a.month||b.row_no-a.row_no);
+    const Msel=mSel&&months.includes(mSel)?mSel:lastM;
+    const lastDay=[...yr].filter(r=>r.log_date).sort((a,b)=>String(b.log_date).localeCompare(String(a.log_date)))[0];
+    const fmtD=d=>{if(!d)return '–';const [y,m,dd]=String(d).split('-');return Number(dd)+' '+FUEL_MO[Number(m)-1]+' '+String((Number(y)+543)).slice(-2);};
+    const L1=v=>Number(v).toLocaleString('th-TH',{maximumFractionDigits:1});
+
+    function pickFile(e){
+      const f=e.target.files&&e.target.files[0];e.target.value='';
+      if(!f)return;
+      setMsg('กำลังอ่านไฟล์…');
+      f.arrayBuffer().then(buf=>{
+        const res=parseFactoryFuel(buf);
+        if(!res.recs.length){setMsg('❌ ไม่พบชีท "400ลิตร …" ในไฟล์นี้ — เลือกไฟล์ "บันทึกเบิก-จ่ายน้ำมันในโรงงาน"');return;}
+        setMsg('');setPending({...res,fileName:f.name});
+      }).catch(err=>setMsg('❌ อ่านไฟล์ไม่ได้: '+(err.message||err)));
+    }
+    async function confirmImport(){
+      setSaving(true);setMsg('');
+      for(let i=0;i<pending.recs.length;i+=200){
+        const {error}=await DB.from('factory_fuel_log').upsert(pending.recs.slice(i,i+200),{onConflict:'year,month,row_no'});
+        if(error){setSaving(false);setMsg('❌ '+error.message+(/factory_fuel_log/.test(error.message)?' — ต้องรันไฟล์ supabase-factory-fuel.sql ก่อน':''));return;}
+      }
+      // เดือนที่นำเข้าซ้ำแล้วจำนวนแถวลดลง: ลบแถวส่วนเกินของเดือนนั้น
+      for(const s of pending.sheets){await DB.from('factory_fuel_log').delete().eq('year',s.year).eq('month',s.month).gt('row_no',s.rows);}
+      setSaving(false);setMsg('✅ นำเข้าแล้ว '+pending.sheets.length+' เดือน');setPending(null);load();setTimeout(()=>setMsg(''),6000);
+    }
+
+    const th={padding:'8px 10px',textAlign:'center',whiteSpace:'nowrap'};
+    const td={padding:'7px 10px',textAlign:'center',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'};
+    const dash=v=>v?L1(v):'–';
+
+    return <div style={{display:'flex',flexDirection:'column',gap:16}}>
+      {missing&&<div className="card card--full" style={{padding:'14px 18px',color:'#b45309',background:'#fffbeb',border:'1px solid #fde68a',borderRadius:12}}>
+        ⚠️ ยังไม่มีตารางเก็บข้อมูลน้ำมันในโรงงาน — ให้แอดมินรันไฟล์ <b>supabase-factory-fuel.sql</b> ใน Supabase ก่อน (ครั้งเดียว) แล้วรีเฟรชหน้านี้</div>}
+
+      <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+        {years.map(y=><button key={y} onClick={()=>setYear(y)} style={{padding:'6px 16px',border:'none',borderRadius:8,background:Y===y?'#2f5fd0':'#f1f5f9',color:Y===y?'#fff':'#475569',fontWeight:700,cursor:'pointer',fontSize:13}}>ปี {y}</button>)}
+        {canEdit&&!missing&&<>
+          <input ref={fileRef} type="file" accept=".xlsx,.xls" style={{display:'none'}} onChange={pickFile}/>
+          <button onClick={()=>fileRef.current&&fileRef.current.click()} style={{padding:'7px 16px',borderRadius:8,border:'1.5px solid #2f5fd0',background:'#fff',color:'#2f5fd0',fontSize:13,fontWeight:700,cursor:'pointer'}}>📤 นำเข้าไฟล์เบิก-จ่ายน้ำมัน (Excel)</button>
+        </>}
+        {msg&&<span style={{fontSize:13.5,fontWeight:700,color:/❌/.test(msg)?'#d13438':(/กำลัง/.test(msg)?'#64748b':'#15803d')}}>{msg}</span>}
+      </div>
+
+      {pending&&<div className="card card--full" style={{padding:'16px 18px',border:'1.5px solid #93c5fd',background:'#eff6ff',borderRadius:12}}>
+        <div style={{fontWeight:800,color:'#1e3a8a',marginBottom:6}}>📄 {pending.fileName}</div>
+        <div style={{fontSize:13.5,color:'#334155',marginBottom:8}}>พบ <b>{pending.sheets.length}</b> เดือน ({pending.recs.length} แถว) — เดือนที่ซ้ำกับที่มีอยู่แล้วจะถูกเขียนทับ</div>
+        <div style={{display:'flex',flexWrap:'wrap',gap:6,marginBottom:10}}>
+          {pending.sheets.map(s=><span key={s.name} style={{padding:'3px 10px',borderRadius:999,background:'#fff',border:'1px solid #bfdbfe',fontSize:12.5,fontWeight:700,color:'#1e40af'}}>{FUEL_MO[s.month-1]} {String(s.year).slice(-2)} · {s.rows} รายการ</span>)}
+        </div>
+        {pending.skipped.length>0&&<div style={{fontSize:12.5,color:'#b45309',marginBottom:8}}>ข้าม: {pending.skipped.join(', ')}</div>}
+        <div style={{display:'flex',gap:10}}>
+          <button disabled={saving} onClick={confirmImport} style={{padding:'8px 20px',borderRadius:8,border:'none',background:'#1a56db',color:'#fff',fontWeight:700,fontSize:14,cursor:saving?'default':'pointer'}}>{saving?'กำลังบันทึก…':'✅ บันทึกเข้าระบบ'}</button>
+          <button disabled={saving} onClick={()=>setPending(null)} style={{padding:'8px 16px',borderRadius:8,border:'1.5px solid #cbd5e1',background:'#fff',color:'#475569',fontWeight:700,fontSize:14,cursor:'pointer'}}>ยกเลิก</button>
+        </div>
+      </div>}
+
+      {!missing&&!years.length&&!pending&&<div className="card card--full" style={{padding:'28px 20px',textAlign:'center',color:'#64748b'}}>
+        <div style={{fontSize:30,marginBottom:6}}>🏭</div>
+        <div style={{fontWeight:700,color:'#1a2540',fontSize:15}}>ยังไม่มีข้อมูลน้ำมันในโรงงาน</div>
+        <div style={{fontSize:13,marginTop:4}}>{canEdit?'กด "นำเข้าไฟล์เบิก-จ่ายน้ำมัน (Excel)" แล้วเลือกไฟล์ "บันทึกเบิก-จ่ายน้ำมันในโรงงาน" (ไฟล์ใหญ่ ใช้เวลาอ่านสักครู่)':'ผู้มีสิทธิ์แก้ไขนำเข้าไฟล์ได้ที่หน้านี้'}</div>
+      </div>}
+
+      {Y&&<>
+        <div className="kpi-row" style={{gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))'}}>
+          <KpiCard label="น้ำมันคงเหลือล่าสุด" value={lastPM.closing!=null?L1(lastPM.closing):'–'} unit=" ลิตร" sub={'สิ้น/ล่าสุด เดือน'+FUEL_MO[lastM-1]+(lastDay?' · บันทึกล่าสุด '+fmtD(lastDay.log_date):'')} accent={PALETTE.stock}/>
+          <KpiCard label={'ซื้อเข้า ปี '+Y} value={L1(totRec)} unit=" ลิตร" sub={months.length+' เดือน'} accent="#059669"/>
+          <KpiCard label="เบิกใช้รวม" value={L1(totIss)} unit=" ลิตร" sub={'เฉลี่ย '+L1(totIss/usedMonths)+' ลิตร/เดือน'} accent="#e8750f"/>
+          <KpiCard label="ยอดปรับปรุงสุทธิ" value={(totAdj>0?'+':'')+L1(totAdj)} unit=" ลิตร" sub={adjEvents.length?adjEvents.length+' ครั้ง (ดูรายการด้านล่าง)':'ไม่มีการปรับยอด'} accent={Math.abs(totAdj)>=20?PALETTE.cancel:'#7b61c4'}/>
+        </div>
+
+        <div className="grid">
+          <ChartCard title="ซื้อเข้า – เบิกออก รายเดือน" subtitle="หน่วย: ลิตร" span="wide" right={<Legend items={[{label:'ซื้อเข้า',color:'#059669'},{label:'เบิกออก',color:'#e8750f'}]}/>}>
+            <GroupedBarChart categories={months.map(m=>FUEL_MO[m-1])} unit=" ล." decimals={0} height={260} series={[{key:'r',label:'ซื้อเข้า',color:'#059669',data:perMonth.map(x=>x.received)},{key:'i',label:'เบิกออก',color:'#e8750f',data:perMonth.map(x=>x.issued)}]}/>
+          </ChartCard>
+          <ChartCard title="น้ำมันคงเหลือสิ้นเดือน" subtitle="หน่วย: ลิตร">
+            <LineChart categories={months.map(m=>FUEL_MO[m-1])} unit=" ล." decimals={0} area showValues series={[{label:'คงเหลือ',color:PALETTE.stock,data:perMonth.map(x=>x.closing)}]} height={260}/>
+          </ChartCard>
+        </div>
+
+        <div className="card card--full" style={{padding:'14px 16px'}}>
+          <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>เบิกใช้แยกตามเครื่อง × เดือน (ลิตร)</div>
+          <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>“อื่นๆ” = ล้างอะไหล่, เติมรถยนต์, ปั้นจั่นหน้างาน, เครื่องตัดหญ้า ฯลฯ</div>
+          <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
+            <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
+              <th style={{...th,textAlign:'left'}}>เครื่อง/รถ</th>{months.map(m=><th key={m} style={th}>{FUEL_MO[m-1]}</th>)}
+              <th style={{...th,background:'#eef2ff'}}>รวม</th><th style={{...th,background:'#eef2ff'}}>สัดส่วน</th>
+            </tr></thead>
+            <tbody>{FACTORY_CATS.map(c=>{const t=catTot(c.k);return <tr key={c.k} style={{borderTop:'1px solid #eef0f4'}}>
+              <td style={{...td,textAlign:'left',fontWeight:700}}><span style={{display:'inline-block',width:10,height:10,borderRadius:3,background:c.color,marginRight:8}}/>{c.k}</td>
+              {months.map(m=><td key={m} style={td}>{dash(catMonth(c.k,m))}</td>)}
+              <td style={{...td,fontWeight:800,background:'#f8faff'}}>{dash(t)}</td>
+              <td style={{...td,background:'#f8faff'}}>{totIss>0?(t/totIss*100).toFixed(0)+'%':'–'}</td>
+            </tr>;})}</tbody>
+            <tfoot><tr style={{background:'#f1f5f9',fontWeight:800}}>
+              <td style={{...td,textAlign:'left'}}>รวมเบิกออก</td>{perMonth.map(x=><td key={x.m} style={td}>{dash(x.issued)}</td>)}<td style={td}>{dash(totIss)}</td><td style={td}>100%</td>
+            </tr></tfoot>
+          </table></div>
+        </div>
+
+        <div className="card card--full" style={{padding:'14px 16px'}}>
+          <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>🔎 ยอดปรับปรุง ({adjEvents.length})</div>
+          <div style={{fontSize:12.5,color:'#64748b',marginBottom:8}}>ครั้งที่ยอดในระบบไม่ตรงกับน้ำมันในถังจริงจนต้องปรับ (+ = ในถังมีมากกว่าที่คำนวณ, − = ขาดหายไป)</div>
+          {adjEvents.length===0
+            ?<div style={{fontSize:13.5,color:'#15803d',fontWeight:700}}>✅ ไม่มีการปรับยอด</div>
+            :<div className="table-wrap"><table className="dt" style={{fontSize:13.5}}><tbody>{adjEvents.map((r,i)=><tr key={i} style={{borderTop:'1px solid #eef0f4'}}>
+              <td style={{...td,fontWeight:700}}>{FUEL_MO[r.month-1]}</td>
+              <td style={td}>{fmtD(r.log_date)}</td>
+              <td style={{...td,fontWeight:800,color:r.adjust>0?'#166534':'#b91c1c'}}>{r.adjust>0?'+':''}{L1(r.adjust)} ลิตร</td>
+              <td style={{...td,textAlign:'left',color:'#64748b'}}>คงเหลือหลังปรับ {r.balance!=null?L1(r.balance):'–'} ลิตร</td>
+            </tr>)}</tbody></table></div>}
+        </div>
+
+        <div className="card card--full" style={{padding:'14px 16px'}}>
+          <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}>
+            <div style={{fontSize:15,fontWeight:800,color:'#1e293b'}}>📒 บันทึกเบิก-จ่ายรายเดือน</div>
+            <select value={Msel} onChange={e=>setMSel(Number(e.target.value))} style={{fontSize:13,padding:'6px 12px',border:'1px solid #e2e8f0',borderRadius:8,fontWeight:700,color:'#475569'}}>
+              {months.map(m=><option key={m} value={m}>{FUEL_MO[m-1]} {String(Y).slice(-2)}</option>)}
+            </select>
+          </div>
+          <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
+            <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
+              <th style={th}>วันที่</th><th style={th}>รับเข้า</th><th style={th}>เบิกออก</th><th style={th}>คงเหลือ</th><th style={{...th,textAlign:'left'}}>ใช้ในงาน</th><th style={th}>ผู้ขอเบิก</th><th style={th}>ผู้ให้เบิก</th>
+            </tr></thead>
+            <tbody>{ofMonth(Msel).map(r=><tr key={r.row_no} style={{borderTop:'1px solid #eef0f4',background:r.category==='ปรับปรุง'?'#fffbeb':(r.category==='ยกมา'?'#f8fafc':'transparent')}}>
+              <td style={td}>{r.category==='ยกมา'?'':fmtD(r.log_date)}</td>
+              <td style={{...td,color:'#166534',fontWeight:700}}>{dash(r.received)}</td>
+              <td style={{...td,color:'#c2410c',fontWeight:700}}>{dash(r.issued)}</td>
+              <td style={td}>{r.balance!=null?L1(r.balance):'–'}</td>
+              <td style={{...td,textAlign:'left'}}>{r.category==='ปรับปรุง'?'ปรับปรุงยอด '+(r.adjust>0?'+':'')+L1(r.adjust):(r.use_for||'–')}</td>
+              <td style={td}>{r.requester||'–'}</td><td style={td}>{r.giver||'–'}</td>
+            </tr>)}</tbody>
+          </table></div>
+        </div>
+      </>}
+    </div>;
+  }
+
+  function TransportFuelTab({canEdit}){
+    const [sub,setSub]=useState('trucks');
+    return <div>
+      <div style={{display:'flex',gap:8,marginBottom:14}}>
+        {[['trucks','🚛 รถขนส่ง'],['factory','🏭 น้ำมันในโรงงาน']].map(([k,l])=><button key={k} onClick={()=>setSub(k)} style={{padding:'8px 18px',borderRadius:999,border:'1.5px solid '+(sub===k?'#2f5fd0':'#e2e8f0'),background:sub===k?'#eef2ff':'#fff',color:sub===k?'#2f5fd0':'#64748b',fontSize:14,fontWeight:700,cursor:'pointer'}}>{l}</button>)}
+      </div>
+      {sub==='trucks'?<TransportFuelPanel canEdit={canEdit}/>:<FactoryFuelPanel canEdit={canEdit}/>}
+    </div>;
+  }
+
   function TransportTripTab({canEdit}){
     const TYPES=[{k:'เทรลเลอร์',color:'#2563eb',bg:'#eff6ff'},{k:'10ล้อ-12ล้อ',color:'#15803d',bg:'#f0fdf4'}];
     const MO=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -12283,7 +12525,7 @@ window.__dataReady.then(data => {
         <button onClick={()=>setView('master')} style={{padding:'10px 18px',border:'none',borderBottom:`3px solid ${view==='master'?'#2f5fd0':'transparent'}`,background:'transparent',color:view==='master'?'#2f5fd0':'#94a3b8',fontSize:14,fontWeight:700,cursor:'pointer'}}>🔗 รถ / คนขับ</button>
       </div>
       {view==='master'&&<TransportMasterPanel canEdit={canEdit} onDataChanged={fetch}/>}
-      {view==='fuel'&&<TransportFuelPanel canEdit={canEdit}/>}
+      {view==='fuel'&&<TransportFuelTab canEdit={canEdit}/>}
 
       {view==='stopped'&&(()=>{
         // รถบริษัทเท่านั้น (ไม่รวมรถร่วม/รับเอง/บ่อตะกั่ว)
