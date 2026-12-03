@@ -32,7 +32,7 @@
 <body>
 <div class="wrap">
   <h1>ตั้งค่าครั้งเดียว — คิวผลิต/ขนส่งแผ่นกันดิน</h1>
-  <div class="sub">ใส่คิวแผ่นกันดินในชีท "รายเดือน" แล้วเปิดสวิตช์ <b>🧱 รวมแผ่นกันดิน</b> มุมขวาบนของแดชบอร์ด คิวรวมทุกหน้าจะบวกแผ่นกันดินเข้าไปเอง · 3 ขั้น: ① SQL ② ชีท ③ Apps Script</div>
+  <div class="sub">ใส่คิวแผ่นกันดินในชีท "รายเดือน" หน้า <b>ประชุมสำนักงานใหญ่</b> จะบวกแผ่นกันดินเข้าคิวผลิต/ขนส่งให้เอง (หน้าอื่นแยกกัน ไม่รวม) · 3 ขั้น: ① SQL ② ชีท ③ Apps Script</div>
 
   <div class="card">
     <h2>① SQL — Supabase</h2>
@@ -56,7 +56,7 @@ alter table production_monthly add column if not exists panel_transport numeric;
       <li>ช่องถัดไปพิมพ์ <code>คิวขนส่งแผ่นกันดิน</code> (ไม่บังคับ ถ้าไม่ติดตามคิวขนส่งแผ่นกันดิน ข้ามได้)</li>
       <li>กรอกคิวเป็น m³ ในแถวเดือนนั้น (แถวเดือนที่ไม่มีแผ่นกันดิน เว้นว่าง)</li>
     </ol>
-    <p class="note">คิวผลิตจริงของเสาเข็ม (คอลัมน์ C เดิม) ไม่ต้องแก้ ให้เป็นเฉพาะเสาเข็มเหมือนเดิม สวิตช์จะบวกให้เอง</p>
+    <p class="note">คิวผลิตจริงของเสาเข็ม (คอลัมน์ C เดิม) ไม่ต้องแก้ ให้เป็นเฉพาะเสาเข็มเหมือนเดิม หน้าสำนักงานใหญ่จะบวกให้เอง</p>
   </div>
 
   <div class="card">
@@ -68,7 +68,7 @@ alter table production_monthly add column if not exists panel_transport numeric;
       <li>แก้ชื่อเป็น <code>function syncMonthly_OLD(ss) {</code> (เติม <b>_OLD</b> ต่อท้าย<b>ชื่อฟังก์ชัน</b> ก่อนวงเล็บ ไม่ต้องลบอะไรเลย)</li>
       <li>กด <b>Ctrl+End</b> (ท้ายไฟล์) → <b>Enter</b> 2 ครั้ง → <b>Ctrl+V</b> วางโค้ด → Save (<b>ห้ามวางทับทั้งไฟล์</b> เพราะโทเคน Telegram อยู่ในไฟล์จริง)</li>
       <li><b>Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy</b></li>
-      <li>กด <b>Sync Dashboard</b> ในเมนูชีท แล้วรีเฟรชแดชบอร์ด (Ctrl+F5) · เปิดสวิตช์ 🧱 รวมแผ่นกันดิน ที่มุมขวาบนเพื่อดูคิวรวม</li>
+      <li>กด <b>Sync Dashboard</b> ในเมนูชีท แล้วรีเฟรชแดชบอร์ด (Ctrl+F5)</li>
     </ol>
     <pre class="ctx">ก่อนแก้:   function syncMonthly(ss) {
 <span class="here">หลังแก้:   function syncMonthly_OLD(ss) {</span></pre>
