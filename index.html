@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03y';
+var APP_VERSION='2026-12-03z';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11477,23 +11477,19 @@ window.__dataReady.then(data => {
         </div>
 
         <div className="card card--full" style={{padding:'14px 16px'}}>
-          <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>💰 ประหยัด / เกินเกณฑ์ น้ำมัน</div>
-          <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>
-            กม./ลิตร <b>สูงกว่าเกณฑ์</b> = <b style={{color:'#166534'}}>ประหยัด</b> · <b>ต่ำกว่าเกณฑ์</b> = <b style={{color:'#b91c1c'}}>เกินเกณฑ์</b> · <b>เป้ารางวัล = เกณฑ์ + {tAdd}</b> (เทรลเลอร์ {tgOf('เทรลเลอร์').toFixed(1)} · 10-12 ล้อ {tgOf('10ล้อ-12ล้อ').toFixed(1)}) · นับเฉพาะเดือนที่วิ่งตั้งแต่ {FUEL_FULL_KM.toLocaleString('th-TH')} กม.
+          <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:6}}>
+            <span style={{fontSize:15,fontWeight:800,color:'#1e293b'}} title={'กม./ลิตร สูงกว่าเกณฑ์ = ประหยัด · ต่ำกว่าเกณฑ์ = เกินเกณฑ์ · เป้ารางวัล = เกณฑ์ + '+tAdd+' · นับเฉพาะเดือนที่วิ่งตั้งแต่ '+FUEL_FULL_KM.toLocaleString('th-TH')+' กม.'}>💰 ประหยัด / เกินเกณฑ์ น้ำมัน</span>
+            <span style={{fontSize:12.5,color:'#64748b'}}>รอบรางวัล 6 เดือน</span>
+            {[['h1','ม.ค.–มิ.ย.'],['h2','ก.ค.–ธ.ค.'],['all','ทั้งปี']].map(([k,l])=><button key={k} onClick={()=>setPeriod(k)} style={{padding:'3px 11px',borderRadius:999,border:'1.5px solid '+(per===k?'#2f5fd0':'#d6d8e0'),background:per===k?'#2f5fd0':'#fff',color:per===k?'#fff':'#475569',fontWeight:700,fontSize:12.5,cursor:'pointer'}}>{l}</button>)}
+            <span style={{marginLeft:'auto',fontSize:12,color:'#94a3b8'}}>สูงกว่าเกณฑ์ = ประหยัด · ต่ำกว่า = เกินเกณฑ์ · นับเดือนที่วิ่ง ≥ {FUEL_FULL_KM.toLocaleString('th-TH')} กม.</span>
           </div>
-          <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginBottom:12,fontSize:13.5,fontWeight:700,color:'#475569'}}>รอบรางวัล (6 เดือน)
-            {[['h1','ม.ค.–มิ.ย.'],['h2','ก.ค.–ธ.ค.'],['all','ทั้งปี']].map(([k,l])=><button key={k} onClick={()=>setPeriod(k)} style={{padding:'6px 14px',borderRadius:999,border:'1.5px solid '+(per===k?'#2f5fd0':'#d6d8e0'),background:per===k?'#2f5fd0':'#fff',color:per===k?'#fff':'#475569',fontWeight:700,fontSize:13,cursor:'pointer'}}>{l}</button>)}
-            <span style={{fontSize:12,fontWeight:500,color:'#94a3b8'}}>ผลด้านล่างคิดเฉพาะเดือนในรอบที่เลือก</span>
-          </div>
-          <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'center',marginBottom:12,fontSize:13.5,fontWeight:700,color:'#475569'}}>
-            {[['เกณฑ์เทรลเลอร์ (กม./ลิตร)',bmT,setBmT,'fuel_bm_trailer'],['เกณฑ์ 10-12 ล้อ',bmW,setBmW,'fuel_bm_wheel'],['ราคาน้ำมัน (บาท/ลิตร)',price,setPrice,'fuel_price'],['เป้ารางวัล = เกณฑ์ + (กม./ลิตร)',target,setTarget,'fuel_target_add']].map(([l,v,set,k])=>
-              <label key={k} style={{display:'flex',alignItems:'center',gap:6}}>{l}
-                <input type="number" step="0.1" min="0" value={v} onChange={pref(k,set)} style={{width:76,padding:'6px 8px',borderRadius:8,border:'1.5px solid #d6d8e0',fontSize:14,textAlign:'right',fontFamily:'inherit'}}/>
+          <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',marginBottom:8,fontSize:12.5,fontWeight:700,color:'#475569'}}>
+            {[['เกณฑ์เทรลเลอร์',bmT,setBmT,'fuel_bm_trailer'],['10-12 ล้อ',bmW,setBmW,'fuel_bm_wheel'],['ราคา ฿/ลิตร',price,setPrice,'fuel_price'],['เป้า = เกณฑ์ +',target,setTarget,'fuel_target_add']].map(([l,v,set,k])=>
+              <label key={k} style={{display:'flex',alignItems:'center',gap:4,marginRight:8}}>{l}
+                <input type="number" step="0.1" min="0" value={v} onChange={pref(k,set)} style={{width:56,padding:'2px 6px',borderRadius:7,border:'1.5px solid #d6d8e0',fontSize:13,textAlign:'right',fontFamily:'inherit'}}/>
               </label>)}
-          </div>
-          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
-            {months.map((m,i)=>perMonths.includes(m)&&<span key={m} style={{padding:'4px 10px',borderRadius:999,fontSize:12.5,fontWeight:700,background:saveByMonth[i]>=0?'#dcfce7':'#fee2e2',color:saveByMonth[i]>=0?'#166534':'#b91c1c'}}>{FUEL_MO[m-1]} {money(saveByMonth[i])} ฿</span>)}
-            <span style={{padding:'4px 10px',fontSize:12.5,color:'#64748b'}}>← รถทั้งหมดรายเดือน</span>
+            <span style={{color:'#94a3b8',fontWeight:500,marginRight:4}}>| รถทั้งหมดรายเดือน:</span>
+            {months.map((m,i)=>perMonths.includes(m)&&<span key={m} style={{padding:'1px 8px',borderRadius:999,fontSize:11.5,fontWeight:700,background:saveByMonth[i]>=0?'#dcfce7':'#fee2e2',color:saveByMonth[i]>=0?'#166534':'#b91c1c'}}>{FUEL_MO[m-1]} {money(saveByMonth[i])}</span>)}
           </div>
           <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
