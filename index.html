@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-02a';
+var APP_VERSION='2026-12-03a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -506,6 +506,10 @@ window.__dataReady = (async function loadData() {
 
     if (mRes.error) throw mRes.error;
 
+    // คิวแผ่นกันดินที่กรอกเองในหน้า "ภาพรวมการผลิต → แผ่นกันดิน" (ตาราง panel_monthly) — ใช้เมื่อชีทรายเดือนยังไม่มีค่า
+    const pmIn = {};
+    try { const pmRes = await db.from('panel_monthly').select('*'); if (pmRes && !pmRes.error) (pmRes.data || []).forEach(r => { pmIn[r.year + '-' + r.month] = r; }); } catch (e) {}
+
     const monthly  = mRes.data  || [];
     const decades  = dRes.data  || [];
     const causes   = cRes.data  || [];
@@ -520,6 +524,8 @@ window.__dataReady = (async function loadData() {
       const pd = pourMonth[y + '-' + r.month];
       const mi = mIn[y + '-' + r.month] || {};
       const pick = (f, sheetVal) => (mi[f] == null ? sheetVal : +mi[f]);
+      const pm = pmIn[y + '-' + r.month] || {};
+      const shP = r.panel_produced != null ? +r.panel_produced : null, shT = r.panel_transport != null ? +r.panel_transport : null;
       yearGroups[y].months.push({
         m:r.month, order:pick('order_qty',+r.order_qty), produced:pick('produced',+r.produced), cancel:+r.cancel,
         // เดือนที่เริ่มระบุประเภทวันแล้ว ใช้วันทำงานจากรายงานรายวัน (ตัดวันหยุดบริษัทออก นับวันหยุดเอง)
@@ -529,6 +535,10 @@ window.__dataReady = (async function loadData() {
         perDay:+r.per_day, transport:pick('transport',+r.transport), stock:pick('stock',+r.stock),
         raftOrder:pd ? pd.order : +r.raft_order, raftProduced:pd ? pd.produced : +r.raft_produced, raftCancel:pd ? pd.cancel : +r.raft_cancel,
         raftFromDaily: !!pd,
+        // คิวแผ่นกันดิน (แยกจากเสาเข็ม) — สวิตช์ "รวมแผ่นกันดิน" ที่หัวหน้าจะบวกเข้า produced/transport
+        panelSheetProduced:shP, panelSheetTransport:shT,
+        panelProduced: shP != null ? shP : (pm.produced != null ? +pm.produced : 0),
+        panelTransport: shT != null ? shT : (pm.transport != null ? +pm.transport : 0),
       });
     });
 
@@ -937,7 +947,15 @@ window.__dataReady.then(data => {
     const pctR=(mo.raftProduced/(CAP.raftPerDay*days))*100;
     return pctQ>=pctR?{pct:pctQ,basis:'คิว'}:{pct:pctR,basis:'แพ'};
   }
-  const yearData=y=>D.years[y];
+  // สวิตช์ "รวมแผ่นกันดิน" — เปิดแล้วคิวผลิต/คิวขนส่งทุกหน้าที่ผ่าน yearData = เสาเข็ม + แผ่นกันดิน (ปิดอยู่ตามค่าเริ่มต้น)
+  const INCL={on:(()=>{try{return localStorage.getItem('incl_panel')==='1';}catch(e){return false;}})()};
+  const addPanel=mo=>{
+    const pp=Number(mo.panelProduced)||0, pt=Number(mo.panelTransport)||0;
+    if(!pp&&!pt) return mo;
+    const produced=(Number(mo.produced)||0)+pp;
+    return {...mo, produced, transport:(Number(mo.transport)||0)+pt, perDay: mo.days>0 ? produced/mo.days : mo.perDay};
+  };
+  const yearData=y=>{const g=D.years[y]; return (g&&INCL.on) ? {...g, months:g.months.map(addPanel)} : g;};
   const byMonth=(y,field)=>{const arr=new Array(12).fill(null);yearData(y).months.forEach(mo=>{arr[mo.m-1]=field==='pct'?computePct(mo).pct:mo[field];});return arr;};
   const sum=a=>a.reduce((x,v)=>x+(v||0),0);
   const avg=a=>{const f=a.filter(v=>v!=null);return f.length?f.reduce((x,v)=>x+v,0)/f.length:0;};
@@ -1476,7 +1494,14 @@ window.__dataReady.then(data => {
     if(rows===null)return <div className="empty">กำลังโหลด…</div>;
     const toN=v=>{const n=Number(v);return v===''||v==null||!isFinite(n)?null:n;};
     const months=[1,2,3,4,5,6,7,8,9,10,11,12];
-    const saved=(m,f)=>rows[m]&&rows[m][f]!=null?Number(rows[m][f]):null;
+    // ค่าจากชีท "รายเดือน" (คอลัมน์ คิวแผ่นกันดิน / คิวขนส่งแผ่นกันดิน) มาก่อน · ไม่มีค่อยใช้ที่กรอกเองในช่องด้านล่าง
+    const sheetMo=((D.years[Number(year)]||{}).months||[]);
+    const saved=(m,f)=>{
+      const mo=sheetMo.find(x=>Number(x.m)===m);
+      const sv=mo?(f==='produced'?mo.panelSheetProduced:mo.panelSheetTransport):null;
+      if(sv!=null&&isFinite(sv)) return Number(sv);
+      return rows[m]&&rows[m][f]!=null?Number(rows[m][f]):null;
+    };
     const prod=months.map(m=>saved(m,'produced')),trn=months.map(m=>saved(m,'transport'));
     let last=-1;months.forEach((m,i)=>{if(prod[i]!=null||trn[i]!=null)last=i;});
     const hasData=last>=0;
@@ -1508,7 +1533,7 @@ window.__dataReady.then(data => {
         <KpiCard label="ผลิต − ขนส่ง (สะสม)" value={(net>=0?'+':'')+fmt(net,1)} unit=" m³" sub={net>=0?'ผลิตมากกว่าขนส่ง (ค้างในสต็อค)':'ขนส่งมากกว่าผลิต'} accent={net>=0?PALETTE.produced:PALETTE.cancel}/>
       </div>}
       {hasData
-        ?<ChartCard span="wide" title="คิวผลิต–ขนส่ง แผ่นกันดิน รายเดือน" subtitle={'หน่วย: ลูกบาศก์เมตร (m³) · ปี '+year+' · กรอกแยกจากเสาเข็ม ไม่รวมในยอดเสาเข็ม'} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>}>
+        ?<ChartCard span="wide" title="คิวผลิต–ขนส่ง แผ่นกันดิน รายเดือน" subtitle={'หน่วย: ลูกบาศก์เมตร (m³) · ปี '+year+' · ดึงจากชีท "รายเดือน" (หรือกรอกเอง) · แยกจากเสาเข็ม — เปิดสวิตช์ "รวมแผ่นกันดิน" ด้านบนเพื่อบวกเข้าคิวรวม'} right={<Legend items={[{label:'คิวผลิตจริง',color:PALETTE.produced},{label:'คิวขนส่ง',color:PALETTE.transport}]}/>}>
           <GroupedBarChart categories={cats} unit="m³" decimals={1} series={[{key:'p',label:'คิวผลิตจริง',color:PALETTE.produced,data:pS.map(v=>v==null?0:v)},{key:'t',label:'คิวขนส่ง',color:PALETTE.transport,data:tS.map(v=>v==null?0:v)}]} height={300}/>
         </ChartCard>
         :!missing&&<div className="card card--full" style={{padding:'28px 20px',textAlign:'center',color:'#64748b'}}>
@@ -14481,6 +14506,8 @@ window.__dataReady.then(data => {
     };
     const [tab,setTab]=useState(()=>getFirstTab(JSON.parse(sessionStorage.getItem('wt_user')||'null')));
     const [year,setYear]=useState(()=>Math.max(...Object.keys(D.years).map(Number)));
+    const [inclPanel,setInclPanel]=useState(INCL.on);
+    const toggleInclPanel=v=>{INCL.on=v;try{localStorage.setItem('incl_panel',v?'1':'0');}catch(e){}setInclPanel(v);};
     const login=user=>{sessionStorage.setItem('wt_user',JSON.stringify(user));setCurrentUser(user);setTab(getFirstTab(user));};
     const logout=()=>{sessionStorage.removeItem('wt_user');setCurrentUser(null);};
     React.useEffect(()=>{
@@ -14509,6 +14536,10 @@ window.__dataReady.then(data => {
             <Segmented value={year} onChange={setYear} options={Object.keys(D.years).map(Number).sort((a,b)=>a-b).map(y=>({value:y,label:String(y)}))}/>
             {!yearData(year).real&&<span className="badge-sample">ข้อมูลตัวอย่าง</span>}
           </div>}
+          <label title="เปิด = คิวผลิต/คิวขนส่งทุกหน้า นับรวมแผ่นกันดินด้วย (คิวแผ่นกันดินกรอกที่ชีทรายเดือน)" style={{display:'flex',alignItems:'center',gap:6,marginLeft:12,padding:'5px 12px',borderRadius:999,cursor:'pointer',fontSize:13,fontWeight:700,border:'1.5px solid '+(inclPanel?'#0f766e':'#e2e8f0'),background:inclPanel?'#ccfbf1':'#f8fafc',color:inclPanel?'#0f766e':'#64748b'}}>
+            <input type="checkbox" checked={inclPanel} onChange={e=>toggleInclPanel(e.target.checked)} style={{accentColor:'#0f766e',width:15,height:15,cursor:'pointer'}}/>
+            🧱 รวมแผ่นกันดิน
+          </label>
           <div style={{display:'flex',alignItems:'center',gap:10,marginLeft:12}}>
             <div style={{width:32,height:32,borderRadius:'50%',background:avatarColor(currentUser.name),display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,fontWeight:700,color:'#fff',flexShrink:0}}>{currentUser.name[0]}</div>
             <span style={{fontSize:13,fontWeight:600,color:'#1e293b'}}>{currentUser.name}</span>
@@ -14518,7 +14549,8 @@ window.__dataReady.then(data => {
       </header>
       <TabNav tabs={tabs} tab={tab} setTab={setTab}/>
       {isAdmin&&tab!=='users'&&<BackupWarn onGo={()=>setTab('users')}/>}
-      <main>
+      <main key={inclPanel?'incl':'pile'}>
+        {inclPanel&&tab!=='users'&&<div style={{margin:'0 0 10px',padding:'6px 12px',borderRadius:8,background:'#ccfbf1',color:'#0f766e',fontSize:12.5,fontWeight:700}}>🧱 ตัวเลขคิวผลิต/คิวขนส่งในหน้านี้ รวมแผ่นกันดินแล้ว (ปิดได้ที่สวิตช์มุมขวาบน)</div>}
         {tab==='meeting'&&<HeadOfficeMeetingTab currentUser={currentUser}/>}
         {tab==='quality'&&<QualityReportTab currentUser={currentUser}/>}
         {tab==='qc'&&<QCTab currentUser={currentUser}/>}

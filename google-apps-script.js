@@ -292,6 +292,9 @@ function syncMonthly(ss) {
     per_day:       col['เฉลี่ยคิว/วัน'] !== undefined ? (Number(r[col['เฉลี่ยคิว/วัน']]) || null) : null,
     transport:     col['คิวขนส่ง']       !== undefined ? (Number(r[col['คิวขนส่ง']])       || null) : null,
     stock:         col['สต็อคคงเหลือ']  !== undefined ? (Number(r[col['สต็อคคงเหลือ']])  || null) : null,
+    // คิวแผ่นกันดิน (ไม่บังคับ) — ส่งเฉพาะเมื่อชีทมีหัวคอลัมน์นี้ · ต้องรัน SQL supabase-panel-production.sql ก่อน
+    ...(col['คิวแผ่นกันดิน'] !== undefined ? { panel_produced: Number(r[col['คิวแผ่นกันดิน']]) || null } : {}),
+    ...(col['คิวขนส่งแผ่นกันดิน'] !== undefined ? { panel_transport: Number(r[col['คิวขนส่งแผ่นกันดิน']]) || null } : {}),
     raft_order:    col['แพสั่ง']         !== undefined ? (Number(r[col['แพสั่ง']])         || null) : null,
     raft_produced: col['แพผลิต']         !== undefined ? (Number(r[col['แพผลิต']])         || null) : null,
     raft_cancel:   col['แพค้าง']         !== undefined ? (Number(r[col['แพค้าง']])         || null) : null,

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>ตั้งค่าครั้งเดียว — คิวแผ่นกันดิน</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#1f2733;--muted:#64748b;--line:#e2e8f0;--brand:#1a56db;--ok:#059669}
+  @media (prefers-color-scheme: dark){:root{--bg:#0f172a;--card:#1e293b;--ink:#e2e8f0;--muted:#94a3b8;--line:#334155;--brand:#60a5fa;--ok:#34d399}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Sarabun','IBM Plex Sans Thai',system-ui,sans-serif;font-size:16px;line-height:1.6}
+  .wrap{max-width:720px;margin:0 auto;padding:16px}
+  h1{font-size:21px;margin:8px 0 4px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:17px;margin:0 0 6px}
+  ol{margin:6px 0 12px;padding-left:22px}
+  li{margin:3px 0}
+  pre{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0 12px;font-size:12.5px;line-height:1.55;overflow-x:auto;white-space:pre;max-height:190px}
+  pre.ctx{max-height:none;white-space:pre-wrap}
+  pre.ctx .here{display:block;background:#fef3c7;color:#92400e;font-weight:700;border-radius:6px;padding:4px 6px;margin:3px 0}
+  @media (prefers-color-scheme: dark){pre.ctx .here{background:#78350f;color:#fde68a}}
+  code{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:1px 5px;font-size:13px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  button,a.btn{font-family:inherit;font-size:16px;font-weight:700;border-radius:10px;padding:12px 18px;border:0;cursor:pointer;text-decoration:none;display:inline-block}
+  .copy{background:var(--brand);color:#fff}
+  .copy.done{background:var(--ok)}
+  a.btn{background:transparent;color:var(--brand);border:1.5px solid var(--brand)}
+  .note{font-size:13.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ตั้งค่าครั้งเดียว — คิวผลิต/ขนส่งแผ่นกันดิน</h1>
+  <div class="sub">ใส่คิวแผ่นกันดินในชีท "รายเดือน" แล้วเปิดสวิตช์ <b>🧱 รวมแผ่นกันดิน</b> มุมขวาบนของแดชบอร์ด คิวรวมทุกหน้าจะบวกแผ่นกันดินเข้าไปเอง · 3 ขั้น: ① SQL ② ชีท ③ Apps Script</div>
+
+  <div class="card">
+    <h2>① SQL — Supabase</h2>
+    <ol>
+      <li>กด <b>คัดลอก SQL</b></li>
+      <li>กด <b>เปิด SQL Editor</b> → วางลงไป → กด <b>Run</b> (รันซ้ำได้ ไม่ซ้อน)</li>
+    </ol>
+    <pre id="sql">alter table production_monthly add column if not exists panel_produced numeric;
+alter table production_monthly add column if not exists panel_transport numeric;</pre>
+    <div class="row">
+      <button class="copy" data-src="sql">📋 คัดลอก SQL</button>
+      <a class="btn" href="https://supabase.com/dashboard/project/npxzerdirspwunuckcqr/sql/new" target="_blank" rel="noopener">เปิด SQL Editor ↗</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>② ชีท pile-production-data — เติม 2 คอลัมน์</h2>
+    <ol>
+      <li>เปิดแท็บ <b>รายเดือน</b></li>
+      <li>ที่ช่องหัวคอลัมน์ว่างต่อจากคอลัมน์สุดท้าย พิมพ์ <code>คิวแผ่นกันดิน</code> (ต้องสะกดตามนี้เป๊ะ)</li>
+      <li>ช่องถัดไปพิมพ์ <code>คิวขนส่งแผ่นกันดิน</code> (ไม่บังคับ ถ้าไม่ติดตามคิวขนส่งแผ่นกันดิน ข้ามได้)</li>
+      <li>กรอกคิวเป็น m³ ในแถวเดือนนั้น (แถวเดือนที่ไม่มีแผ่นกันดิน เว้นว่าง)</li>
+    </ol>
+    <p class="note">คิวผลิตจริงของเสาเข็ม (คอลัมน์ C เดิม) ไม่ต้องแก้ ให้เป็นเฉพาะเสาเข็มเหมือนเดิม สวิตช์จะบวกให้เอง</p>
+  </div>
+
+  <div class="card">
+    <h2>③ Apps Script — ดึงคิวแผ่นกันดิน</h2>
+    <p class="note" style="margin-top:0">ใช้โปรเจกต์ Apps Script ของชีท <b>pile-production-data</b> (ตัวเดียวกับที่ทำยอดขายแผ่นกันดิน)</p>
+    <ol>
+      <li>กด <b>คัดลอกโค้ด</b></li>
+      <li>ใน Apps Script กด <b>Ctrl+F</b> พิมพ์ <code>function syncMonthly</code> → จะเจอ 1 แห่ง</li>
+      <li>แก้ชื่อเป็น <code>function syncMonthly_OLD(ss) {</code> (เติม <b>_OLD</b> ต่อท้าย<b>ชื่อฟังก์ชัน</b> ก่อนวงเล็บ ไม่ต้องลบอะไรเลย)</li>
+      <li>กด <b>Ctrl+End</b> (ท้ายไฟล์) → <b>Enter</b> 2 ครั้ง → <b>Ctrl+V</b> วางโค้ด → Save (<b>ห้ามวางทับทั้งไฟล์</b> เพราะโทเคน Telegram อยู่ในไฟล์จริง)</li>
+      <li><b>Deploy → Manage deployments → ไอคอนดินสอ → Version: New version → Deploy</b></li>
+      <li>กด <b>Sync Dashboard</b> ในเมนูชีท แล้วรีเฟรชแดชบอร์ด (Ctrl+F5) · เปิดสวิตช์ 🧱 รวมแผ่นกันดิน ที่มุมขวาบนเพื่อดูคิวรวม</li>
+    </ol>
+    <pre class="ctx">ก่อนแก้:   function syncMonthly(ss) {
+<span class="here">หลังแก้:   function syncMonthly_OLD(ss) {</span></pre>
+    <pre id="gas">function syncMonthly(ss) {
+  const sheet = ss.getSheetByName('รายเดือน');
+  if (!sheet) { Logger.log('ไม่พบ Sheet "รายเดือน"'); return; }
+
+  const rows = sheet.getDataRange().getValues();
+  const headers = rows[0];
+  const col = {};
+  headers.forEach((h, i) =&gt; { col[h] = i; });
+
+  // กรองเฉพาะแถวที่มีข้อมูลจริง (ต้องมีคิวผลิตจริง &gt; 0)
+  const producedIdx = col['คิวผลิตจริง'];
+  const data = rows.slice(1).filter(r =&gt; {
+    if (!r[0] || !r[1]) return false; // ต้องมี ปี และ เดือน
+    if (producedIdx === undefined) return false;
+    const val = r[producedIdx];
+    return val !== '' &amp;&amp; val !== null &amp;&amp; Number(val) &gt; 0;
+  });
+
+  if (data.length === 0) { Logger.log('ไม่มีข้อมูลรายเดือน'); return; }
+
+  const records = data.map(r =&gt; ({
+    year:          Number(r[col['ปี']]),
+    month:         Number(r[col['เดือน']]),
+    order_qty:     col['คิวสั่งผลิต']   !== undefined ? (Number(r[col['คิวสั่งผลิต']])   || null) : null,
+    produced:      col['คิวผลิตจริง']    !== undefined ? (Number(r[col['คิวผลิตจริง']])    || null) : null,
+
+    cancel:        col['ค้าง-ยกเลิก']   !== undefined ? (Number(r[col['ค้าง-ยกเลิก']])   || null) : null,
+    days:          col['วันผลิต']        !== undefined ? (Number(r[col['วันผลิต']])        || null) : null,
+    per_day:       col['เฉลี่ยคิว/วัน'] !== undefined ? (Number(r[col['เฉลี่ยคิว/วัน']]) || null) : null,
+    transport:     col['คิวขนส่ง']       !== undefined ? (Number(r[col['คิวขนส่ง']])       || null) : null,
+    stock:         col['สต็อคคงเหลือ']  !== undefined ? (Number(r[col['สต็อคคงเหลือ']])  || null) : null,
+    // คิวแผ่นกันดิน (ไม่บังคับ) — ส่งเฉพาะเมื่อชีทมีหัวคอลัมน์นี้ · ต้องรัน SQL supabase-panel-production.sql ก่อน
+    ...(col['คิวแผ่นกันดิน'] !== undefined ? { panel_produced: Number(r[col['คิวแผ่นกันดิน']]) || null } : {}),
+    ...(col['คิวขนส่งแผ่นกันดิน'] !== undefined ? { panel_transport: Number(r[col['คิวขนส่งแผ่นกันดิน']]) || null } : {}),
+    raft_order:    col['แพสั่ง']         !== undefined ? (Number(r[col['แพสั่ง']])         || null) : null,
+    raft_produced: col['แพผลิต']         !== undefined ? (Number(r[col['แพผลิต']])         || null) : null,
+    raft_cancel:   col['แพค้าง']         !== undefined ? (Number(r[col['แพค้าง']])         || null) : null,
+    is_sample:     (() =&gt; {
+      const k = 'ข้อมูลจริง (TRUE=จริง)';
+      const v = col[k] !== undefined ? r[col[k]] : true;
+      return v === false || v === 'FALSE' ? true : false;
+    })(),
+  }));
+
+  // ลบข้อมูลปีที่มีใน Sheet ก่อน แล้ว insert ใหม่ทั้งหมด
+  const years = [...new Set(records.map(r =&gt; r.year))];
+  years.forEach(y =&gt; deleteFromSupabase('production_monthly', `year=eq.${y}`));
+  upsertToSupabase('production_monthly', records, 'year,month');
+  Logger.log(`✅ รายเดือน: sync ${records.length} แถว (ลบ+insert ใหม่)`);
+}</pre>
+    <div class="row"><button class="copy" data-src="gas">📋 คัดลอกโค้ด</button></div>
+    <p class="note">ต้องรัน SQL ข้อ ① ก่อน ③ เสมอ ไม่งั้นการซิงก์รายเดือนทั้งชุดจะบันทึกไม่ผ่าน · ถ้า Save แล้วขึ้น error "ประกาศชื่อซ้ำ" แปลว่าข้อ 3 ยังไม่ได้เติม _OLD</p>
+  </div>
+</div>
+<script>
+document.querySelectorAll('button.copy').forEach(function(b){
+  b.addEventListener('click',function(){
+    var el=document.getElementById(b.getAttribute('data-src')),txt=el.textContent,label=b.textContent;
+    var ok=function(){b.textContent='✓ คัดลอกแล้ว';b.classList.add('done');setTimeout(function(){b.textContent=label;b.classList.remove('done');},2200);};
+    var fallback=function(){var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok();}catch(e){alert('คัดลอกไม่สำเร็จ — กดค้างที่กล่องโค้ดเพื่อเลือกแล้วคัดลอกเอง');}document.body.removeChild(t);};
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(ok,fallback);}else fallback();
+  });
+});
+</script>
+</body>
+</html>
