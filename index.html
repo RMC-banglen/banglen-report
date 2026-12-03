@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03k';
+var APP_VERSION='2026-12-03l';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11295,6 +11295,13 @@ window.__dataReady.then(data => {
     const [saving,setSaving]=useState(false);
     const [msg,setMsg]=useState('');
     const fileRef=React.useRef(null);
+    // ค่าตั้งของส่วน "ประหยัด/เกินเกณฑ์" จำไว้ในเครื่องนี้
+    const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
+    const [bmT,setBmT]=useState(()=>lsGet('fuel_bm_trailer','2.7'));
+    const [bmW,setBmW]=useState(()=>lsGet('fuel_bm_wheel','3.3'));
+    const [price,setPrice]=useState(()=>lsGet('fuel_price','35'));
+    const [target,setTarget]=useState(()=>lsGet('fuel_target','3.0'));
+    const pref=(k,set)=>e=>{const v=e.target.value;set(v);try{localStorage.setItem(k,v);}catch(err){}};
     const load=()=>{
       DB.from('transport_fuel_monthly').select('*').then(({data,error})=>{
         if(error){setMissing(true);setRows([]);return;}
@@ -11327,6 +11334,20 @@ window.__dataReady.then(data => {
     const lastFull=yr.filter(r=>r.month===lastM&&full(r)).sort((a,b)=>kmL(b)-kmL(a));
     const best=lastFull[0],worst=lastFull[lastFull.length-1];
     const flags=Y?fuelFlags(all,Y):[];
+    // ---- ประหยัด/เกินเกณฑ์ (เฉพาะเดือนที่วิ่งเต็ม) ----
+    const px=Number(price)>0?Number(price):35,tg=Number(target)>0?Number(target):3.0;
+    const bmOf=t=>t==='เทรลเลอร์'?(Number(bmT)>0?Number(bmT):2.7):(Number(bmW)>0?Number(bmW):3.3);
+    const saveRows=plates.map(p=>{
+      const fr=yr.filter(r=>r.plate===p.plate&&full(r));
+      if(!fr.length)return null;
+      const km=sumKm(fr),L=sumL(fr),bm=bmOf(p.type),n=fr.length,exp=km/bm,sav=exp-L,v=km/L;
+      return {p,km,L,n,bm,v,exp,sav,savB:sav*px,perM:sav*px/n,tPerM:(exp-km/tg)*px/n,gap:tg-v};
+    }).filter(Boolean);
+    const totSav=saveRows.reduce((s,r)=>s+r.sav,0),totSavB=totSav*px;
+    const saveByMonth=months.map(m=>yr.filter(r=>r.month===m&&full(r)).reduce((s,r)=>s+(r.km/bmOf(r.vehicle_type)-r.liters)*px,0));
+    const sgn=v=>v>0?'+':'';
+    const money=v=>sgn(v)+Math.round(v).toLocaleString('th-TH');
+    const posNeg=v=>({color:v>=0?'#166534':'#b91c1c'});
     const shade=r=>{
       if(!full(r))return {};
       const ref=avgType[r.vehicle_type]||avgAll;if(!ref)return {};
@@ -11431,6 +11452,48 @@ window.__dataReady.then(data => {
               <td style={td}>{avgAll?avgAll.toFixed(2):'–'}</td><td style={td}>{fmt(totL,0)}</td><td style={td}>{fmt(totKm,0)}</td>
             </tr></tfoot>
           </table></div>
+        </div>
+
+        <div className="card card--full" style={{padding:'14px 16px'}}>
+          <div style={{fontSize:15,fontWeight:800,color:'#1e293b',marginBottom:2}}>💰 ประหยัด / เกินเกณฑ์ น้ำมัน</div>
+          <div style={{fontSize:12.5,color:'#64748b',marginBottom:10}}>
+            ควรใช้ = กม. ÷ เกณฑ์ · ประหยัด = ควรใช้ − ใช้จริง (<b style={{color:'#166534'}}>+ ประหยัด</b> / <b style={{color:'#b91c1c'}}>− เกินเกณฑ์</b>) · นับเฉพาะเดือนที่วิ่งตั้งแต่ {FUEL_FULL_KM.toLocaleString('th-TH')} กม. (ไม่รวมซ่อม/ครึ่งเดือน/รถสำรอง)
+          </div>
+          <div style={{display:'flex',gap:14,flexWrap:'wrap',alignItems:'center',marginBottom:12,fontSize:13.5,fontWeight:700,color:'#475569'}}>
+            {[['เกณฑ์เทรลเลอร์ (กม./ลิตร)',bmT,setBmT,'fuel_bm_trailer'],['เกณฑ์ 10-12 ล้อ',bmW,setBmW,'fuel_bm_wheel'],['ราคาน้ำมัน (บาท/ลิตร)',price,setPrice,'fuel_price'],['เป้ารางวัล (กม./ลิตร)',target,setTarget,'fuel_target']].map(([l,v,set,k])=>
+              <label key={k} style={{display:'flex',alignItems:'center',gap:6}}>{l}
+                <input type="number" step="0.1" min="0" value={v} onChange={pref(k,set)} style={{width:76,padding:'6px 8px',borderRadius:8,border:'1.5px solid #d6d8e0',fontSize:14,textAlign:'right',fontFamily:'inherit'}}/>
+              </label>)}
+          </div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
+            {months.map((m,i)=><span key={m} style={{padding:'4px 10px',borderRadius:999,fontSize:12.5,fontWeight:700,background:saveByMonth[i]>=0?'#dcfce7':'#fee2e2',color:saveByMonth[i]>=0?'#166534':'#b91c1c'}}>{FUEL_MO[m-1]} {money(saveByMonth[i])} ฿</span>)}
+            <span style={{padding:'4px 10px',fontSize:12.5,color:'#64748b'}}>← ทั้งฝูงรายเดือน</span>
+          </div>
+          <div className="table-wrap"><table className="dt" style={{fontSize:13.5}}>
+            <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
+              <th style={{...th,textAlign:'left'}}>คนขับ (ล่าสุด)</th><th style={th}>ทะเบียน</th><th style={th}>กม./ลิตร</th><th style={th}>เกณฑ์</th><th style={th}>กม.รวม</th><th style={th}>ใช้จริง (ล.)</th><th style={th}>ควรใช้ (ล.)</th>
+              <th style={{...th,background:'#eef2ff'}}>ประหยัด (ล.)</th><th style={{...th,background:'#eef2ff'}}>ประหยัด (฿)</th><th style={{...th,background:'#eef2ff'}}>฿/เดือน</th>
+              <th style={{...th,background:'#fef9c3'}}>ถ้าถึงเป้า {tg} ฿/เดือน</th><th style={{...th,background:'#fef9c3'}}>เป้ารางวัล</th>
+            </tr></thead>
+            <tbody>{saveRows.map(r=><tr key={r.p.plate} style={{borderTop:'1px solid #eef0f4'}}>
+              <td style={{...td,textAlign:'left',fontWeight:700}}>{r.p.driver||'–'}</td>
+              <td style={{...td,color:'#64748b'}}>{r.p.plate}</td>
+              <td style={{...td,fontWeight:800}}>{r.v.toFixed(2)}</td>
+              <td style={{...td,color:'#64748b'}}>{r.bm}</td>
+              <td style={td}>{fmt(r.km,0)}</td><td style={td}>{fmt(r.L,0)}</td><td style={td}>{fmt(r.exp,0)}</td>
+              <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.sav)}</td>
+              <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.savB)}</td>
+              <td style={{...td,fontWeight:800,background:'#f8faff',...posNeg(r.sav)}}>{money(r.perM)}</td>
+              <td style={{...td,fontWeight:800,background:'#fffef0',...posNeg(r.tPerM)}}>{money(r.tPerM)}</td>
+              <td style={{...td,background:'#fffef0',fontWeight:700,color:r.gap<=0?'#166534':'#9a3412'}}>{r.gap<=0?'✅ ถึงเป้าแล้ว':'ต้องเพิ่ม '+r.gap.toFixed(2)}</td>
+            </tr>)}</tbody>
+            <tfoot><tr style={{background:'#f1f5f9',fontWeight:800}}>
+              <td style={{...td,textAlign:'left'}} colSpan={7}>รวมทุกคัน</td>
+              <td style={{...td,...posNeg(totSav)}}>{money(totSav)}</td><td style={{...td,...posNeg(totSav)}}>{money(totSavB)}</td>
+              <td style={{...td,...posNeg(totSav)}}>{months.length?money(totSavB/months.length):'–'}</td><td style={td} colSpan={2}></td>
+            </tr></tfoot>
+          </table></div>
+          <div style={{fontSize:12,color:'#94a3b8',marginTop:8}}>“ถ้าถึงเป้า” = น้ำมันที่ประหยัดได้เมื่อเทียบเกณฑ์ ถ้าคันนั้นทำได้ {tg} กม./ลิตร ตลอด (ใช้ประเมินต้นทุนของรางวัล เช่น ถ้าให้รางวัลไม่เกินเท่านี้บริษัทยังคุ้ม)</div>
         </div>
 
         <div className="grid">
