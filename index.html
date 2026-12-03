@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-03r';
+var APP_VERSION='2026-12-03s';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11224,8 +11224,6 @@ window.__dataReady.then(data => {
   // นำเข้าจากไฟล์ Excel "สรุปยอดใช้น้ำมันรถขนส่ง" (ชีทรายเดือน เช่น "พ.ย. 69") → ตาราง transport_fuel_monthly
   // ============================================================
   const FUEL_MO=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-  // ทะเบียนที่เป็นรถ 10-12 ล้อ (ในไฟล์ Excel ส่วนใหญ่ไม่ได้ระบุ) — ใช้เกณฑ์ กม./ลิตร ของ 10-12 ล้อ
-  const FUEL_WHEEL_PLATES=['89-6259','89-0130','90-5185'];
   const FUEL_FULL_KM=1500;   // เดือนที่วิ่งน้อยกว่านี้ (ซ่อม/ครึ่งเดือน/รถสำรอง) ไม่นำมาลงสีหรือจัดอันดับ
 
   // อ่านชีทรายเดือนทุกชีทในไฟล์ (ชื่อชีทลงท้ายปี 2 หลัก เช่น "พ.ย. 69", "ธ.ค. 68")
@@ -11254,7 +11252,7 @@ window.__dataReady.then(data => {
         const key=year+'|'+mo+'|'+plate;
         if(seen[key]){skipped.push(name+' ('+plate+' ซ้ำ)');continue;}
         seen[key]=1;
-        recs.push({year,month:mo,plate,driver_name:String(r[0]||'').replace(/\s+/g,' ').trim(),vehicle_type:(/ล้อ/.test(rawPlate)||FUEL_WHEEL_PLATES.includes(plate))?'10ล้อ-12ล้อ':'เทรลเลอร์',
+        recs.push({year,month:mo,plate,driver_name:String(r[0]||'').replace(/\s+/g,' ').trim(),vehicle_type:/ล้อ/.test(rawPlate)?'10ล้อ-12ล้อ':'เทรลเลอร์',
           odo_start:odoS>0?odoS:null,odo_end:odoE>0?odoE:null,km:km>0?km:0,liters:liters>0?liters:0,sort_order:order++,updated_at:new Date().toISOString()});
         n++;
       }
@@ -11293,6 +11291,7 @@ window.__dataReady.then(data => {
     const [rows,setRows]=useState(null);
     const [missing,setMissing]=useState(false);
     const [year,setYear]=useState(null);
+    const [vmap,setVmap]=useState({});   // ทะเบียน → ประเภทรถ จากหน้าขนส่ง (🔗 รถ / คนขับ)
     const [pending,setPending]=useState(null);
     const [saving,setSaving]=useState(false);
     const [msg,setMsg]=useState('');
@@ -11305,6 +11304,7 @@ window.__dataReady.then(data => {
     const [target,setTarget]=useState(()=>lsGet('fuel_target','3.0'));
     const pref=(k,set)=>e=>{const v=e.target.value;set(v);try{localStorage.setItem(k,v);}catch(err){}};
     const load=()=>{
+      DB.from('transport_vehicles').select('plate,vehicle_type').then(({data})=>{const m={};(data||[]).forEach(v=>{m[v.plate]=v.vehicle_type;});setVmap(m);}).catch(()=>{});
       DB.from('transport_fuel_monthly').select('*').then(({data,error})=>{
         if(error){setMissing(true);setRows([]);return;}
         setMissing(false);setRows(data||[]);
@@ -11314,7 +11314,7 @@ window.__dataReady.then(data => {
     if(rows===null)return <div className="empty">กำลังโหลด…</div>;
 
     const num=v=>{const n=Number(v);return isFinite(n)?n:0;};
-    const all=rows.map(r=>({...r,vehicle_type:FUEL_WHEEL_PLATES.includes(r.plate)?'10ล้อ-12ล้อ':r.vehicle_type,km:num(r.km),liters:num(r.liters),odo_start:r.odo_start==null?null:num(r.odo_start),odo_end:r.odo_end==null?null:num(r.odo_end)}));
+    const all=rows.map(r=>({...r,vehicle_type:vmap[r.plate]||r.vehicle_type,km:num(r.km),liters:num(r.liters),odo_start:r.odo_start==null?null:num(r.odo_start),odo_end:r.odo_end==null?null:num(r.odo_end)}));
     const years=[...new Set(all.map(r=>r.year))].sort((a,b)=>b-a);
     const Y=year&&years.includes(year)?year:years[0];
     const yr=all.filter(r=>r.year===Y);
