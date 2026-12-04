@@ -10359,6 +10359,105 @@ window.__dataReady.then(data => {
     </div>;
   }
 
+  // ===== ข้อมูลรถ: เดือน/ปีที่ซื้อ — แยกเป็นหน้าของตัวเอง ไม่ต้องเขียนต่อท้ายชื่อรถในตารางค่าซ่อมอีก =====
+  // ชื่อรถเดิมมี "(ซื้อ 11/68)" ติดท้าย ทำให้จับคู่หัว+หางไม่เจอ — ตัดออกตอนแสดงและตอนจับคู่
+  const BUY_SUFFIX_RE=/\s*\(ซื้อ\s*(\d{1,2}\/\d{2,4})\)\s*$/;
+  const stripBuy=n=>String(n||'').replace(BUY_SUFFIX_RE,'').trim();
+  const legacyBuyOf=n=>{const m=String(n||'').match(BUY_SUFFIX_RE);return m?m[1]:'';};
+  const BUY_OK=/^\d{1,2}\/\d{2,4}$/;
+  // "11/68" → อายุรถ (ปี พ.ศ. 2 หลัก = 25xx)
+  const vehicleAge=ym=>{
+    const m=String(ym||'').match(/^(\d{1,2})\/(\d{2,4})$/);if(!m)return '–';
+    const mo=Number(m[1]);let be=Number(m[2]);if(be<100)be+=2500;
+    if(mo<1||mo>12)return '–';
+    const now=new Date();let months=(now.getFullYear()+543-be)*12+(now.getMonth()+1-mo);
+    if(months<0)return '–';
+    const y=Math.floor(months/12),r=months%12;
+    return (y?y+' ปี ':'')+(r||!y?r+' เดือน':'');
+  };
+  function VehiclePurchasePage({canEdit}){
+    const [vehicles,setVehicles]=useState([]);   // [{name,section,legacy}]
+    const [saved,setSaved]=useState({});          // ชื่อ → เดือน/ปีที่ซื้อ จากตาราง vehicle_purchase
+    const [draft,setDraft]=useState({});          // ที่แก้ไว้ ยังไม่บันทึก
+    const [missing,setMissing]=useState(false);
+    const [loading,setLoading]=useState(true);
+    const [saving,setSaving]=useState(false);
+    const [msg,setMsg]=useState('');
+    const SECS=['ซ่อมรถบางเลน','ซ่อมรถบ่อตะกั่ว','ซ่อมรถทั่วไป'];
+    const load=()=>{
+      Promise.all([
+        DB.from('repair_line_items').select('section,line_item').in('section',SECS).range(0,4999),
+        DB.from('vehicle_purchase').select('*'),
+      ]).then(([li,vp])=>{
+        const seen={},list=[];
+        (li.data||[]).forEach(r=>{
+          const nm=stripBuy(r.line_item);if(!nm)return;
+          const k=r.section+'|'+nm;
+          if(!seen[k]){seen[k]={name:nm,section:r.section,legacy:''};list.push(seen[k]);}
+          if(!seen[k].legacy)seen[k].legacy=legacyBuyOf(r.line_item);
+        });
+        list.sort((a,b)=>SECS.indexOf(a.section)-SECS.indexOf(b.section)||a.name.localeCompare(b.name,'th'));
+        setVehicles(list);
+        if(vp.error){setMissing(true);setSaved({});}
+        else{setMissing(false);const m={};(vp.data||[]).forEach(r=>{m[r.name]=r.buy_ym||'';});setSaved(m);}
+        setLoading(false);
+      }).catch(()=>{setMissing(true);setLoading(false);});
+    };
+    useEffect(load,[]);
+    const valueOf=v=>draft[v.name]!==undefined?draft[v.name]:(saved[v.name]!==undefined?saved[v.name]:v.legacy);
+    const dirty=Object.keys(draft).length>0;
+    const importable=!missing&&vehicles.filter(v=>v.legacy&&saved[v.name]===undefined&&draft[v.name]===undefined);
+    const upsert=async rows=>{
+      setSaving(true);setMsg('');
+      const {error}=await DB.from('vehicle_purchase').upsert(rows.map(r=>({...r,updated_at:new Date().toISOString()})),{onConflict:'name'});
+      setSaving(false);
+      if(error){setMsg('❌ '+error.message+(/vehicle_purchase/.test(error.message)?' — ต้องรันไฟล์ supabase-vehicle-purchase.sql ก่อน':''));return false;}
+      setDraft({});setMsg('✅ บันทึกแล้ว '+rows.length+' คัน');setTimeout(()=>setMsg(''),4000);load();return true;
+    };
+    const save=()=>{
+      const bad=Object.entries(draft).find(([n,v])=>v.trim()&&!BUY_OK.test(v.trim()));
+      if(bad){setMsg('❌ '+bad[0]+': ให้กรอกแบบ เดือน/ปี เช่น 11/68');return;}
+      upsert(Object.entries(draft).map(([name,v])=>({name,buy_ym:v.trim()||null})));
+    };
+    const importLegacy=()=>upsert(importable.map(v=>({name:v.name,buy_ym:v.legacy})));
+    if(loading)return<div style={{padding:30,textAlign:'center',color:'#94a3b8'}}>กำลังโหลด...</div>;
+    const th={textAlign:'left',padding:'8px 10px',color:'#475569',fontWeight:700,borderBottom:'2px solid #e2e8f0',background:'#f8fafc',fontSize:13,whiteSpace:'nowrap'};
+    const td={padding:'6px 10px',borderBottom:'1px solid #f1f5f9',fontSize:13.5};
+    return<div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap',marginBottom:12}}>
+        <div><div style={{fontSize:16,fontWeight:800,color:'#1e293b'}}>🚚 ข้อมูลรถ — เดือน/ปีที่ซื้อ</div>
+          <div style={{fontSize:12.5,color:'#64748b',marginTop:2}}>กรอกเป็น เดือน/ปี พ.ศ. 2 หลัก เช่น 11/68 · แยกจากชื่อรถในตารางค่าซ่อม ไม่ต้องเขียนต่อท้ายชื่ออีก</div></div>
+        {canEdit&&!missing&&<button onClick={save} disabled={!dirty||saving}
+          style={{padding:'8px 20px',borderRadius:8,border:'none',fontSize:14,fontWeight:700,background:dirty?'#2f5fd0':'#e8eaf0',color:dirty?'#fff':'#98a0b0',cursor:dirty&&!saving?'pointer':'default'}}>
+          {saving?'กำลังบันทึก…':dirty?'บันทึก ('+Object.keys(draft).length+' คัน)':'บันทึก'}</button>}
+      </div>
+      {msg&&<div style={{marginBottom:10,fontSize:14,color:msg.startsWith('✅')?'#059669':'#c0392b'}}>{msg}</div>}
+      {missing&&<div style={{marginBottom:12,padding:'10px 14px',borderRadius:10,background:'#fffbeb',border:'1px solid #fde68a',color:'#92400e',fontSize:13.5,lineHeight:1.7}}>
+        ⚠️ ยังไม่ได้สร้างตารางเก็บวันที่ซื้อ — เปิด Supabase → SQL Editor แล้วรันไฟล์ <b>supabase-vehicle-purchase.sql</b> ก่อน (ตอนนี้ดูได้อย่างเดียว วันที่ที่เห็นมาจากที่เขียนต่อท้ายชื่อรถเดิม)</div>}
+      {canEdit&&importable.length>0&&<div style={{marginBottom:12,padding:'10px 14px',borderRadius:10,background:'#eff6ff',border:'1px solid #bfdbfe',color:'#1e40af',fontSize:13.5,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+        <span>พบ {importable.length} คัน ที่มีวันที่ซื้อเขียนต่อท้ายชื่อรถอยู่แล้ว (เช่น "(ซื้อ 11/68)") ยังไม่ได้เก็บในตารางนี้</span>
+        <button onClick={importLegacy} disabled={saving} style={{padding:'6px 14px',borderRadius:8,border:'none',background:'#1d4ed8',color:'#fff',fontWeight:700,cursor:'pointer'}}>นำเข้าให้ทั้งหมด</button></div>}
+      <div style={{overflowX:'auto',background:'#fff',border:'1px solid #e2e8f0',borderRadius:12}}>
+        <table style={{width:'100%',borderCollapse:'collapse'}}>
+          <thead><tr><th style={th}>รถ / รายการ</th><th style={th}>หมวด</th><th style={{...th,textAlign:'center'}}>ซื้อ (เดือน/ปี)</th><th style={th}>อายุรถ</th></tr></thead>
+          <tbody>
+            {vehicles.length===0&&<tr><td colSpan={4} style={{...td,textAlign:'center',color:'#94a3b8',padding:24}}>ยังไม่มีรายการรถ</td></tr>}
+            {vehicles.map((v,i)=>{const val=valueOf(v);const bad=val&&!BUY_OK.test(String(val).trim());return<tr key={v.section+v.name} style={{background:i%2?'#fcfcfd':'#fff'}}>
+              <td style={{...td,fontWeight:600,color:'#1e293b'}}>{v.name}</td>
+              <td style={{...td,color:'#64748b',whiteSpace:'nowrap'}}>{v.section.replace('ซ่อมรถ','')}</td>
+              <td style={{...td,textAlign:'center'}}>
+                <input type="text" value={val||''} disabled={!canEdit||missing} placeholder="11/68"
+                  onChange={e=>setDraft(d=>({...d,[v.name]:e.target.value}))}
+                  style={{width:90,padding:'5px 8px',borderRadius:6,textAlign:'center',fontSize:13.5,fontFamily:'inherit',
+                    border:'1px solid '+(bad?'#fca5a5':draft[v.name]!==undefined?'#fcd34d':'#d6d8e0'),background:draft[v.name]!==undefined?'#fffbeb':'#fff'}}/></td>
+              <td style={{...td,color:'#475569',whiteSpace:'nowrap'}}>{vehicleAge(val)}</td>
+            </tr>;})}
+          </tbody>
+        </table>
+      </div>
+    </div>;
+  }
+
   function RepairExpenseTab({canEditBL,canEditBT}){
     const SECTIONS=['เครื่องจักรบางเลน','เครื่องจักรบ่อตะกั่ว','เครนรถบางเลน','เครนรถบ่อตะกั่ว','ซ่อมรถบางเลน','ซ่อมรถบ่อตะกั่ว','ซ่อมรถทั่วไป'];
     const SCOLOR={'เครื่องจักรบางเลน':'#2563eb','เครื่องจักรบ่อตะกั่ว':'#0d9488','เครนรถบางเลน':'#2563eb','เครนรถบ่อตะกั่ว':'#0d9488','ซ่อมรถบางเลน':'#2563eb','ซ่อมรถบ่อตะกั่ว':'#0d9488','ซ่อมรถทั่วไป':'#7c3aed'};
@@ -10538,9 +10637,11 @@ window.__dataReady.then(data => {
         <button onClick={()=>setView('compare')} style={{padding:'10px 18px',border:'none',borderBottom:`3px solid ${view==='compare'?'#2f5fd0':'transparent'}`,background:'transparent',color:view==='compare'?'#2f5fd0':'#94a3b8',fontSize:14,fontWeight:700,cursor:'pointer'}}>🎯 KPI เปรียบเทียบ</button>
         <button onClick={()=>setView('analyze')} style={{padding:'10px 18px',border:'none',borderBottom:`3px solid ${view==='analyze'?'#2f5fd0':'transparent'}`,background:'transparent',color:view==='analyze'?'#2f5fd0':'#94a3b8',fontSize:14,fontWeight:700,cursor:'pointer'}}>🔍 วิเคราะห์ผิดปกติ</button>
         <button onClick={()=>setView('workorders')} style={{padding:'10px 18px',border:'none',borderBottom:`3px solid ${view==='workorders'?'#b45309':'transparent'}`,background:'transparent',color:view==='workorders'?'#b45309':'#94a3b8',fontSize:14,fontWeight:700,cursor:'pointer'}}>🛠 แจ้งซ่อม / เครื่องหยุด</button>
+        <button onClick={()=>setView('vehicles')} style={{padding:'10px 18px',border:'none',borderBottom:`3px solid ${view==='vehicles'?'#2f5fd0':'transparent'}`,background:'transparent',color:view==='vehicles'?'#2f5fd0':'#94a3b8',fontSize:14,fontWeight:700,cursor:'pointer'}}>🚚 ข้อมูลรถ (วันที่ซื้อ)</button>
       </div>
 
       {view==='workorders'&&<RepairWorkOrders yearBE={selYear} canEdit={canEditBL}/>}
+      {view==='vehicles'&&<VehiclePurchasePage canEdit={canEditBL||canEditBT}/>}
       {view==='analyze'&&(()=>{
         const fmtB=n=>Number(n).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2});
         // 1) ข้อมูลเสีย: ชื่อรายการ/หมวดเป็นตัวอักษรผิด (encoding พัง)
@@ -10685,7 +10786,7 @@ window.__dataReady.then(data => {
             <tbody>
               {items.length===0&&<tr><td colSpan={months.length+4+(canEdit?1:0)} style={{padding:16,textAlign:'center',color:'#94a3b8'}}>ยังไม่มีข้อมูล</td></tr>}
               {items.map((it,idx)=><tr key={it.name} style={{background:idx%2?'#fcfcfd':'#fff'}}>
-                <td style={{padding:'5px 8px',position:'sticky',left:0,background:idx%2?'#fcfcfd':'#fff',fontWeight:600,color:'#1e293b',borderBottom:'1px solid #f1f5f9',whiteSpace:'nowrap'}}>{canEdit&&<span style={{display:'inline-flex',flexDirection:'column',marginRight:4,gap:0,verticalAlign:'middle'}}><button onClick={()=>moveItem(it.name,'up')} disabled={idx===0} style={{padding:'0 3px',border:'none',background:'transparent',cursor:idx===0?'default':'pointer',color:idx===0?'#e2e8f0':'#94a3b8',fontSize:9,lineHeight:1.1,fontWeight:700}}>▲</button><button onClick={()=>moveItem(it.name,'down')} disabled={idx===items.length-1} style={{padding:'0 3px',border:'none',background:'transparent',cursor:idx===items.length-1?'default':'pointer',color:idx===items.length-1?'#e2e8f0':'#94a3b8',fontSize:9,lineHeight:1.1,fontWeight:700}}>▼</button></span>}{it.name}</td>
+                <td style={{padding:'5px 8px',position:'sticky',left:0,background:idx%2?'#fcfcfd':'#fff',fontWeight:600,color:'#1e293b',borderBottom:'1px solid #f1f5f9',whiteSpace:'nowrap'}}>{canEdit&&<span style={{display:'inline-flex',flexDirection:'column',marginRight:4,gap:0,verticalAlign:'middle'}}><button onClick={()=>moveItem(it.name,'up')} disabled={idx===0} style={{padding:'0 3px',border:'none',background:'transparent',cursor:idx===0?'default':'pointer',color:idx===0?'#e2e8f0':'#94a3b8',fontSize:9,lineHeight:1.1,fontWeight:700}}>▲</button><button onClick={()=>moveItem(it.name,'down')} disabled={idx===items.length-1} style={{padding:'0 3px',border:'none',background:'transparent',cursor:idx===items.length-1?'default':'pointer',color:idx===items.length-1?'#e2e8f0':'#94a3b8',fontSize:9,lineHeight:1.1,fontWeight:700}}>▼</button></span>}<span title={it.name}>{stripBuy(it.name)}</span></td>
                 {months.map(m=>{const v=cell(it.name,m);return<td key={m} onClick={canEdit?()=>openDetailModal(it.name,m):undefined} style={{textAlign:'right',padding:'5px 6px',color:v?'#334155':'#cbd5e1',borderBottom:'1px solid #f1f5f9',whiteSpace:'nowrap',cursor:canEdit?'pointer':'default'}} title={canEdit?'คลิกเพื่อดูรายละเอียด':undefined}>{v?fmt2(v):'–'}</td>;})}
                 <td style={{textAlign:'right',padding:'5px 8px',fontWeight:800,color:SCOLOR[selSec],borderBottom:'1px solid #f1f5f9',background:'#fafbfc',whiteSpace:'nowrap'}}>
                   {canEdit?<span onClick={()=>openEdit(it.name)} title="แก้ไข" style={{cursor:'pointer',textDecoration:'underline',textDecorationStyle:'dotted'}}>{fmt2(rowTotal(it.name))}</span>:fmt2(rowTotal(it.name))}
@@ -10707,9 +10808,9 @@ window.__dataReady.then(data => {
                 const tails=items.filter(i=>i.name.includes('หางเทรลเลอร์'));
                 if(!tails.length)return null;
                 const pairs=tails.map(tail=>{
-                  const nick=tail.name.split('หางเทรลเลอร์')[1].trim();
+                  const nick=stripBuy(tail.name).split('หางเทรลเลอร์')[1].trim();
                   if(!nick)return null;
-                  const head=items.find(i=>!i.name.includes('หางเทรลเลอร์')&&i.name.split('(')[0].trim().endsWith(nick));
+                  const head=items.find(i=>!i.name.includes('หางเทรลเลอร์')&&stripBuy(i.name).split('(')[0].trim().endsWith(nick));
                   return head?{nick,head:head.name,tail:tail.name}:null;
                 }).filter(Boolean);
                 if(!pairs.length)return null;
