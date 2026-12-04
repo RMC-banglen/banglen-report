@@ -2179,7 +2179,7 @@ class App extends React.Component {
                 </select>;
               })() : <React.Fragment>
               <select value={s.periodLabel || ''} onChange={e => this.switchPeriod(e.target.value)} style={{ padding: '8px 14px', borderRadius: 6, border: '1px solid #2f5fd0', fontFamily: 'inherit', fontSize: 15, fontWeight: 700, color: '#244c9b', background: 'white' }}>
-                {sortPeriodLabels(s.periods.length ? s.periods : [s.periodLabel]).map(p => <option key={p} value={p}>{periodSpanInfo(p) ? p + ' — ' + periodName(p) : p}</option>)}
+                {sortPeriodLabels(s.periods.length ? s.periods : [s.periodLabel]).map(p => <option key={p} value={p}>{periodSpanInfo(p) ? p + ' (ลงรวม ' + periodSpanInfo(p).range + ')' : p}</option>)}
               </select>
               {/* งวดนี้เก็บข้อมูลกี่เดือน — ใช้เฉพาะช่วงแรกที่ลงข้อมูลรวมเป็นไตรมาส (ปกติ 1 เดือน) */}
               <span style={{ fontSize: 12, color: '#78839A' }}>ไฟล์งวดนี้มี</span>
@@ -2187,7 +2187,7 @@ class App extends React.Component {
                 title="ปกติเลือก 1 เดือน · เลือก 3 เดือน เฉพาะงวดที่ลงข้อมูลรวมทั้งไตรมาสไว้ในงวดเดียว (เช่น มีนาคม = ม.ค.–มี.ค.)" style={{ padding: '8px 10px', borderRadius: 6, border: '1px solid #b9cdf0', fontFamily: 'inherit', fontSize: 13, color: '#244c9b', background: 'white' }}>
                 <option value="1">ข้อมูล 1 เดือน</option>
                 <option value="2">ข้อมูล 2 เดือน</option>
-                <option value="3">ข้อมูล 3 เดือน (ไตรมาส)</option>
+                <option value="3">ข้อมูล 3 เดือน</option>
               </select>
               </React.Fragment>}
               {!READONLY && <button onClick={() => this.setState({ periodPickerOpen: true, periodPickerPurpose: 'add' })} style={btnDashed()}>+ งวดใหม่</button>}
