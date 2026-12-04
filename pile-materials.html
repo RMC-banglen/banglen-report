@@ -1752,7 +1752,15 @@ class App extends React.Component {
         });
         // รวมสุทธิทุกงวด — เดือนนี้ขาด เดือนหน้าเกิน หักล้างกันเหลือส่วนต่างจริงเท่านี้
         const net = vals.length ? vals.reduce((a, b) => a + b, 0) : null;
-        return { label, cells, avgFmt: net != null ? ((net > 0 ? '+' : '') + fmt(net, dg)) : '-' };
+        // % หายรวม = ส่วนต่างจริงรวม ÷ ยอดคำนวณรวม (เฉพาะงวดที่กรอกใช้จริงแล้ว — สูตรเดียวกับรายงวด)
+        let calcSum = 0, nCalc = 0;
+        allPeriods.forEach(pl => {
+          const cat = catOf(pl, m.key);
+          const it = cat && cat.items ? cat.items.find(x => x.label === label) : null;
+          if (it && it.realDiff != null && isFinite(it.realDiff) && isFinite(it.calc)) { calcSum += it.calc; nCalc++; }
+        });
+        const pct = net != null && nCalc && calcSum ? (net / calcSum) * 100 : null;
+        return { label, cells, avgFmt: net != null ? ((net > 0 ? '+' : '') + fmt(net, dg)) : '-', pctFmt: pct != null && isFinite(pct) ? ((pct > 0 ? '+' : '') + fmt(pct, 2) + '%') : '-', pctNum: pct };
       });
       return { key: m.key, label: m.label, unit: m.unit || '', items };
     }).filter(g => g.items.length);
@@ -2710,8 +2718,8 @@ function TrendView({ app }) {
   const groups = app.trendGroups(mode);
   const rows = app.buildTrendRows(groups);
   const colHead = (g, i) => (
-    <th key={i} style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', verticalAlign: 'bottom' }}>
-      {g.label}{g.sub && <div style={{ fontSize: 11, fontWeight: 400, color: '#8a93a6' }}>{g.sub}</div>}
+    <th key={i} title={g.sub || undefined} style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', verticalAlign: 'middle' }}>
+      {g.label}
     </th>
   );
   return (
@@ -2745,16 +2753,18 @@ function TrendView({ app }) {
                 <th style={{ padding: '10px 14px', fontSize: 13 }}>รายการ</th>
                 {groups.map(colHead)}
                 <th style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', background: '#eef3fc', color: '#2f5fd0' }}>รวมสุทธิ</th>
+                <th title="ส่วนต่างจริงรวม ÷ ยอดคำนวณรวม (เฉพาะงวดที่กรอกใช้จริงแล้ว) · + = หาย / − = เกิน" style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', background: '#fff4e5', color: '#b45309' }}>% หายรวม</th>
               </tr></thead>
               <tbody>{itemGroups.map(g => [
                 <tr key={'h-' + g.key} style={{ background: '#eef3fc' }}>
-                  <td colSpan={groups.length + 2} style={{ padding: '7px 14px', fontSize: 13, fontWeight: 700, color: '#2f5fd0' }}>{g.label}{g.unit ? ' (' + g.unit + ')' : ''}</td>
+                  <td colSpan={groups.length + 3}style={{ padding: '7px 14px', fontSize: 13, fontWeight: 700, color: '#2f5fd0' }}>{g.label}{g.unit ? ' (' + g.unit + ')' : ''}</td>
                 </tr>,
                 ...g.items.map((row, i) => (
                   <tr key={g.key + '-' + i} style={{ borderTop: '1px solid #eef0f4' }}>
                     <td style={{ padding: '9px 14px 9px 26px', fontSize: 14 }}>{row.label}</td>
                     {row.cells.map((c, j) => <td key={j} style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right' }}>{c.text}</td>)}
                     <td style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right', fontWeight: 700, background: '#f7faff', color: '#2f5fd0' }}>{row.avgFmt}</td>
+                    <td style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right', fontWeight: 700, background: '#fffaf2', color: '#b45309' }}>{row.pctFmt}</td>
                   </tr>
                 )),
               ])}</tbody>
