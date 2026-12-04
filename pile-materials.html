@@ -1770,12 +1770,14 @@ class App extends React.Component {
     return CATS.map(m => {
       const dg = digitsForKey('x:' + m.key);
       const vals = [];
+      let calcSum = 0;
       const cells = groups.map(g => {
         const d = this.sumGroup(g, pl => {
           const summary = this.summaryForTrend(pl);
           const item = summary && summary.find ? summary.find(x => x.key === m.key) : null;
           // สรุปงวดเก่าอาจยังไม่มี hasDiff — ใช้ pct เป็นตัวบอกแทนว่ามีการกรอกใช้จริงหรือยัง
           const has = item ? (item.hasDiff !== undefined ? item.hasDiff : item.pct != null) : false;
+          if (has && item && isFinite(item.totalRealDiff) && isFinite(item.totalCalc)) calcSum += item.totalCalc;
           return has && item && isFinite(item.totalRealDiff) ? item.totalRealDiff : null;
         });
         if (d != null) vals.push(d);
@@ -1788,6 +1790,7 @@ class App extends React.Component {
         cells,
         avgFmt: avg != null ? ((avg > 0 ? '+' : '') + fmt(avg, dg)) : '-',
         avgCount: vals.length,
+        pctLostFmt: avg != null && calcSum ? (((avg / calcSum) * 100 > 0 ? '+' : '') + fmt((avg / calcSum) * 100, 2) + '%') : '-',
       };
     });
   }
@@ -2731,12 +2734,13 @@ function TrendView({ app }) {
         {mode === 'quarter' && <span style={{ fontSize: 12, color: '#78839A' }}>รวมทุกงวดที่อยู่ในไตรมาสเดียวกัน (เช่น ก.ค. + ส.ค. + ก.ย. = ไตรมาส 3)</span>}
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', background: 'white', border: '1px solid #e3e7ee', borderRadius: 10, overflow: 'hidden' }}>
-        <thead><tr style={{ background: '#f4f6f9', textAlign: 'left' }}><th style={{ padding: '10px 14px', fontSize: 13 }}>วัตถุดิบ</th>{groups.map(colHead)}<th style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', background: '#eef3fc', color: '#2f5fd0' }}>รวมสุทธิ</th></tr></thead>
+        <thead><tr style={{ background: '#f4f6f9', textAlign: 'left' }}><th style={{ padding: '10px 14px', fontSize: 13 }}>วัตถุดิบ</th>{groups.map(colHead)}<th style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', background: '#eef3fc', color: '#2f5fd0' }}>รวมสุทธิ</th><th title="ส่วนต่างจริงรวม ÷ ยอดคำนวณรวม (เฉพาะงวดที่กรอกใช้จริงแล้ว) · + = หาย / − = เกิน" style={{ padding: '10px 14px', fontSize: 13, textAlign: 'right', background: '#fff4e5', color: '#b45309' }}>% หายรวม</th></tr></thead>
         <tbody>{rows.map((row, i) => (
           <tr key={i} style={{ borderTop: '1px solid #eef0f4' }}>
             <td style={{ padding: '9px 14px', fontSize: 14, fontWeight: 600 }}>{row.label}</td>
             {row.cells.map((c, j) => <td key={j} style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right' }}>{c.pctFmt}</td>)}
             <td style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right', fontWeight: 700, background: '#f7faff', color: '#2f5fd0' }}>{row.avgFmt}</td>
+            <td style={{ padding: '9px 14px', fontSize: 14, textAlign: 'right', fontWeight: 700, background: '#fffaf2', color: '#b45309' }}>{row.pctLostFmt}</td>
           </tr>
         ))}</tbody>
       </table>
