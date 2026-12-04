@@ -1202,10 +1202,10 @@ window.__dataReady.then(data => {
     const cutNotice=!monthDone&&lateDays>0;
     const qMonth=(monthlyList||[]).find(x=>x.m===mon);
     const qTotal=qMonth&&qMonth.produced>0?qMonth.produced:0;
-    // วันผลิตจริงของรอบรายงาน (ใช้หารเฉลี่ยคิว) — ตัดทั้งหยุดบริษัทและหยุดเอง ต่างจากตัวหาร % ผลิตที่นับหยุดเอง
-    // เพราะเฉลี่ยคิวไว้เทียบกับเวลาเท ซึ่งมีเฉพาะวันที่ได้ผลิต
+    // วันที่ใช้หารเฉลี่ยคิวของรอบรายงาน — ตัดเฉพาะวันหยุดบริษัท ส่วนหยุดเองนับเป็นวันทำงาน (ผลิต 0 ก็ต้องรับ)
+    // ใช้กติกาเดียวกับตัวหาร % ผลิต ตัวเลขสองการ์ดจะได้ไม่ขัดกัน
     const prodDays=allDays.filter(d=>monthDone||d<=15).map(d=>key(d))
-      .filter(k=>(byDate[k]||draft[k])&&typeAt(k)==='0').length;
+      .filter(k=>(byDate[k]||draft[k])&&typeAt(k)!=='1').length;
     const qAvg=qTotal>0&&prodDays>0?qTotal/prodDays:null;
     // ดูแบบเต็มเดือนแต่เดือนยังไม่ครบ: การ์ดคิวนับแค่ 1–15 ไม่ตรงกับช่วงที่ตารางกำลังโชว์ บอกให้ชัด
     const qNote=cutNotice&&view==='all'?' · นับแค่ 1–15 ไม่ตรงกับช่วงที่ดูอยู่ (กดปุ่ม 1–15 เพื่อเทียบ)':'';
@@ -1368,8 +1368,8 @@ window.__dataReady.then(data => {
           // ใช้ตัวเลขเดียวกับกราฟและชีท (รอบรายงาน: ยังไม่ครบเดือนนับถึงวันที่ 15)
           ['คิวผลิตจริงรวม',qTotal>0?fmtN(qTotal,0)+' m³':'–','#2f5fd0',
             qTotal>0?'รอบรายงาน '+(monthDone?'เต็มเดือน':'1–15')+qNote:'ยังไม่มีคิวผลิตจริงของเดือนนี้ — กรอกช่องด้านบน'],
-          ['เฉลี่ยคิว/วันผลิต',qAvg!=null?fmtN(qAvg,1)+' m³':'–','#7b61c4',
-            qAvg!=null?fmtN(qTotal,0)+' ÷ '+prodDays+' วันผลิต (ไม่นับหยุดบริษัท/หยุดเอง)'+qNote:'ต้องมีคิวผลิตจริงและวันผลิต'],
+          ['เฉลี่ยคิว/วัน',qAvg!=null?fmtN(qAvg,1)+' m³':'–','#7b61c4',
+            qAvg!=null?fmtN(qTotal,0)+' ÷ '+prodDays+' วัน (ไม่นับหยุดบริษัท · นับหยุดเอง)'+qNote:'ต้องมีคิวผลิตจริงและวันผลิต'],
           ].map(([l,v,c,sub])=>(
           <div key={l} style={{flex:'1 1 140px',border:'1px solid #e6e8ee',borderRadius:12,padding:'11px 15px'}}>
             <div style={{fontSize:12.5,color:'#5f6470',marginBottom:3}}>{l}</div>
