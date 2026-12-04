@@ -10831,7 +10831,11 @@ window.__dataReady.then(data => {
                     const prev=rowTotalPrev(p.head)+rowTotalPrev(p.tail);
                     const d=cur-prev;
                     return<tr key={p.nick} style={{background:pi%2?'#f5f7ff':'#eef2ff'}}>
-                      <td style={{padding:'5px 8px',position:'sticky',left:0,background:pi%2?'#f5f7ff':'#eef2ff',fontWeight:800,color:'#3730a3',borderBottom:'1px solid #e0e7ff',whiteSpace:'nowrap'}}>🚛 {p.nick} (หัว+หาง)</td>
+                      <td style={{padding:'5px 8px',position:'sticky',left:0,background:pi%2?'#f5f7ff':'#eef2ff',fontWeight:800,color:'#3730a3',borderBottom:'1px solid #e0e7ff',whiteSpace:'nowrap'}}><div style={{display:'flex',alignItems:'center'}}><span style={{flex:1,paddingRight:10}}>🚛 {p.nick} (หัว+หาง)</span>{(()=>{
+                        const one=(label,full)=>{const ym=buyFor(full),age=ym?vehicleAge(ym):'–';return age!=='–'?<span key={label} title={label+' ซื้อ '+ym+' · '+stripBuy(full)} style={{minWidth:78,boxSizing:'border-box',textAlign:'center',padding:'1px 8px',borderRadius:99,background:'#e0e7ff',color:'#4338ca',fontSize:10.5,fontWeight:600}}>{label} {age.trim()}</span>:null;};
+                        const chips=[one('หัว',p.head),one('หาง',p.tail)].filter(Boolean);
+                        return chips.length?<span style={{marginLeft:'auto',display:'flex',flexDirection:'column',alignItems:'flex-end',gap:2,padding:'2px 0'}}>{chips}</span>:null;
+                      })()}</div></td>
                       {months.map(m=>{const v=sumM(m);return<td key={m} style={{textAlign:'right',padding:'5px 6px',color:v?'#3730a3':'#c7d2fe',borderBottom:'1px solid #e0e7ff',whiteSpace:'nowrap',fontWeight:700}}>{v?fmt2(v):'–'}</td>;})}
                       <td style={{textAlign:'right',padding:'5px 8px',fontWeight:900,color:'#3730a3',borderBottom:'1px solid #e0e7ff',background:'#e0e7ff',whiteSpace:'nowrap'}}>{fmt2(cur)}</td>
                       <td style={{textAlign:'right',padding:'5px 8px',color:'#818cf8',borderBottom:'1px solid #e0e7ff',whiteSpace:'nowrap'}}>{prev?fmt2(prev):'–'}</td>
