@@ -5249,6 +5249,7 @@ window.__dataReady.then(data => {
     const [selSample,setSelSample]=useState(null);
     const [selFormulas2,setSelFormulas2]=useState([]);
     const [showTrend,setShowTrend]=useState(false);
+    const [showC1,setShowC1]=useState(false);   // กราฟกำลังอัดตามวันเก็บตัวอย่าง: ซ่อนไว้ กดเปิดเอง
     // หน้านี้ยาวขึ้นเรื่อย ๆ จนต้องเลื่อนหานาน จึงซอยเป็นแท็บย่อย
     // เปิดมาทุกครั้งขึ้นแท็บแรก (กำลังอัด) เสมอ ไม่จำแท็บเดิม
     const QSUBS=[
@@ -5563,8 +5564,10 @@ window.__dataReady.then(data => {
 
       {/* Chart 1 */}
       <div className="chart-card" style={{marginBottom:24}}>
-        <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:16}}>
-          <span style={{fontWeight:700,fontSize:15,color:'#1a2540'}}>กำลังอัดคอนกรีตตามวันเก็บตัวอย่าง</span>
+        <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:showC1?16:0}}>
+          <button onClick={()=>setShowC1(v=>!v)} aria-expanded={showC1} style={{border:'none',background:'transparent',cursor:'pointer',padding:0,fontWeight:700,fontSize:15,color:'#1a2540',fontFamily:'inherit',display:'flex',alignItems:'center',gap:8}}><span style={{fontSize:12,color:'#64748b'}}>{showC1?'▼':'▶'}</span>กำลังอัดคอนกรีตตามวันเก็บตัวอย่าง</button>
+          {!showC1&&<span style={{fontSize:12.5,color:'#94a3b8'}}>กดเพื่อเปิดกราฟ</span>}
+          {showC1&&<>
           <button style={btnStyle} onClick={()=>shiftDays(-10)}>◀ 10 วัน</button>
           <label style={{fontSize:13,color:'#555'}}>จาก <input type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)} style={{border:'1px solid #ccd',borderRadius:5,padding:'3px 6px',fontSize:13}}/></label>
           <label style={{fontSize:13,color:'#555'}}>ถึง <input type="date" value={dateTo} onChange={e=>setDateTo(e.target.value)} style={{border:'1px solid #ccd',borderRadius:5,padding:'3px 6px',fontSize:13}}/></label>
@@ -5572,8 +5575,9 @@ window.__dataReady.then(data => {
           <MultiSelect label="สูตร" options={allFormulas} value={selFormulas} onChange={setSelFormulas}/>
           <MultiSelect label="อายุ(วัน)" options={allAges.map(String)} value={selAges.map(String)} onChange={v=>setSelAges(v.map(Number))}/>
           {(selFormulas.length||selAges.length)&&<button onClick={()=>{setSelFormulas([]);setSelAges([7]);}} style={{...btnStyle,color:'#c00'}}>ล้าง</button>}
+          </>}
         </div>
-        {c1Dates.length===0
+        {showC1&&(c1Dates.length===0
           ?<div style={{textAlign:'center',color:'#aaa',padding:40}}>ไม่มีข้อมูลในช่วงที่เลือก</div>
           :<>
             <div style={{display:'flex',gap:16,flexWrap:'wrap',marginBottom:8}}>
@@ -5590,7 +5594,7 @@ window.__dataReady.then(data => {
             </div>
             <LineChart categories={c1Dates.map(shortDate)} unit="KSC" decimals={0} showValues boxedLabels series={c1Series.filter(s=>s.data.some(v=>v!=null))} targets={c1Targets} dangerBelow={c1Danger} height={320}/>
           </>
-        }
+        )}
       </div>
 
       {/* (ผลรายก้อน KSC ทีละลูก ย้ายไปอยู่ใต้กราฟรายเดือนในส่วน ConcreteStrengthPanel แบบเปิด/ปิดแล้ว) */}
