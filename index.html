@@ -4994,7 +4994,7 @@ window.__dataReady.then(data => {
     </div>;
   }
 
-  function MultiDatePicker({values,onChange,availDates}){
+  function MultiDatePicker({values,onChange,availDates,defaultValue}){
     const sorted=[...values].sort();
     const initDate=sorted.length?new Date(sorted[sorted.length-1]):new Date();
     const [view,setView]=useState({y:initDate.getFullYear(),m:initDate.getMonth()});
@@ -5043,7 +5043,10 @@ window.__dataReady.then(data => {
         </div>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginTop:8,fontSize:12,color:'#64748b'}}>
           <span>คลิกหลายวันได้ · เลือกแล้ว {values.length} วัน</span>
-          {values.length>0&&<button onClick={()=>onChange([])} style={{border:'none',background:'none',color:'#c00',cursor:'pointer',fontSize:12,textDecoration:'underline'}}>ล้าง</button>}
+          {(defaultValue?!(values.length===1&&values[0]===defaultValue):values.length>0)&&<button title={defaultValue?'กลับไปวันล่าสุด':''} onClick={()=>{
+            if(defaultValue){onChange([defaultValue]);const d=new Date(defaultValue);setView({y:d.getFullYear(),m:d.getMonth()});}
+            else onChange([]);
+          }} style={{border:'none',background:'none',color:'#c00',cursor:'pointer',fontSize:12,textDecoration:'underline'}}>{values.length?'ล้าง':'กลับวันล่าสุด'}</button>}
         </div>
       </div>}
     </div>;
@@ -5301,6 +5304,7 @@ window.__dataReady.then(data => {
     const [dateTo,setDateTo]=useState('');
     const [selFormulas,setSelFormulas]=useState([]);
     const [selAges,setSelAges]=useState([7]);
+    const [defaultSample,setDefaultSample]=useState(null);   // วันเริ่มต้น = ปุ่มล้างกลับมาที่นี่
     const [selSamples,setSelSamples]=useState([]);   // วันที่เก็บตัวอย่างที่เลือกดู (หลายวัน → กราฟเรียงลงมา)
     const [selFormulas2,setSelFormulas2]=useState([]);
     const [showTrend,setShowTrend]=useState(false);
@@ -5363,7 +5367,7 @@ window.__dataReady.then(data => {
           const last=dates[dates.length-1];
           const day7dates=data.filter(r=>Number(r.age_days||0)===7).map(r=>String(r.sample_date||'').slice(0,10)).filter(Boolean).sort();
           const lastDay7=day7dates.length?day7dates[day7dates.length-1]:last;
-          setSelSamples([lastDay7]);
+          setSelSamples([lastDay7]);setDefaultSample(lastDay7);
           const d=new Date(lastDay7); d.setDate(d.getDate()-9);
           setDateTo(lastDay7);
           setDateFrom(d.toISOString().slice(0,10));
@@ -5660,7 +5664,7 @@ window.__dataReady.then(data => {
       <div className="chart-card">
         <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:16}}>
           <span style={{fontWeight:700,fontSize:15,color:'#1a2540'}}>กราฟอายุคอนกรีต (Strength Curve)</span>
-          <span style={{fontSize:13,color:'#555',display:'flex',alignItems:'center',gap:6}}>วันที่เก็บ: <MultiDatePicker values={selSamples} onChange={setSelSamples} availDates={availDates}/></span>
+          <span style={{fontSize:13,color:'#555',display:'flex',alignItems:'center',gap:6}}>วันที่เก็บ: <MultiDatePicker values={selSamples} onChange={setSelSamples} availDates={availDates} defaultValue={defaultSample}/></span>
           <MultiSelect label="สูตร" options={allFormulas} value={selFormulas2} onChange={setSelFormulas2}/>
           <button onClick={()=>setShowTrend(v=>!v)} style={{padding:'4px 12px',borderRadius:5,border:`1px solid ${showTrend?'#059669':'#ccd'}`,background:showTrend?'#ecfdf5':'#f5f6fa',color:showTrend?'#059669':'#555',cursor:'pointer',fontSize:13,fontWeight:600}}>
             📈 แนวโน้ม {showTrend?'(เปิด)':'(ปิด)'}
