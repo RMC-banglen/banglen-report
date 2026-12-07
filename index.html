@@ -5052,8 +5052,13 @@ window.__dataReady.then(data => {
     </div>;
   }
 
-  function MultiSelect({label,options,value,onChange}){
+  function MultiSelect({label,options,value,onChange,recent}){
     const [open,setOpen]=useState(false);
+    const [showOld,setShowOld]=useState(false);
+    // recent = รายชื่อที่ใช้ล่าสุด: ซ่อนรายการอื่นไว้ก่อน (รายการที่เลือกค้างอยู่ยังแสดง) กดปุ่มท้ายรายการเพื่อดูทั้งหมด
+    const useRecent=Array.isArray(recent)&&recent.length>0;
+    const shown=useRecent&&!showOld?options.filter(o=>recent.includes(o)||value.includes(o)):options;
+    const hiddenN=options.length-shown.length;
     const ref=useRef(null);
     useEffect(()=>{
       const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
@@ -5067,10 +5072,13 @@ window.__dataReady.then(data => {
       </button>
       {open&&<div style={{position:'absolute',top:'110%',left:0,zIndex:99,background:'#fff',border:'1px solid #ccd',borderRadius:8,boxShadow:'0 4px 16px rgba(0,0,0,.12)',minWidth:160,padding:'6px 0'}}>
         <div onClick={()=>onChange([])} style={{padding:'6px 14px',cursor:'pointer',fontSize:13,color:value.length===0?'#2f5fd0':'#333',fontWeight:value.length===0?700:400}}>ทั้งหมด</div>
-        {options.map(o=><div key={o} onClick={()=>toggle(o)} style={{padding:'6px 14px',cursor:'pointer',fontSize:13,display:'flex',alignItems:'center',gap:8,background:value.includes(o)?'#f0f4ff':'',color:value.includes(o)?'#2f5fd0':'#333'}}>
+        {shown.map(o=><div key={o} onClick={()=>toggle(o)} style={{padding:'6px 14px',cursor:'pointer',fontSize:13,display:'flex',alignItems:'center',gap:8,background:value.includes(o)?'#f0f4ff':'',color:value.includes(o)?'#2f5fd0':'#333'}}>
           <span style={{width:14,height:14,border:'1.5px solid #aab',borderRadius:3,display:'inline-flex',alignItems:'center',justifyContent:'center',background:value.includes(o)?'#2f5fd0':'#fff',color:'#fff',fontSize:11,flexShrink:0}}>{value.includes(o)?'✓':''}</span>
           {o}
         </div>)}
+        {useRecent&&(hiddenN>0||showOld)&&<div onClick={()=>setShowOld(v=>!v)} style={{padding:'7px 14px',cursor:'pointer',fontSize:12,color:'#64748b',borderTop:'1px solid #eef0f5',marginTop:4}}>
+          {showOld?'− ซ่อนสูตรที่ไม่ได้ใช้ใน 30 วันล่าสุด':`＋ แสดงสูตรที่ไม่ได้ใช้ใน 30 วันล่าสุด (${hiddenN})`}
+        </div>}
       </div>}
     </div>;
   }
@@ -5174,7 +5182,7 @@ window.__dataReady.then(data => {
    // กำลังอัด 2 โหมด (แทนกราฟค่าเฉลี่ยทุก 10 วันเดิม) — ใช้ตัวกรองสูตร/อายุร่วมกัน · หน้าตาเดียวกับกราฟ "กำลังอัดคอนกรีตตามวันเก็บตัวอย่าง"
    //  • รายเดือน (ครึ่งเดือน): เลือกปี (ดรอปดาวน์) + เดือน (ปุ่ม) → 1–15 ด้านบน · 16–สิ้นเดือน ด้านล่าง แยกเส้นตามสูตร
    //  • ภาพรวมระยะยาว: ทุกปี/ปีเดียว × ทุก 10 วัน/รายเดือน — ไม่เลือกสูตร = รวมทุกสูตร (ยกเว้น NP280) เป็นเส้นเดียวเหมือนกราฟเดิม
-   function ConcreteStrengthPanel({rows,sd,fm,ag,ks,isNP280,styleFor,allFormulas,allAges,cubeAmp,nf,shortDate}){
+   function ConcreteStrengthPanel({rows,sd,fm,ag,ks,isNP280,styleFor,allFormulas,recentFormulas,allAges,cubeAmp,nf,shortDate}){
     const [mode,setMode]=useState('month');
     const [selF,setSelF]=useState([]);        // ว่าง = ทุกสูตร ยกเว้น NP280
     const [selA,setSelA]=useState([7]);
@@ -5287,7 +5295,7 @@ window.__dataReady.then(data => {
             <button className={'seg__btn'+(mode==='month'?' is-active':'')} onClick={()=>setMode('month')}>รายเดือน</button>
             <button className={'seg__btn'+(mode==='long'?' is-active':'')} onClick={()=>setMode('long')}>ภาพรวมระยะยาว</button></div>
           {extra}
-          <MultiSelect label="สูตร" options={allFormulas} value={selF} onChange={v=>{setSelF(v);}}/>
+          <MultiSelect label="สูตร" options={allFormulas} value={selF} onChange={v=>{setSelF(v);}} recent={recentFormulas}/>
           <MultiSelect label="อายุ(วัน)" options={allAges.map(String)} value={selA.map(String)} onChange={v=>{setSelA(v.map(Number));}}/>
           {filtered&&<button onClick={()=>{setSelF([]);setSelA([7]);}} style={btnS}>ล้าง</button>}
         </div>
@@ -5489,6 +5497,12 @@ window.__dataReady.then(data => {
     // chart 2 — dynamic ages: base [1,3,5,7], add 9 if any formula has day9 on that date
     const BASE_AGES=[1,3,5,7];
     const allDates=[...new Set(rows.map(sd))].sort();
+    // สูตรที่มีผลทดสอบในช่วง 30 วันล่าสุด (นับย้อนจากวันที่เก็บตัวอย่างล่าสุดที่มีข้อมูล) ไว้ซ่อนสูตรเก่าในรายการเลือกสูตร
+    const recentFormulas=(()=>{
+      const last=allDates.filter(Boolean).slice(-1)[0];if(!last)return[];
+      const d=new Date(last);d.setDate(d.getDate()-29);const cut=d.toISOString().slice(0,10);
+      return [...new Set(rows.filter(r=>sd(r)>=cut).map(fm).filter(Boolean))].sort();
+    })();
     const availDates=new Set(rows.filter(r=>!selFormulas2.length||selFormulas2.includes(fm(r))).map(sd));
     const c2Forms=selFormulas2.length?selFormulas2:allFormulas;
 
@@ -5621,7 +5635,7 @@ window.__dataReady.then(data => {
       </div>
 
       {/* กำลังอัดรายเดือน / ภาพรวมระยะยาว (แทนกราฟค่าเฉลี่ยทุก 10 วันเดิม) */}
-      <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate}/>
+      <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate}/>
 
       {/* Chart 1 */}
       <div className="chart-card" style={{marginBottom:24}}>
@@ -5633,7 +5647,7 @@ window.__dataReady.then(data => {
           <label style={{fontSize:13,color:'#555'}}>จาก <input type="date" value={dateFrom} onChange={e=>setDateFrom(e.target.value)} style={{border:'1px solid #ccd',borderRadius:5,padding:'3px 6px',fontSize:13}}/></label>
           <label style={{fontSize:13,color:'#555'}}>ถึง <input type="date" value={dateTo} onChange={e=>setDateTo(e.target.value)} style={{border:'1px solid #ccd',borderRadius:5,padding:'3px 6px',fontSize:13}}/></label>
           <button style={btnStyle} onClick={()=>shiftDays(10)}>10 วัน ▶</button>
-          <MultiSelect label="สูตร" options={allFormulas} value={selFormulas} onChange={setSelFormulas}/>
+          <MultiSelect label="สูตร" options={allFormulas} value={selFormulas} onChange={setSelFormulas} recent={recentFormulas}/>
           <MultiSelect label="อายุ(วัน)" options={allAges.map(String)} value={selAges.map(String)} onChange={v=>setSelAges(v.map(Number))}/>
           {(selFormulas.length||selAges.length)&&<button onClick={()=>{setSelFormulas([]);setSelAges([7]);}} style={{...btnStyle,color:'#c00'}}>ล้าง</button>}
           </>}
@@ -5665,7 +5679,14 @@ window.__dataReady.then(data => {
         <div style={{display:'flex',alignItems:'center',flexWrap:'wrap',gap:10,marginBottom:16}}>
           <span style={{fontWeight:700,fontSize:15,color:'#1a2540'}}>กราฟอายุคอนกรีต (Strength Curve)</span>
           <span style={{fontSize:13,color:'#555',display:'flex',alignItems:'center',gap:6}}>วันที่เก็บ: <MultiDatePicker values={selSamples} onChange={setSelSamples} availDates={availDates} defaultValue={defaultSample}/></span>
-          <MultiSelect label="สูตร" options={allFormulas} value={selFormulas2} onChange={setSelFormulas2}/>
+          {/* ทางลัด: N วันล่าสุดที่ "มีผลทดสอบเข้ามาจริง" (ข้ามวันที่ไม่มีผล) ตามสูตรที่กรองอยู่ */}
+          {[7,10].map(n=>{
+            const ds=[...availDates].sort().slice(-n);
+            const on=ds.length>0&&ds.length===selSamples.length&&ds.every(d=>selSamples.includes(d));
+            return <button key={n} onClick={()=>setSelSamples(ds)} title={'วันที่มีผลทดสอบเข้ามาล่าสุด '+n+' วัน (ไม่นับวันที่ไม่มีผล)'}
+              style={{padding:'4px 10px',borderRadius:5,border:`1px solid ${on?'#1a56db':'#ccd'}`,background:on?'#e8f0ff':'#f5f6fa',color:on?'#1a56db':'#444',cursor:'pointer',fontSize:13,fontWeight:on?700:500}}>{n} วันล่าสุด</button>;
+          })}
+          <MultiSelect label="สูตร" options={allFormulas} value={selFormulas2} onChange={setSelFormulas2} recent={recentFormulas}/>
           <button onClick={()=>setShowTrend(v=>!v)} style={{padding:'4px 12px',borderRadius:5,border:`1px solid ${showTrend?'#059669':'#ccd'}`,background:showTrend?'#ecfdf5':'#f5f6fa',color:showTrend?'#059669':'#555',cursor:'pointer',fontSize:13,fontWeight:600}}>
             📈 แนวโน้ม {showTrend?'(เปิด)':'(ปิด)'}
           </button>
