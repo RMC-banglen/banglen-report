@@ -5001,6 +5001,8 @@ window.__dataReady.then(data => {
     const [open,setOpen]=useState(false);
     const ref=useRef(null);
     useEffect(()=>{const h=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};document.addEventListener('mousedown',h);return()=>document.removeEventListener('mousedown',h);},[]);
+    // ป๊อปอัพปิดอยู่แล้วค่าเปลี่ยนจากปุ่มลัด/ล้าง → ปฏิทินเลื่อนไปเดือนของวันที่เลือกล่าสุด (ตอนเปิดอยู่ไม่เลื่อน จะได้เลื่อนดูเดือนอื่นได้)
+    useEffect(()=>{if(!open&&values.length){const d=new Date([...values].sort().slice(-1)[0]);setView({y:d.getFullYear(),m:d.getMonth()});}},[open,values.join(',')]);
     const MONTHS=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
     const DAYS=['จ','อ','พ','พฤ','ศ','ส','อา'];
     const pad2=n=>String(n).padStart(2,'0');
@@ -5686,6 +5688,8 @@ window.__dataReady.then(data => {
             return <button key={n} onClick={()=>setSelSamples(ds)} title={'วันที่มีผลทดสอบเข้ามาล่าสุด '+n+' วัน (ไม่นับวันที่ไม่มีผล)'}
               style={{padding:'4px 10px',borderRadius:5,border:`1px solid ${on?'#1a56db':'#ccd'}`,background:on?'#e8f0ff':'#f5f6fa',color:on?'#1a56db':'#444',cursor:'pointer',fontSize:13,fontWeight:on?700:500}}>{n} วันล่าสุด</button>;
           })}
+          {(defaultSample?!(selSamples.length===1&&selSamples[0]===defaultSample):selSamples.length>0)&&
+            <button onClick={()=>setSelSamples(defaultSample?[defaultSample]:[])} title="กลับไปวันล่าสุดวันเดียว" style={{...btnStyle,color:'#c00'}}>{selSamples.length?'ล้าง':'กลับวันล่าสุด'}</button>}
           <MultiSelect label="สูตร" options={allFormulas} value={selFormulas2} onChange={setSelFormulas2} recent={recentFormulas}/>
           <button onClick={()=>setShowTrend(v=>!v)} style={{padding:'4px 12px',borderRadius:5,border:`1px solid ${showTrend?'#059669':'#ccd'}`,background:showTrend?'#ecfdf5':'#f5f6fa',color:showTrend?'#059669':'#555',cursor:'pointer',fontSize:13,fontWeight:600}}>
             📈 แนวโน้ม {showTrend?'(เปิด)':'(ปิด)'}
