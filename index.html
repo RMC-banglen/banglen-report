@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08m';
+var APP_VERSION='2026-12-08n';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5187,8 +5187,9 @@ window.__dataReady.then(data => {
    // กำลังอัด 2 โหมด (แทนกราฟค่าเฉลี่ยทุก 10 วันเดิม) — ใช้ตัวกรองสูตร/อายุร่วมกัน · หน้าตาเดียวกับกราฟ "กำลังอัดคอนกรีตตามวันเก็บตัวอย่าง"
    //  • รายเดือน (ครึ่งเดือน): เลือกปี (ดรอปดาวน์) + เดือน (ปุ่ม) → 1–15 ด้านบน · 16–สิ้นเดือน ด้านล่าง แยกเส้นตามสูตร
    //  • ภาพรวมระยะยาว: ทุกปี/ปีเดียว × ทุก 10 วัน/รายเดือน — ไม่เลือกสูตร = รวมทุกสูตร (ยกเว้น NP280) เป็นเส้นเดียวเหมือนกราฟเดิม
-  function ConcreteStrengthPanel({rows,sd,fm,ag,ks,isNP280,styleFor,allFormulas,recentFormulas,allAges,cubeAmp,nf,shortDate,initMode,lockMode}){
-    const [mode,setMode]=useState(initMode||'month');   // หน้าประชุมสำนักงานใหญ่ส่ง initMode=long
+  function ConcreteStrengthPanel({rows,sd,fm,ag,ks,isNP280,styleFor,allFormulas,recentFormulas,allAges,cubeAmp,nf,shortDate,initMode,hq}){
+    const [mode,setMode]=useState(initMode||'month');
+    const [showSeg,setShowSeg]=useState(false);   // หน้าประชุม (hq): ซ่อนปุ่มรายเดือน/ภาพรวมระยะยาวไว้ กดหัวข้อเพื่อแสดง   // หน้าประชุมสำนักงานใหญ่ส่ง initMode=long
     const [selF,setSelF]=useState([]);        // ว่าง = ทุกสูตร ยกเว้น NP280
     const [selA,setSelA]=useState([7]);
     const [yy,setYy]=useState(null),[mm,setMm]=useState(null);
@@ -5301,10 +5302,10 @@ window.__dataReady.then(data => {
     }
     return <div className="card" style={{marginBottom:24,overflow:'visible'}}>
       <div className="card__head" style={{flexWrap:'wrap',gap:10}}>
-        <div><h3 className="card__title">กำลังอัดคอนกรีต — {mode==='month'?'รายเดือน (ครึ่งเดือน)':'ภาพรวมระยะยาว'}</h3>
+        <div><h3 className="card__title" onClick={hq?()=>setShowSeg(v=>!v):undefined} style={hq?{cursor:'pointer'}:undefined} title={hq?'กดเพื่อแสดง/ซ่อนปุ่มรายเดือน · ภาพรวมระยะยาว':undefined}>กำลังอัดคอนกรีต — {mode==='month'?'รายเดือน (ครึ่งเดือน)':'ภาพรวมระยะยาว'}{hq&&<span style={{fontSize:12,color:'#94a3b8',fontWeight:400,marginLeft:8}}>{showSeg?'▴':'▾'}</span>}</h3>
           <p className="card__sub">หน่วย: ksc • ค่าเฉลี่ยตามวันเก็บตัวอย่าง • อายุ {ages.length>3?'ทุกอายุ':ages.join(', ')} วัน • {selF.length?'สูตร '+selF.join(', '):'ทุกสูตร ยกเว้น NP280'}</p></div>
         <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}}>
-          {!lockMode&&<div className="seg" style={{margin:0}}>
+          {(!hq||showSeg)&&<div className="seg" style={{margin:0}}>
             <button className={'seg__btn'+(mode==='month'?' is-active':'')} onClick={()=>setMode('month')}>รายเดือน</button>
             <button className={'seg__btn'+(mode==='long'?' is-active':'')} onClick={()=>setMode('long')}>ภาพรวมระยะยาว</button></div>}
           {extra}
@@ -5517,7 +5518,7 @@ window.__dataReady.then(data => {
       return [...new Set(rows.filter(r=>sd(r)>=cut).map(fm).filter(Boolean))].sort();
     })();
     // panelOnly = ใช้ในหน้าประชุมสำนักงานใหญ่: แสดงเฉพาะการ์ดกำลังอัด (รายเดือน/ภาพรวมระยะยาว)
-    if(panelOnly) return <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate} initMode="long"/>;
+    if(panelOnly) return <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate} initMode="long" hq/>;
     const availDates=new Set(rows.filter(r=>!selFormulas2.length||selFormulas2.includes(fm(r))).map(sd));
     const c2Forms=selFormulas2.length?selFormulas2:allFormulas;
 
