@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08t';
+var APP_VERSION='2026-12-08u';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1849,6 +1849,11 @@ window.__dataReady.then(data => {
     const span = 1+cols.length*2;
     return <>
       <tr><td colSpan={span} style={{background:PANEL_GRP.hd,color:'#fff',fontWeight:700,fontSize:SZ.grp,padding:SZ.row,textAlign:'left',borderTop:'6px solid #fff'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>แผ่นกันดิน</span></td></tr>
+      {/* หัวคอลัมน์ซ้ำ (ปี/เดือน) ให้ส่วนแผ่นกันดินอ่านได้เองโดยไม่ต้องเลื่อนขึ้นไปดูหัวตารางด้านบน */}
+      <tr style={{background:'#f5f5f5'}}>
+        <th className="ta-l" style={{position:'sticky',left:0,background:'#f5f5f5',zIndex:1,fontSize:SZ.head,padding:SZ.row,textAlign:'left'}}>รายการ</th>
+        {cols.map((c,i)=><th key={i} colSpan={2} style={{textAlign:'center',background:(c.type==='year'||c.type==='yearAny')?'#d9ead3':c.type==='prevYear'?'#fce5cd':'#f5f5f5',color:c.type==='prevYear'?'#b45f06':'inherit',borderLeft:'1px solid #ddd',fontSize:SZ.head,padding:SZ.row}}>{c.label}</th>)}
+      </tr>
       <tr style={{background:'#e6f4ea'}}>
         <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e6f4ea',zIndex:1,padding:'4px 8px'}}>ยอดขายแผ่นกันดิน</td>
         {cols.map((c,i)=>{const sv=ps.colPanelSales(c);return <td key={i} colSpan={2} style={{textAlign:'center',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#e6f4ea'}}>
