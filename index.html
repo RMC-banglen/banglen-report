@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08c';
+var APP_VERSION='2026-12-08d';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -987,8 +987,9 @@ window.__dataReady.then(data => {
     </section>;
   }
   // กราฟหลายเส้น: กดชื่อเส้นเพื่อซ่อน/แสดง · ตัวเลขบนจุดสีตรงกับเส้น · (ถ้าไม่มีเส้นเป้าหมาย) มีชื่อเส้นที่ปลายขวา
-  function MultiSeriesCard({title,subtitle,series,labels,decimals=1,height=300,yMin=null,yMax=null,targets=[],span='wide',endLabels=false}){
+  function MultiSeriesCard({title,subtitle,series,labels,decimals=1,height=300,yMin=null,yMax=null,targets=[],span='wide',endLabels=false,collapsible=false}){
     const [off,setOff]=useState([]);
+    const [open,setOpen]=useState(!collapsible);
     const toggle=i=>setOff(o=>o.includes(i)?o.filter(x=>x!==i):[...o,i]);
     const shown=series.filter((_,i)=>!off.includes(i));
     const right=<div className="legend">{series.map((it,i)=>{const hid=off.includes(i);
@@ -997,7 +998,9 @@ window.__dataReady.then(data => {
         <svg width="14" height="14" viewBox="-7 -7 14 14" style={{flexShrink:0}}>{(()=>{const f=hid?'#fff':it.color,p={fill:f,stroke:it.color,strokeWidth:2};return it.shape==='square'?<rect x="-4.5" y="-4.5" width="9" height="9" {...p}/>:it.shape==='triangle'?<polygon points="0,-5.5 -5,4 5,4" {...p}/>:it.shape==='diamond'?<polygon points="0,-6 5,0 0,6 -5,0" {...p}/>:<circle r="4.5" {...p}/>;})()}</svg>
         <span style={{textDecoration:hid?'line-through':'none',fontWeight:600}}>{it.label}</span>
       </button>;})}</div>;
-    return <ChartCard title={title} subtitle={(subtitle||'')+' • กดชื่อเส้นเพื่อซ่อน/แสดง'} span={span} right={right}>
+    const toggleBar=<button type="button" onClick={()=>setOpen(v=>!v)} aria-expanded={open} style={{border:'none',background:'transparent',cursor:'pointer',padding:0,fontWeight:700,fontSize:15,color:'#1a2540',fontFamily:'inherit',display:'flex',alignItems:'center',gap:8}}><span style={{fontSize:12,color:'#64748b'}}>{open?'▼':'▶'}</span>{title}{!open&&<span style={{fontSize:12.5,fontWeight:400,color:'#94a3b8'}}>กดเพื่อเปิดกราฟ</span>}</button>;
+    if(collapsible&&!open) return <div className={'card card--'+span} style={{padding:'14px 18px'}}>{toggleBar}</div>;
+    return <ChartCard title={collapsible?toggleBar:title} subtitle={(subtitle||'')+' • กดชื่อเส้นเพื่อซ่อน/แสดง'} span={span} right={right}>
       {shown.length
         ?<LineChart categories={labels} unit="kg/m³" decimals={decimals} showValues series={shown} targets={targets.filter(t=>!t.sid||!off.includes(t.sid))} yMin={yMin} yMax={yMax} height={height} padRight={130} endLabels={endLabels}/>
         :<div className="empty">ซ่อนทุกเส้นอยู่ — กดชื่อเส้นด้านบนเพื่อแสดง</div>}
@@ -1756,7 +1759,7 @@ window.__dataReady.then(data => {
       <ChartCard title="ค่าเฉลี่ย Strength ทุก 10 วัน" subtitle={`หน่วย: ksc • เส้นประแดง = ขั้นต่ำ 450 • เส้นประเขียว = ค่าเฉลี่ย ${fmt(avg(strength),0)}`} span="full" right={<Legend items={[{label:'Strength',color:PALETTE.strength},{label:'ขั้นต่ำ 450',color:PALETTE.cancel,dash:true},{label:'ค่าเฉลี่ย',color:'#3f9a4f',dash:true}]}/>}>
         <LineChart categories={labels} unit="ksc" decimals={0} showValues yMin={420} dangerBelow={450} series={[{label:'Strength',color:PALETTE.strength,data:strength}]} targets={[{value:450,color:PALETTE.cancel,label:'ขั้นต่ำ'},{value:Math.round(avg(strength)),color:'#3f9a4f',label:'เฉลี่ย'}]} height={300}/>
       </ChartCard>
-      <MultiSeriesCard title="ค่าเฉลี่ยใช้ปูนทุก 10 วัน" subtitle="หน่วย: kg/m³ • แยกตามชนิดเสา" labels={labels} endLabels height={300}
+      <MultiSeriesCard collapsible title="ค่าเฉลี่ยใช้ปูนทุก 10 วัน" subtitle="หน่วย: kg/m³ • แยกตามชนิดเสา" labels={labels} endLabels height={300}
         series={[{label:'ใช้ปูนทั้งหมด',color:PALETTE.produced,shape:'square',data:cementTotal},{label:'เสาใหญ่',color:'#e8750f',shape:'circle',data:cementBig},{label:'I18',color:'#2e9e4f',shape:'triangle',data:cementI18}]}/>
       <ChartCard title="ค่าเฉลี่ยใช้หิน-ทรายทุก 10 วัน" subtitle="หน่วย: kg/m³ • เส้นประ = ค่าสูตร (mix design)" span="wide" right={<Legend items={[{label:'หิน 3/4″',color:PALETTE.transport},{label:'หิน 1″',color:'#7b61c4'},{label:'ทราย',color:PALETTE.stock}]}/>}>
         <LineChart categories={labels} unit="kg/m³" decimals={0} showValues yMin={250} yMax={1000} series={[{label:'หิน 3/4″',color:PALETTE.transport,data:rock34},{label:'หิน 1″',color:'#7b61c4',data:rock1},{label:'ทราย',color:PALETTE.stock,data:sand}]} targets={[{value:T.rock34,color:PALETTE.transport,label:'สูตรหิน3/4″'},{value:T.sand,color:PALETTE.stock,label:'สูตรทราย'},{value:T.rock1,color:'#7b61c4',label:'สูตรหิน1″'}]} height={320} padRight={130}/>
@@ -5730,6 +5733,7 @@ window.__dataReady.then(data => {
       </>}
 
       {sub==='mix'&&<>
+      <CementSavingSection canEdit={canEdit}/>
       <AmpAnalysisSection canEdit={canEdit} concreteRows={rows}/>
       <AmpStrengthSection rows={rows}/>
       {/* ความชื้นทราย / นน.คอนกรีต (WaterControlSection) เอาออกแล้ว — ไม่ได้ใช้ */}
@@ -5737,7 +5741,7 @@ window.__dataReady.then(data => {
       {matDKeys.length>0&&(()=>{
         const T=D.mixTarget||{};
         return <>
-          <MultiSeriesCard title="ค่าเฉลี่ยใช้ปูนทุก 10 วัน" subtitle="หน่วย: kg/m³ • แยกตามชนิดเสา" labels={matLabels2} endLabels height={300}
+          <MultiSeriesCard collapsible title="ค่าเฉลี่ยใช้ปูนทุก 10 วัน" subtitle="หน่วย: kg/m³ • แยกตามชนิดเสา" labels={matLabels2} endLabels height={300}
             series={[{label:'ใช้ปูนทั้งหมด',color:PALETTE.produced,shape:'square',data:matAvg('cement_total')},{label:'เสาใหญ่',color:'#e8750f',shape:'circle',data:matAvg('cement_big')},{label:'I18',color:'#2e9e4f',shape:'triangle',data:matAvg('cement_i18')}]}/>
           <ChartCard title="ค่าเฉลี่ยใช้หิน-ทรายทุก 10 วัน" subtitle="หน่วย: kg/m³ • เส้นประ = ค่าสูตร (mix design)" span="wide"
             right={<Legend items={[{label:'หิน 3/4″',color:PALETTE.transport},{label:'หิน 1″',color:'#7b61c4'},{label:'ทราย',color:PALETTE.stock}]}/>}>
@@ -5750,7 +5754,6 @@ window.__dataReady.then(data => {
         </>;
       })()}
 
-      <CementSavingSection canEdit={canEdit}/>
       </>}
 
       {sub==='mat'&&<>
