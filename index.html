@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08p';
+var APP_VERSION='2026-12-08q';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8675,9 +8675,8 @@ window.__dataReady.then(data => {
 
     // คอลัมน์น้อย (เช่นเลือกเดือนล่าสุดเดือนเดียว) เหลือพื้นที่ว่างเยอะ → ขยายตัวเลขให้อ่านง่ายขึ้น
     const nCols=cols.length;
-    const SZ = nCols<=3 ? {num:15,pct:13,label:14,head:13,sub:11,grp:12,pad:'2px 12px',padSm:'2px 10px',row:'2px 10px'}
-             : nCols<=6 ? {num:15,pct:13,label:13.5,head:13,sub:11,grp:12,pad:'5px 9px',padSm:'5px 7px',row:'5px 9px'}
-             :            {num:12,pct:11,label:12,head:12,sub:10,grp:11,pad:'3px 6px',padSm:'3px 4px',row:'3px 8px'};
+    // ขนาดตัวอักษรเท่ากันทุกโหมด (เดือนเดียว/หลายเดือน/เทียบปี) — กระชับให้เห็นทั้งตารางในจอเดียว
+    const SZ = {num:15,pct:13,label:14,head:13,sub:11,grp:12,pad:'2px 12px',padSm:'2px 10px',row:'2px 10px'};
     const tdNum = (v,sale,bold,bg) => {
       const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
       return <>
