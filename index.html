@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08b';
+var APP_VERSION='2026-12-08c';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -6538,10 +6538,12 @@ window.__dataReady.then(data => {
       else{const pr=rows.filter(r=>r.year===py);if(pr.length){kg=pr.reduce((a,r)=>a+(Number(r.cement_kg)||0),0);m3=pr.reduce((a,r)=>a+volOf(r),0);}}
       return kg>0&&m3>0?{avg:kg/m3,kg,m3,from:t&&Number(t.cement_kg)>0?'year':'months'}:null;
     };
-    const overrideOf=y=>{const t=ytOf(y);return t&&Number(t.baseline_override)>0?Number(t.baseline_override):null;};
-    const baselineOf=y=>overrideOf(y)??(prevAvgOf(y)?prevAvgOf(y).avg:cfg.baseline_kg_m3);
-    const baselineNote=y=>overrideOf(y)!=null?'ตั้งเอง':(prevAvgOf(y)?'เฉลี่ยจริงปี '+(y-1):'ค่าสำรอง');
-    const openCfg=()=>{const t=ytOf(yr-1);setCfgDraft({...cfg,ov:overrideOf(yr)!=null?String(overrideOf(yr)):'',prevKg:t&&t.cement_kg!=null?String(t.cement_kg):''});};
+    const baselineOf=y=>prevAvgOf(y)?prevAvgOf(y).avg:cfg.baseline_kg_m3;
+    const baselineNote=y=>prevAvgOf(y)?'เฉลี่ยจริงปี '+(y-1):'ค่าสำรอง';
+    const openCfg=()=>{const t=ytOf(yr-1);setCfgDraft({...cfg,prevKg:t&&t.cement_kg!=null?String(t.cement_kg):''});};
+    // ใส่ลูกน้ำหลักพันตอนพิมพ์ (เก็บเป็นตัวเลขล้วน)
+    const commaNum=v=>{const [i,d]=String(v==null?'':v).split('.');const g=i.replace(/\B(?=(\d{3})+(?!\d))/g,',');return d!=null?g+'.'+d:g;};
+    const rawNum=t=>String(t).replace(/[^0-9.]/g,'').replace(/^(\d*\.\d*).*$/,'$1');
 
     const load=()=>{
       Promise.all([
@@ -6613,15 +6615,10 @@ window.__dataReady.then(data => {
       const {error}=await db.from('cement_config').update({baseline_kg_m3:b,price_per_kg:p||0,updated_at:new Date().toISOString()}).eq('id',1);
       if(error){setMsg('❌ '+error.message);return;}
       // ยอดปูนรวมทั้งปีก่อน + เกณฑ์ตั้งเองของปีนี้ (ตาราง cement_year_total)
-      const prevKg=cfgDraft.prevKg===''?null:Number(cfgDraft.prevKg), ov=cfgDraft.ov===''?null:Number(cfgDraft.ov);
-      const oldPrev=ytOf(yr-1),oldCur=ytOf(yr);
-      const jobs=[];
-      if((prevKg??null)!==(oldPrev&&oldPrev.cement_kg!=null?Number(oldPrev.cement_kg):null))
-        jobs.push({year:yr-1,cement_kg:prevKg,baseline_override:oldPrev?oldPrev.baseline_override:null});
-      if((ov??null)!==(overrideOf(yr)??null))
-        jobs.push({year:yr,cement_kg:oldCur?oldCur.cement_kg:null,baseline_override:ov});
-      if(jobs.length){
-        const r=await db.from('cement_year_total').upsert(jobs.map(j=>({...j,updated_at:new Date().toISOString()})),{onConflict:'year'});
+      const prevKg=cfgDraft.prevKg===''?null:Number(cfgDraft.prevKg);
+      const oldPrev=ytOf(yr-1);
+      if((prevKg??null)!==(oldPrev&&oldPrev.cement_kg!=null?Number(oldPrev.cement_kg):null)){
+        const r=await db.from('cement_year_total').upsert([{year:yr-1,cement_kg:prevKg,baseline_override:null,updated_at:new Date().toISOString()}],{onConflict:'year'});
         if(r.error){setMsg('❌ บันทึกยอดรายปีไม่ได้: '+r.error.message+(ytMissing?' — ให้รันไฟล์ supabase-cement-saving.sql ใน Supabase ก่อน':''));return;}
       }
       setCfg({baseline_kg_m3:b,price_per_kg:p||0});setCfgDraft(null);setMsg('');load();
@@ -6774,7 +6771,7 @@ window.__dataReady.then(data => {
           </div>
           <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:14,marginBottom:14}}>
             <div><div style={lbl}>ยอดซื้อปูน (กิโลกรัม) *</div>
-              <input type="number" step="0.01" min="0" style={inp} value={form.cement_kg} onChange={e=>setForm({...form,cement_kg:e.target.value})}/></div>
+              <input type="text" inputMode="decimal" style={inp} value={commaNum(form.cement_kg)} onChange={e=>setForm({...form,cement_kg:rawNum(e.target.value)})}/></div>
             <div><div style={lbl}>คิวผลิตจริง (m³)</div>
               <div style={{...inp,background:'#f4f6fa',color:liveM3?'#1e293b':'#d13438',fontWeight:700,display:'flex',alignItems:'center'}}>
                 {liveM3?n0(liveM3):'ไม่มีข้อมูลเดือนนี้'}
@@ -6815,26 +6812,18 @@ window.__dataReady.then(data => {
         <div style={{background:'#fff',borderRadius:16,width:'100%',maxWidth:440,padding:26,boxShadow:'0 18px 50px rgba(0,0,0,.28)'}}>
           <h3 style={{margin:'0 0 20px',fontSize:21,fontWeight:800,color:'#22252e'}}>⚙️ ตั้งค่า</h3>
           <div style={{marginBottom:14,padding:'12px 14px',borderRadius:10,background:'#f4f8ff',border:'1px solid #d6e4ff'}}>
-            <div style={{fontSize:13.5,fontWeight:800,color:'#1e3a8a',marginBottom:8}}>เกณฑ์ของปี {yr} — ใช้ค่าเฉลี่ยจริงของปี {yr-1} ให้อัตโนมัติ</div>
+            <div style={{fontSize:13.5,fontWeight:800,color:'#1e3a8a',marginBottom:8}}>เกณฑ์ปี {yr} = ค่าเฉลี่ยจริงของปี {yr-1} (อัตโนมัติ)</div>
             <div style={lbl}>ยอดซื้อปูนรวมทั้งปี {yr-1} (กก.)</div>
-            <input type="number" step="1" min="0" style={inp} value={cfgDraft.prevKg} placeholder={ytOf(yr-1)?'':'ถ้ามีข้อมูลรายเดือนครบอยู่แล้ว ไม่ต้องกรอก'}
-              onChange={e=>setCfgDraft({...cfgDraft,prevKg:e.target.value})}/>
+            <input type="text" inputMode="decimal" style={inp} value={commaNum(cfgDraft.prevKg)} placeholder={ytOf(yr-1)?'':'ถ้ามีข้อมูลรายเดือนครบอยู่แล้ว ไม่ต้องกรอก'}
+              onChange={e=>setCfgDraft({...cfgDraft,prevKg:rawNum(e.target.value)})}/>
             {(()=>{const pk=Number(cfgDraft.prevKg)>0?Number(cfgDraft.prevKg):null;let m3=0;for(let m=1;m<=12;m++)m3+=producedFor(yr-1,m)||0;
-              return <div style={{fontSize:12.5,color:'#5f6470',marginTop:5}}>{pk&&m3>0?`คิวผลิตปี ${yr-1} จากระบบ ${n0(m3)} m³ → เฉลี่ย ${n1(pk/m3)} กก./m³ = เกณฑ์ปี ${yr}`:(prevAvgOf(yr)?`ตอนนี้ใช้ ${n1(prevAvgOf(yr).avg)} กก./m³ (จากข้อมูลปี ${yr-1})`:`ยังไม่มีข้อมูลปี ${yr-1} — ตอนนี้ใช้ค่าสำรองด้านล่าง`)}</div>;})()}
-            <div style={{...lbl,marginTop:12}}>หรือตั้งเกณฑ์ปี {yr} เอง (กก./m³) — เว้นว่าง = ใช้ค่าเฉลี่ยอัตโนมัติ</div>
-            <input type="number" step="0.1" min="0" style={inp} value={cfgDraft.ov} onChange={e=>setCfgDraft({...cfgDraft,ov:e.target.value})}/>
+              return <div style={{fontSize:12.5,color:'#5f6470',marginTop:5}}>{pk&&m3>0?`คิวผลิตปี ${yr-1} จากระบบ ${n0(m3)} m³ → เฉลี่ย ${n1(pk/m3)} กก./m³ = เกณฑ์ปี ${yr}`:(prevAvgOf(yr)?`ตอนนี้ใช้ ${n1(prevAvgOf(yr).avg)} กก./m³ (จากข้อมูลปี ${yr-1})`:`ยังไม่มีข้อมูลปี ${yr-1}`)}</div>;})()}
             {ytMissing&&<div style={{fontSize:12.5,color:'#b45309',marginTop:6}}>⚠️ ยังไม่ได้สร้างตารางรายปี — รันไฟล์ supabase-cement-saving.sql ใน Supabase ก่อน จึงจะบันทึกส่วนนี้ได้</div>}
-          </div>
-          <div style={{marginBottom:14}}>
-            <div style={lbl}>เกณฑ์สำรอง (กก./m³)</div>
-            <input type="number" step="0.1" min="0" style={inp} value={cfgDraft.baseline_kg_m3}
-              onChange={e=>setCfgDraft({...cfgDraft,baseline_kg_m3:e.target.value})}/>
-            <div style={{fontSize:12.5,color:'#8b91a1',marginTop:4}}>ใช้เฉพาะปีที่ไม่มีข้อมูลปีก่อนเลย</div>
           </div>
           <div style={{marginBottom:18}}>
             <div style={lbl}>ราคาปูนล่าสุด (บาท/กก.)</div>
-            <input type="number" step="0.01" min="0" style={inp} value={cfgDraft.price_per_kg}
-              onChange={e=>setCfgDraft({...cfgDraft,price_per_kg:e.target.value})}/>
+            <input type="text" inputMode="decimal" style={inp} value={commaNum(cfgDraft.price_per_kg)}
+              onChange={e=>setCfgDraft({...cfgDraft,price_per_kg:rawNum(e.target.value)})}/>
           </div>
           {msg&&<div style={{marginBottom:14,fontSize:15,fontWeight:600,color:'#d13438'}}>{msg}</div>}
           <div style={{display:'flex',gap:10,justifyContent:'flex-end'}}>
