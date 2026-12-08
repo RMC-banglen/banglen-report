@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08e';
+var APP_VERSION='2026-12-08f';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5192,7 +5192,7 @@ window.__dataReady.then(data => {
     const [selF,setSelF]=useState([]);        // ว่าง = ทุกสูตร ยกเว้น NP280
     const [selA,setSelA]=useState([7]);
     const [yy,setYy]=useState(null),[mm,setMm]=useState(null);
-    const [lYear,setLYear]=useState('all'),[gran,setGran]=useState('10');
+    const [lYear,setLYear]=useState('all'),[gran,setGran]=useState('10'),[lMonth,setLMonth]=useState('all');
     const [showCube,setShowCube]=useState(false);   // ผลรายก้อน ปิดไว้ก่อน
     const ages=selA.length?selA:allAges;
     const base=useMemo(()=>rows.filter(r=>sd(r)&&ks(r)>0&&ages.includes(ag(r))&&(selF.length?selF.includes(fm(r)):!isNP280(fm(r)))),[rows,selF,selA]);
@@ -5271,7 +5271,10 @@ window.__dataReady.then(data => {
       </>;
     }else{
       const LY=(lYear!=='all'&&years.includes(+lYear))?+lYear:'all';
-      const data=LY==='all'?base:base.filter(r=>+sd(r).slice(0,4)===LY);
+      const yData=LY==='all'?base:base.filter(r=>+sd(r).slice(0,4)===LY);
+      const monthsHas=new Set(yData.map(r=>+sd(r).slice(5,7)));
+      const LM=(lMonth!=='all'&&monthsHas.has(+lMonth))?+lMonth:'all';
+      const data=LM==='all'?yData:yData.filter(r=>+sd(r).slice(5,7)===String(LM).padStart(2,'0'));
       const keyOf=gran==='month'?(r=>sd(r).slice(0,7)):(r=>{const d=+sd(r).slice(8,10);return sd(r).slice(0,7)+'-'+(d<=10?1:d<=20?2:3);});
       const cats=[...new Set(data.map(keyOf))].sort();
       const multiY=new Set(cats.map(k=>k.slice(0,4))).size>1;
@@ -5281,10 +5284,11 @@ window.__dataReady.then(data => {
       const ser=B.series.filter(x=>x.data.some(v=>v!=null)),st=statOf(ser);
       extra=<>
         <label style={{fontSize:13,color:'#555'}}>ช่วง <select value={LY} onChange={e=>setLYear(e.target.value)} style={sel}><option value="all">ทุกปี</option>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></label>
+        <label style={{fontSize:13,color:'#555'}}>เดือน <select value={LM} onChange={e=>setLMonth(e.target.value)} style={sel}><option value="all">ทุกเดือน</option>{M.map((n,i)=>monthsHas.has(i+1)?<option key={i+1} value={i+1}>{n}</option>:null)}</select></label>
         <label style={{fontSize:13,color:'#555'}}>ความละเอียด <select value={gran} onChange={e=>setGran(e.target.value)} style={sel}><option value="10">ทุก 10 วัน</option><option value="month">รายเดือน</option></select></label></>;
       body=!cats.length?empty('ไม่มีผลในช่วงที่เลือก'):<>
         <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:4}}>
-          <span style={{fontWeight:700,fontSize:14,color:'#1a2540'}}>{gran==='month'?'ค่าเฉลี่ยรายเดือน':'ค่าเฉลี่ยทุก 10 วัน'} · {LY==='all'?(years.length>1?'ปี '+years[years.length-1]+'–'+years[0]:'ปี '+years[0]):'ปี '+LY}</span>
+          <span style={{fontWeight:700,fontSize:14,color:'#1a2540'}}>{gran==='month'?'ค่าเฉลี่ยรายเดือน':'ค่าเฉลี่ยทุก 10 วัน'} · {LY==='all'?(years.length>1?'ปี '+years[years.length-1]+'–'+years[0]:'ปี '+years[0]):'ปี '+LY}{LM!=='all'&&' · เดือน '+M[LM-1]}</span>
           <span style={{fontSize:12.5,color:'#64748b'}}>{avgJsx(ser)} · ต่ำกว่าเกณฑ์ <b style={{color:st.low?'#c0392b':'#1a2540'}}>{st.low}</b> ช่วง · {cats.length} ช่วง</span></div>
         {legend(ser)}
         {chart(labels,ser,B.crit,{height:320,values:cats.length<=45})}
