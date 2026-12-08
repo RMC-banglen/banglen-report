@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08d';
+var APP_VERSION='2026-12-08e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -11577,7 +11577,7 @@ window.__dataReady.then(data => {
     // ค่าเฉลี่ยแยกชนิดรถ (เทรลเลอร์ / 10-12 ล้อ กินน้ำมันต่างกัน) ใช้เป็นเกณฑ์ลงสี
     const avgType={};['เทรลเลอร์','10ล้อ-12ล้อ'].forEach(t=>{const l=yr.filter(r=>r.vehicle_type===t&&full(r));avgType[t]=sumL(l)>0?sumKm(l)/sumL(l):avgAll;});
     const perMonth=months.map(m=>{const l=yr.filter(r=>r.month===m);return {m,km:sumKm(l),L:sumL(l),v:sumL(l)>0?sumKm(l)/sumL(l):null};});
-    const avgSheet=(()=>{const vs=perMonth.map(x=>x.v).filter(v=>v!=null);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null;})();   // เฉลี่ยของรายเดือน (แบบในชีท)
+    const avgSheet=(()=>{const f=yr.filter(inc),L=sumL(f);return L>0?sumKm(f)/L:null;})();   // เฉลี่ย = รวมระยะทาง ÷ รวมน้ำมัน ของเดือนที่นับ (สูตรใหม่ตามไฟล์ แก้สูตร)
     // รถเรียงตามลำดับในชีทของเดือนล่าสุดที่มีรถคันนั้น
     const plates=[];
     [...months].reverse().forEach(m=>yr.filter(r=>r.month===m).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)).forEach(r=>{if(!plates.find(p=>p.plate===r.plate))plates.push({plate:r.plate,type:r.vehicle_type,driver:r.driver_name});}));
@@ -11687,7 +11687,7 @@ window.__dataReady.then(data => {
             <thead><tr style={{background:'#f4f6fa',color:'#475569'}}>
               <th style={{...th,textAlign:'left'}}>คนขับ (ล่าสุด)</th><th style={th}>ทะเบียน</th>
               {months.map(m=><th key={m} style={th}>{FUEL_MO[m-1]}</th>)}
-              <th style={{...th,background:'#fef9c3'}} title="เอา กม./ลิตร ของแต่ละเดือนมาเฉลี่ยกัน · ไม่นับเดือนที่วิ่งน้อยกว่า 1,500 กม. (สีเทา) · คลิกตัวเลขของรถคันไหนเพื่อเลือกเดือนเอง">เฉลี่ยทั้งปี</th><th style={{...th,background:'#eef2ff'}}>ลิตรรวม</th><th style={{...th,background:'#eef2ff'}}>กม.รวม</th>
+              <th style={{...th,background:'#fef9c3'}} title="รวมระยะทาง ÷ รวมน้ำมัน ของเดือนที่นับ (สูตรใหม่ตามไฟล์) · ไม่นับเดือนที่วิ่งน้อยกว่า 1,500 กม. (สีเทา) · คลิกตัวเลขของรถคันไหนเพื่อเลือกเดือนเอง">เฉลี่ยทั้งปี</th><th style={{...th,background:'#eef2ff'}}>ลิตรรวม</th><th style={{...th,background:'#eef2ff'}}>กม.รวม</th>
             </tr></thead>
             <tbody>{plates.map(p=>{
               const mine=yr.filter(r=>r.plate===p.plate);
@@ -11698,7 +11698,7 @@ window.__dataReady.then(data => {
                   if(!r)return <td key={m} style={{...td,color:'#cbd5e1'}}>–</td>;
                   const v=kmL(r);
                   return <td key={m} title={r.driver_name+' · '+r.km.toLocaleString('th-TH')+' กม. · '+r.liters.toLocaleString('th-TH',{maximumFractionDigits:1})+' ลิตร'} style={{...td,fontWeight:700,color:inc(r)?'#1e293b':'#94a3b8',textDecoration:(!inc(r)&&full(r))?'line-through':'none',...shade(r)}}>{v==null?'–':v.toFixed(2)}</td>;})}
-                <td onClick={()=>setAvgPlate(avgPlate===p.plate?null:p.plate)} title="คลิกเพื่อเลือกเดือนที่นำมาเฉลี่ย (ติ๊กออก = ไม่นับเดือนนั้น)" style={{...td,fontWeight:800,background:avgPlate===p.plate?'#fde68a':'#fffef0',cursor:'pointer',textDecoration:'underline dotted #94a3b8'}}>{(()=>{const vs=mine.filter(inc).map(kmL);return vs.length?(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(2):'–';})()}{mine.some(r=>ovr[ovrKey(r)]!=null)?' ✎':''}</td>
+                <td onClick={()=>setAvgPlate(avgPlate===p.plate?null:p.plate)} title="คลิกเพื่อเลือกเดือนที่นำมาเฉลี่ย (ติ๊กออก = ไม่นับเดือนนั้น)" style={{...td,fontWeight:800,background:avgPlate===p.plate?'#fde68a':'#fffef0',cursor:'pointer',textDecoration:'underline dotted #94a3b8'}}>{(()=>{const f=mine.filter(inc),L=sumL(f);return L>0?(sumKm(f)/L).toFixed(2):'–';})()}{mine.some(r=>ovr[ovrKey(r)]!=null)?' ✎':''}</td>
                 <td style={{...td,background:'#f8faff'}}>{fmt(sumL(mine),0)}</td>
                 <td style={{...td,background:'#f8faff'}}>{fmt(sumKm(mine),0)}</td>
               </tr>{avgPlate===p.plate&&<tr><td colSpan={months.length+5} style={{padding:'8px 10px',textAlign:'left',background:'#fffbeb',borderTop:'2px solid #fde68a',borderBottom:'2px solid #fde68a'}}>
