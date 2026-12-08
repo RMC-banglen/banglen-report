@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08l';
+var APP_VERSION='2026-12-08m';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5187,21 +5187,6 @@ window.__dataReady.then(data => {
    // กำลังอัด 2 โหมด (แทนกราฟค่าเฉลี่ยทุก 10 วันเดิม) — ใช้ตัวกรองสูตร/อายุร่วมกัน · หน้าตาเดียวกับกราฟ "กำลังอัดคอนกรีตตามวันเก็บตัวอย่าง"
    //  • รายเดือน (ครึ่งเดือน): เลือกปี (ดรอปดาวน์) + เดือน (ปุ่ม) → 1–15 ด้านบน · 16–สิ้นเดือน ด้านล่าง แยกเส้นตามสูตร
    //  • ภาพรวมระยะยาว: ทุกปี/ปีเดียว × ทุก 10 วัน/รายเดือน — ไม่เลือกสูตร = รวมทุกสูตร (ยกเว้น NP280) เป็นเส้นเดียวเหมือนกราฟเดิม
-   function HqStrengthPair(p){
-    const [open,setOpen]=useState(false);   // หน้าประชุมสำนักงานใหญ่: ภาพรวมระยะยาวขึ้นก่อน · รายเดือนซ่อนไว้ กดเปิดเอง
-    const {hq,...q}=p;
-    return <>
-      <ConcreteStrengthPanel {...q} initMode="long" lockMode/>
-      <div style={{marginBottom:open?0:24}}>
-        <div onClick={()=>setOpen(v=>!v)} style={{cursor:'pointer',display:'flex',alignItems:'center',gap:10,padding:'4px 2px',marginBottom:open?10:0}}>
-          <span style={{fontSize:14,color:'#475569'}}>{open?'▼':'▶'}</span>
-          <span style={{fontWeight:800,fontSize:17,color:'#1a2540'}}>กำลังอัดคอนกรีต — รายเดือน (ครึ่งเดือน)</span>
-          <span style={{fontSize:13,color:'#94a3b8'}}>{open?'กดเพื่อซ่อน':'กดเพื่อเปิดกราฟ'}</span></div>
-        {open&&<ConcreteStrengthPanel {...q} initMode="month" lockMode/>}
-      </div>
-    </>;
-  }
-
   function ConcreteStrengthPanel({rows,sd,fm,ag,ks,isNP280,styleFor,allFormulas,recentFormulas,allAges,cubeAmp,nf,shortDate,initMode,lockMode}){
     const [mode,setMode]=useState(initMode||'month');   // หน้าประชุมสำนักงานใหญ่ส่ง initMode=long
     const [selF,setSelF]=useState([]);        // ว่าง = ทุกสูตร ยกเว้น NP280
@@ -5532,7 +5517,7 @@ window.__dataReady.then(data => {
       return [...new Set(rows.filter(r=>sd(r)>=cut).map(fm).filter(Boolean))].sort();
     })();
     // panelOnly = ใช้ในหน้าประชุมสำนักงานใหญ่: แสดงเฉพาะการ์ดกำลังอัด (รายเดือน/ภาพรวมระยะยาว)
-    if(panelOnly) return <HqStrengthPair rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate} hq/>;
+    if(panelOnly) return <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate} initMode="long"/>;
     const availDates=new Set(rows.filter(r=>!selFormulas2.length||selFormulas2.includes(fm(r))).map(sd));
     const c2Forms=selFormulas2.length?selFormulas2:allFormulas;
 
