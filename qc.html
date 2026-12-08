@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-11-19h';
+var APP_VERSION='2026-12-08a';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -193,6 +193,8 @@ const PILE_AP = {T18:[275,89],T22:[386,105],T26:[489,126],T30:[660,145],T35:[880
   Q22:[484,88],Q26:[676,104],Q30:[900,120],
   S18:[324,72],S22:[484,88],S26:[676,104],S30:[900,120],S35:[1225,140],S40:[1600,160]};
 const PILE_SIZES = ['I15','I18','I22','I26','I30','I35','I40','S18','S22','S26','S30','S35','S40'];
+// เริ่มใช้ตรวจเสาเฟลตั้งแต่เดือน 11/2569 — รายการเลือกเสาจากรายงานโฟร์แมนไม่โชว์วันก่อนหน้านี้
+const QC_START = '2026-11-01';
 const PILE_DENSITY = 2.4;                 // ตัน/ลบ.ม. คอนกรีตอัดแรง (ใช้หาน้ำหนักเสา = A × L × 2.4)
 const pileKey = (size,std) => { const m=String(size||'').toUpperCase().match(/^([IS])\s*-?\s*(\d{2})$/); if(!m) return null; return (m[1]==='I'?(std==='fac'?'F':'T'):(std==='fac'?'Q':'S'))+m[2]; };
 // สูตรคำนวณ Blow แบบ Danish (เหมือนใบ Blow count ในแอปแบบเสาเข็ม): W ตัน · H ซม. · Qa ตัน · L ม. · A ตร.ซม.
@@ -1147,8 +1149,8 @@ function FailForm({me,init,onCancel,onSaved,startMode}){
             <optgroup label={'ตอกเฟลวันที่ '+thaiDate(f.drive_date)}>
               {dayRows.filter(pickable).map(r=><option key={r.id} value={r.id}>{doneIds.has(String(r.id))?'✔ ตรวจแล้ว · ':''}{r.size}×{r.length_m||'?'}{r.segs?' ('+r.segs+')':''} · {(r.customer||r.site||'').slice(0,34)}</option>)}
             </optgroup>
-            <optgroup label="วันอื่น (120 วันล่าสุด)">
-              {reports.filter(r=>String(r.drive_date).slice(0,10)!==f.drive_date&&pickable(r)).map(r=><option key={r.id} value={r.id}>{doneIds.has(String(r.id))?'✔ ตรวจแล้ว · ':''}{thaiDate(String(r.drive_date).slice(0,10))} · {r.size}×{r.length_m||'?'} · {(r.customer||r.site||'').slice(0,28)}</option>)}
+            <optgroup label="วันอื่น (ตั้งแต่ 1 พ.ย. 2569)">
+              {reports.filter(r=>String(r.drive_date).slice(0,10)!==f.drive_date&&String(r.drive_date).slice(0,10)>=QC_START&&pickable(r)).map(r=><option key={r.id} value={r.id}>{doneIds.has(String(r.id))?'✔ ตรวจแล้ว · ':''}{thaiDate(String(r.drive_date).slice(0,10))} · {r.size}×{r.length_m||'?'} · {(r.customer||r.site||'').slice(0,28)}</option>)}
             </optgroup>
           </select>
           <div className="hint" style={{marginTop:4,color:f.foreman_report_id?'#15803d':'#b45309'}}>{f.foreman_report_id?'✔ เลือกจากรายงานโฟร์แมน — บริษัทตอกเอง'+(()=>{const fr=reports.find(x=>String(x.id)===String(f.foreman_report_id));return fr&&fr.fail_of?' · เฟล '+failOfText(fr.fail_of):'';})():'ไม่ได้เลือก = ลูกค้าตอกเอง'}</div>
