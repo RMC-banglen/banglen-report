@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08n';
+var APP_VERSION='2026-12-08o';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8786,7 +8786,7 @@ window.__dataReady.then(data => {
           })()}
         </>}
       </div>
-      <div className="table-wrap" style={{overflow:'auto',maxHeight:'70vh'}}>
+      <div className="table-wrap" style={{overflowX:'auto'}}>
       <table className="dt" style={{fontSize:SZ.label,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?'100%':'auto',borderCollapse:'collapse'}}>
         <thead ref={dmgTheadRef}>
           <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
