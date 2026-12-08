@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08i';
+var APP_VERSION='2026-12-08j';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5317,7 +5317,7 @@ window.__dataReady.then(data => {
     </div>;
    }
 
-  function ConcreteView({year,canEdit}){
+  function ConcreteView({year,canEdit,panelOnly}){
     const [rows,setRows]=useState([]);
     const [loading,setLoading]=useState(true);
     const [err,setErr]=useState(null);
@@ -5516,6 +5516,8 @@ window.__dataReady.then(data => {
       const d=new Date(last);d.setDate(d.getDate()-29);const cut=d.toISOString().slice(0,10);
       return [...new Set(rows.filter(r=>sd(r)>=cut).map(fm).filter(Boolean))].sort();
     })();
+    // panelOnly = ใช้ในหน้าประชุมสำนักงานใหญ่: แสดงเฉพาะการ์ดกำลังอัด (รายเดือน/ภาพรวมระยะยาว)
+    if(panelOnly) return <ConcreteStrengthPanel rows={rows} sd={sd} fm={fm} ag={ag} ks={ks} isNP280={isNP280} styleFor={styleFor} allFormulas={allFormulas} recentFormulas={recentFormulas} allAges={allAges} cubeAmp={cubeAmp} nf={nf} shortDate={shortDate}/>;
     const availDates=new Set(rows.filter(r=>!selFormulas2.length||selFormulas2.includes(fm(r))).map(sd));
     const c2Forms=selFormulas2.length?selFormulas2:allFormulas;
 
@@ -9070,6 +9072,9 @@ window.__dataReady.then(data => {
       </ChartCard>
       <div style={{marginTop:20}}>
         <DamageSummaryTable currentUser={currentUser}/>
+      </div>
+      <div style={{marginTop:20}}>
+        <ConcreteView panelOnly/>
       </div>
     </div>;
   }
