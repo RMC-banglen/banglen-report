@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08r';
+var APP_VERSION='2026-12-08s';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4274,9 +4274,8 @@ window.__dataReady.then(data => {
 
         // คอลัมน์น้อย (เลือกเดือนเดียว) เหลือที่ว่างเยอะ → ขยายตัวเลขและ % ให้อ่านง่าย
         const nCols=cols.length;
-        const SZ = nCols<=3 ? {num:18,pct:16,label:15,head:14,sub:12,grp:13,pad:'8px 12px',padSm:'8px 10px',row:'7px 10px'}
-                 : nCols<=6 ? {num:15,pct:13,label:13.5,head:13,sub:11,grp:12,pad:'5px 9px',padSm:'5px 7px',row:'5px 9px'}
-                 :            {num:12,pct:11,label:12,head:12,sub:10,grp:11,pad:'3px 6px',padSm:'3px 4px',row:'3px 8px'};
+        // ขนาดเท่ากันทุกโหมด และกระชับให้เห็นทั้งตารางในจอเดียว (เหมือนตารางในหน้าประชุมสำนักงานใหญ่)
+        const SZ = {num:15,pct:13,label:14,head:13,sub:11,grp:12,pad:'2px 12px',padSm:'2px 10px',row:'2px 10px'};
         const tdNum = (v,sale,bold,bg) => {
           const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
           return <>
@@ -4321,7 +4320,7 @@ window.__dataReady.then(data => {
               </button>;
             })()}
           </div>
-          <div className="table-wrap" style={{overflow:'auto',maxHeight:'70vh'}}>
+          <div className="table-wrap" style={{overflow:'auto',maxHeight:'calc(100vh - 16px)'}}>
           <table className="dt" style={{fontSize:SZ.label,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?'100%':'auto',borderCollapse:'collapse'}}>
             <thead ref={dmgTheadRef}>
               <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
