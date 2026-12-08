@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-08h';
+var APP_VERSION='2026-12-08i';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -5271,12 +5271,13 @@ window.__dataReady.then(data => {
       </>;
     }else{
       const LY=(lYear!=='all'&&years.includes(+lYear))?+lYear:'all';
-      const dflt=lMonths===null&&LY==='all';   // ค่าเริ่มต้น: 2 เดือนล่าสุดที่มีข้อมูล (ต่อเนื่องตามเวลา)
+      const dflt=lMonths===null&&LY==='all';   // ค่าเริ่มต้น: 3 เดือนล่าสุดที่มีข้อมูล (ต่อเนื่องตามเวลา)
       const lastYM=last.slice(0,7),lyN=+lastYM.slice(0,4),lmN=+lastYM.slice(5,7);
-      const startYM=lmN>1?lyN+'-'+String(lmN-1).padStart(2,'0'):(lyN-1)+'-12';
+      const dM=[0,1,2].map(i=>{const t=lyN*12+lmN-1-i;return {y:Math.floor(t/12),m:t%12+1};}).reverse();   // 3 เดือนล่าสุด
+      const startYM=dM[0].y+'-'+String(dM[0].m).padStart(2,'0');
       const yData=LY==='all'?base:base.filter(r=>+sd(r).slice(0,4)===LY);
       const monthsHas=new Set(yData.map(r=>+sd(r).slice(5,7)));
-      const LM=dflt?(lmN>1?[lmN-1,lmN]:[12,1]):(lMonths||[]).map(n=>M.indexOf(n)+1).filter(m=>m>0&&monthsHas.has(m));   // เลขเดือนที่แสดง ว่าง = ทุกเดือน
+      const LM=dflt?dM.map(x=>x.m):(lMonths||[]).map(n=>M.indexOf(n)+1).filter(m=>m>0&&monthsHas.has(m));   // เลขเดือนที่แสดง ว่าง = ทุกเดือน
       const data=dflt?yData.filter(r=>sd(r).slice(0,7)>=startYM):(LM.length?yData.filter(r=>LM.includes(+sd(r).slice(5,7))):yData);
       const keyOf=gran==='month'?(r=>sd(r).slice(0,7)):(r=>{const d=+sd(r).slice(8,10);return sd(r).slice(0,7)+'-'+(d<=10?1:d<=20?2:3);});
       const cats=[...new Set(data.map(keyOf))].sort();
@@ -5291,7 +5292,7 @@ window.__dataReady.then(data => {
         <label style={{fontSize:13,color:'#555'}}>ความละเอียด <select value={gran} onChange={e=>setGran(e.target.value)} style={sel}><option value="10">ทุก 10 วัน</option><option value="month">รายเดือน</option></select></label></>;
       body=!cats.length?empty('ไม่มีผลในช่วงที่เลือก'):<>
         <div style={{display:'flex',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginBottom:4}}>
-          <span style={{fontWeight:700,fontSize:14,color:'#1a2540'}}>{gran==='month'?'ค่าเฉลี่ยรายเดือน':'ค่าเฉลี่ยทุก 10 วัน'} · {dflt?'ปี '+(startYM.slice(0,4)===lastYM.slice(0,4)?lastYM.slice(0,4):startYM.slice(0,4)+'–'+lastYM.slice(0,4)):LY==='all'?(years.length>1?'ปี '+years[years.length-1]+'–'+years[0]:'ปี '+years[0]):'ปี '+LY}{LM.length>0&&' · '+(dflt?'2 เดือนล่าสุด ':'')+LM.map(m=>M[m-1]).join(', ')}</span>
+          <span style={{fontWeight:700,fontSize:14,color:'#1a2540'}}>{gran==='month'?'ค่าเฉลี่ยรายเดือน':'ค่าเฉลี่ยทุก 10 วัน'} · {dflt?'ปี '+(startYM.slice(0,4)===lastYM.slice(0,4)?lastYM.slice(0,4):startYM.slice(0,4)+'–'+lastYM.slice(0,4)):LY==='all'?(years.length>1?'ปี '+years[years.length-1]+'–'+years[0]:'ปี '+years[0]):'ปี '+LY}{LM.length>0&&' · '+(dflt?'3 เดือนล่าสุด ':'')+LM.map(m=>M[m-1]).join(', ')}</span>
           <span style={{fontSize:12.5,color:'#64748b'}}>{avgJsx(ser)} · ต่ำกว่าเกณฑ์ <b style={{color:st.low?'#c0392b':'#1a2540'}}>{st.low}</b> ช่วง · {cats.length} ช่วง</span></div>
         {legend(ser)}
         {chart(labels,ser,B.crit,{height:320,values:cats.length<=45})}
