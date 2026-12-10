@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210064730";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210065213";
 
 let client = null;
 export function db() {
@@ -94,7 +94,13 @@ export function newRequestData({ id, project, owner = "", location = "", request
 }
 // ---- แจ้งเตือนเทเลแกรม: ส่งเหตุการณ์ไปที่ Apps Script (รูปแบบเดียวกับที่หน้าติดตามส่ง) ----
 // events: [{ status, code, project, owner, location, spec, by, note }] • ไม่ส่งเมื่อเปิดจากเครื่อง (localhost) หรือนอกเบราว์เซอร์ กันเทสต์ยิงข้อความเข้ากลุ่มจริง
-export const reqSpecTxt = (items) => (items || []).map((i) => { const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz); return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + (parseFloat(i.length) || 0) + " ม." + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : ""); }).join(", ");
+export const reqSpecTxt = (items) => (items || []).map((i) => {
+  const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), joined = i.joint === "joined", micro = !!(i.micro || i.joint === "micro");
+  return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + (parseFloat(i.length) || 0) + " ม."
+    + (micro ? " ไมโครไพล์" : joined ? " " + (parseInt(i.segCount, 10) > 1 ? parseInt(i.segCount, 10) : 2) + " ท่อน" + (String(i.segLen || "").includes("+") ? " (" + i.segLen + ")" : "") : "")
+    + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : "")
+    + (String(i.dowel || "").trim() ? " เหล็กเสริม " + String(i.dowel).trim() : "");
+}).join(", ");
 export const pileEventBody = (events) => JSON.stringify({ kind: "pile_calc_event", events });
 export function notifyPileEvents(events) {
   try {
