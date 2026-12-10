@@ -237,3 +237,8 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .nrdlg[hidden]{display:none}
 .reqrow .ract button.danger{border-color:#c0504d;color:#e5736f}
 .reqrow .rit{color:var(--ink)}
+.reqrow .rk{display:inline-block;min-width:112px;color:var(--faint);font-weight:500}
+.reqrow .rv{color:var(--ink)}
+.reqrow .rv.none{color:var(--faint)}
+.reqrow .rhead{margin-bottom:2px}
+.reqrow .rit{padding-left:112px;margin-top:0}
