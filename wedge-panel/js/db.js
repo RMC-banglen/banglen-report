@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210061051";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210061645";
 
 let client = null;
 export function db() {
@@ -87,6 +87,16 @@ export function applyDrawn(d, code, by, now = Date.now()) {
   if (d.status === "drawn" && d.code === rc) return null; // ไม่มีอะไรเปลี่ยน
   if (d.status === "received") hist.push({ t: now, by: by || "", note: "เขียนแบบแล้ว (รหัส " + rc + ")", status: "drawn" });
   return { ...d, status: "drawn", code: rc, history: hist };
+}
+// ข้อมูลคำขอใหม่ รูปแบบเดียวกับที่หน้าติดตามสร้าง (ค่าทุกช่องเป็นข้อความ) • status = received
+export function newRequestData({ id, project, owner = "", location = "", requester = "", items, by = "", now = Date.now() }) {
+  return { id, code: null, drop: "", check: null, items, owner, hammer: "", status: "received", history: [{ t: now, by, note: "กรอกคำขอจากโปรแกรมเขียนแบบ", status: "received" }], lineRaw: "", project, location, requester: requester || by, revisions: 0 };
+}
+export async function createRequest(data, by) {
+  const { data: ins, error } = await db().from(TABLE_REQUESTS).insert({ id: data.id, data, updated_at: new Date().toISOString(), updated_by: by || null }).select("id");
+  if (error) throw error;
+  if (!ins || !ins.length) throw new Error("ฐานข้อมูลไม่ให้เพิ่มคำขอ (ไม่มีสิทธิ์)");
+  return data.id;
 }
 export async function markRequestDrawn(rowId, code, by) {
   const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();
