@@ -1,20 +1,20 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210053933";
-import { pileSheet } from "./pile-draw.js?v=20261210053933";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210053933";
-import { download } from "./pdf.js?v=20261210053933";
-import { esc } from "./draw2d.js?v=20261210053933";
-import { getSession, canEdit } from "./auth.js?v=20261210053933";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210053933";
-import { db } from "./db.js?v=20261210053933";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210053933";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210053933";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210055553";
+import { pileSheet } from "./pile-draw.js?v=20261210055553";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210055553";
+import { download } from "./pdf.js?v=20261210055553";
+import { esc } from "./draw2d.js?v=20261210055553";
+import { getSession, canEdit } from "./auth.js?v=20261210055553";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210055553";
+import { db } from "./db.js?v=20261210055553";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210055553";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210055553";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
 const DB_SIZES = [10, 12, 16, 20, 25];
-let extras = [], splits = [], started = false, queue = [], active = null, curJobId = null, curCode = null;
+let extras = [], splits = [], started = false, queue = [], active = null, curJobId = null, curCode = null, curReq = null; // curReq = แถวคำขอในหน้าติดตามที่งานนี้มาจาก (บันทึกแบบแล้วเลื่อนสถานะเป็น drawn)
 
 const num = (id) => { const v = parseFloat($(id).value); return v > 0 ? v : 0; };
 const isMicro = () => !!($("pMicro") && $("pMicro").checked && radio("pt") !== "full");
@@ -162,12 +162,12 @@ async function loadTracker() {
   try {
     const { data, error } = await db().from("pile_calc_requests").select("id,data,updated_at").order("updated_at", { ascending: false }).limit(60);
     if (error) throw error;
-    const rows = (data || []).map((x) => x.data).filter((r) => r && r.status === "received" && Array.isArray(r.items));
+    const rows = (data || []).filter((x) => x.data && x.data.status === "received" && Array.isArray(x.data.items)).map((x) => ({ ...x.data, _rowId: x.id }));
     msg.textContent = rows.length ? "คำขอที่ยังไม่ได้เขียนแบบ " + rows.length + " งาน กดเลือกงาน" : "ไม่มีคำขอที่รอเขียนแบบ";
     rows.forEach((r) => {
       const b = document.createElement("button"); b.type = "button"; b.style.cssText = "display:block;width:100%;text-align:left;margin:3px 0";
       b.textContent = (r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)") + " — " + r.items.length + " รายการ";
-      b.onclick = async () => { if (!(await guardUnsaved())) return; curJobId = null; curCode = null; lastSaved = ""; showQueue(fromTracker(r)); jmsg(""); }; box.appendChild(b);
+      b.onclick = async () => { if (!(await guardUnsaved())) return; curJobId = null; curCode = r.code ? String(r.code).replace(/^RMC_/, "") : null; curReq = r._rowId || null; lastSaved = ""; showQueue(fromTracker(r)); jmsg(""); }; box.appendChild(b);
     });
   } catch (e) { msg.textContent = "ดึงรายการขอไม่สำเร็จ: " + (e.message || e); }
 }
@@ -291,10 +291,14 @@ async function saveJob() {
   const wasNew = !curJobId, b = $("bPjSave"); b.disabled = true;
   try {
     if (!curCode) curCode = await nextPileCode();
-    curJobId = await savePileJob({ id: curJobId, job: { code: curCode, project, label: jobLabel(project), piles }, user: getSession() });
+    curJobId = await savePileJob({ id: curJobId, job: { code: curCode, project, label: jobLabel(project), piles, ...(curReq ? { req: curReq } : {}) }, user: getSession() });
     try { history.replaceState(null, "", "#" + curJobId); } catch (e) {}
     lastSaved = jobSnap(); saveDraftJob();
     jmsg(wasNew ? "บันทึกแล้ว รหัส " + curCode + " (" + piles.length + ' ต้น) • กด "คัดลอกลิงก์งาน" เพื่อส่งให้ทีมเปิดดู (ต้องล็อกอินก่อน)' : "บันทึกการแก้ไขแล้ว (รหัส " + curCode + ")");
+    if (curReq) { // งานนี้มาจากคำขอในหน้าติดตาม: เลื่อนสถานะเป็น drawn + ใส่รหัสงาน (ไม่ถอยสถานะที่ส่งแล้ว)
+      try { const r = await markRequestDrawn(curReq, curCode, (getSession() || {}).name); if (r && r !== "same" && r !== "missing") jmsg("บันทึกแล้ว รหัส " + curCode + " • แจ้งหน้าติดตามแล้ว (สถานะ: เขียนแบบแล้ว)"); }
+      catch (e) { jmsg("บันทึกงานแล้ว แต่แจ้งสถานะไปหน้าติดตามไม่สำเร็จ (รหัส " + curCode + ") กดบันทึกการแก้ไขอีกครั้งเพื่อลองใหม่"); }
+    }
     refreshJobs(); b.disabled = false; return true;
   } catch (e) { jmsg("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; return false; }
 }
@@ -307,7 +311,7 @@ async function openJob(id) {
     setMode("pile");
     showQueue({ project: d.project || { pj: "", ow: "", lo: "" }, piles: (d.piles || []).map((p) => ({ ...p, kind: /^[TF]/.test(p.section) ? "T" : "S", sizeCm: +p.section.slice(1), errs: [] })) });
     $("preqMsg").textContent = "";
-    curJobId = row.id; curCode = d.code || null; lastSaved = jobSnap(); saveDraftJob();
+    curJobId = row.id; curCode = d.code || null; curReq = d.req || null; lastSaved = jobSnap(); saveDraftJob();
     try { history.replaceState(null, "", "#" + curJobId); } catch (e) {}
     jmsg("เปิดงานแล้ว"); return true;
   } catch (e) { jmsg("เปิดงานไม่ได้ ลองใหม่อีกครั้ง"); return false; }
@@ -323,7 +327,7 @@ async function deleteJob() {
 }
 // เริ่มงานใหม่: ล้างรายการเสา โครงการ และรหัสที่เปิดอยู่ (ฟอร์มเสาคงไว้)
 function resetJob() {
-  queue = []; active = null; curJobId = null; curCode = null;
+  queue = []; active = null; curJobId = null; curCode = null; curReq = null;
   $("preq").value = ""; $("preqList").innerHTML = ""; $("preqMsg").textContent = "";
   ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pW2", "pH2", "pshAt"].forEach((id) => { $(id).value = ""; }); $("pRig2").hidden = true; $("pRig2Add").hidden = false;
   pnManual = false; $("psec").value = ""; $("psh").checked = false; $("pnS").value = "1"; if ($("pMicro")) $("pMicro").checked = false; splits = []; extras = [];
@@ -458,6 +462,6 @@ export function initPile() {
   const hid = (location.hash || "").slice(1);
   let draftJob = null; try { draftJob = (JSON.parse(localStorage.getItem(DKEY) || "null") || {})._job || null; } catch (e) {}
   const first = /^pile-[a-z0-9]+$/.test(hid) ? hid : draftJob;
-  if (first) openJob(first).then((ok) => { if (!ok) { curJobId = null; curCode = null; jmsg(""); } });
+  if (first) openJob(first).then((ok) => { if (!ok) { curJobId = null; curCode = null; curReq = null; jmsg(""); } });
   window.addEventListener("hashchange", () => { const h = location.hash.slice(1); if (/^pile-[a-z0-9]+$/.test(h) && h !== curJobId) openJob(h); });
 }

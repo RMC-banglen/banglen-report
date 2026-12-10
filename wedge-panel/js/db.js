@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210053933";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210055553";
 
 let client = null;
 export function db() {
@@ -68,8 +68,35 @@ export async function nextPileCode(d = new Date()) {
   const pre = pileCodePrefix(d);
   const { data, error } = await db().from(TABLE_PROJECTS).select("name").like("id", "pile-%").like("name", pre + "-%").limit(500);
   if (error) throw error;
-  const max = (data || []).reduce((m, r) => Math.max(m, parseInt(String(r.name).slice(pre.length + 1), 10) || 0), 0);
+  let max = (data || []).reduce((m, r) => Math.max(m, parseInt(String(r.name).slice(pre.length + 1), 10) || 0), 0);
+  // คำขอจากหน้าติดตามมีรหัส RMC_{pre}-NN อยู่แล้ว: นับรวมด้วย เลขจะไม่ซ้ำกัน (ถ้าอ่านไม่ได้ ข้ามไป)
+  try {
+    const { data: rq } = await db().from(TABLE_REQUESTS).select("data").limit(500);
+    (rq || []).forEach((r) => { const c = String((r.data && r.data.code) || ""), k = c.replace(/^RMC_/, ""); if (k.startsWith(pre + "-")) max = Math.max(max, parseInt(k.slice(pre.length + 1), 10) || 0); });
+  } catch (e) {}
   return pre + "-" + String(max + 1).padStart(2, "0");
+}
+
+// ---- คำขอจากหน้า "ติดตามรายการคำนวณเสาเข็ม" (ตาราง pile_calc_requests: 1 แถว = 1 งาน ข้อมูลทั้งหมดอยู่ในคอลัมน์ data) ----
+// สถานะ: received → drawn → sent → original (+ cancel) • บันทึกแบบแล้วเลื่อนจาก received เป็น drawn ให้อัตโนมัติ พร้อมใส่รหัสงาน
+export const TABLE_REQUESTS = "pile_calc_requests";
+// คืน data ใหม่ที่เลื่อนเป็น drawn แล้ว (ฟิลด์อื่นคงเดิม ต่อประวัติท้ายรายการ) • คืน null = ไม่ต้องแก้ (ไม่ใช่ received/drawn เช่นส่งแล้ว ห้ามถอยสถานะ)
+export function applyDrawn(d, code, by, now = Date.now()) {
+  if (!d || (d.status !== "received" && d.status !== "drawn")) return null;
+  const rc = d.code || "RMC_" + code, hist = Array.isArray(d.history) ? d.history.slice() : [];
+  if (d.status === "drawn" && d.code === rc) return null; // ไม่มีอะไรเปลี่ยน
+  if (d.status === "received") hist.push({ t: now, by: by || "", note: "เขียนแบบแล้ว (รหัส " + rc + ")", status: "drawn" });
+  return { ...d, status: "drawn", code: rc, history: hist };
+}
+export async function markRequestDrawn(rowId, code, by) {
+  const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();
+  if (error) throw error;
+  if (!row) return "missing";
+  const next = applyDrawn(row.data, code, by);
+  if (!next) return "same";
+  const { error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString() }).eq("id", rowId);
+  if (e2) throw e2;
+  return next.code;
 }
 // job = { code, project:{pj,ow,lo}, piles:[...] } คืน id
 export async function savePileJob({ id, job, user }) {
