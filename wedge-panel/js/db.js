@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210062122";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210062518";
 
 let client = null;
 export function db() {
@@ -111,6 +111,23 @@ export async function createRequest(data, by) {
   if (!ins || !ins.length) throw new Error("ฐานข้อมูลไม่ให้เพิ่มคำขอ (ไม่มีสิทธิ์)");
   notifyPileEvents([evOf(data, "received", by)]); // แจ้งกลุ่ม: มีคำขอใหม่
   return data.id;
+}
+// ---- เปลี่ยนสถานะคำขอ (ในแท็บ "คำขอ"): สายงาน received → drawn → sent → original (+ cancel) ----
+// ขั้นถัดไปจากสถานะปัจจุบัน (สถานะเก่าของหน้าติดตาม pdf_back/pdf_ok/revise ถือเป็นช่วง "ส่ง สย. แล้ว") • ย้อนกลับ 1 ขั้น
+export const REQ_NEXT = { drawn: "sent", sent: "original", pdf_back: "original", pdf_ok: "original", revise: "original" };
+export const REQ_BACK = { drawn: "received", sent: "drawn", pdf_back: "sent", pdf_ok: "sent", revise: "sent", original: "sent", cancel: "received" };
+export async function setRequestStatus(rowId, status, by, { note = "", notify = true } = {}) {
+  const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();
+  if (error) throw error;
+  if (!row || !row.data) throw new Error("ไม่พบคำขอนี้แล้ว (อาจถูกลบ) กดรีเฟรช");
+  const d = row.data;
+  if (d.status === status) return d;
+  const next = { ...d, status, history: [...(Array.isArray(d.history) ? d.history : []), { t: Date.now(), by: by || "", note, status }] };
+  const { data: upd, error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString(), updated_by: by || null }).eq("id", rowId).select("id");
+  if (e2) throw e2;
+  if (!upd || !upd.length) throw new Error("ฐานข้อมูลไม่ให้แก้ตารางคำขอ (ไม่มีสิทธิ์)");
+  if (notify) notifyPileEvents([evOf(next, status, by, note)]); // แจ้งเทเลแกรม (เฉพาะไปข้างหน้า/ยกเลิก ย้อนสถานะไม่แจ้ง)
+  return next;
 }
 export async function markRequestDrawn(rowId, code, by) {
   const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();

@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210062122";
-import { pileSheet } from "./pile-draw.js?v=20261210062122";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210062122";
-import { download } from "./pdf.js?v=20261210062122";
-import { esc } from "./draw2d.js?v=20261210062122";
-import { getSession, canEdit } from "./auth.js?v=20261210062122";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest } from "./db.js?v=20261210062122";
-import { db } from "./db.js?v=20261210062122";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210062122";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210062122";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210062518";
+import { pileSheet } from "./pile-draw.js?v=20261210062518";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210062518";
+import { download } from "./pdf.js?v=20261210062518";
+import { esc } from "./draw2d.js?v=20261210062518";
+import { getSession, canEdit } from "./auth.js?v=20261210062518";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210062518";
+import { db } from "./db.js?v=20261210062518";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210062518";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210062518";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -178,8 +178,8 @@ async function pickRequest(r) {
   curJobId = null; curCode = r.code ? String(r.code).replace(/^RMC_/, "") : null; curReq = r._rowId || null; lastSaved = ""; showQueue(fromTracker(r)); jmsg("");
 }
 // ---- แท็บ "คำขอ": ดูว่ามีคำขอไหนเข้ามา อันไหนยังไม่ได้เขียนแบบ (อ่านอย่างเดียว) ----
-const REQ_ST = { received: "รอเขียนแบบ", drawn: "เขียนแบบเสร็จ รอส่ง สย.", sent: "ส่ง สย. แล้ว รอ PDF กลับ", pdf_back: "ได้ PDF กลับ รอตรวจ", revise: "ส่งแก้กลับ รอ สย.", pdf_ok: "ตรวจผ่านแล้ว รอเอกสารตัวจริง", original: "ได้เอกสารตัวจริง (จบงาน)", cancel: "ยกเลิก" };
-const REQ_GROUPS = [["received", "รอเขียนแบบ", ["received"]], ["drawn", "เขียนแล้ว รอส่ง สย.", ["drawn"]], ["sy", "อยู่ที่ สย.", ["sent", "pdf_back", "revise", "pdf_ok"]], ["done", "จบงาน", ["original"]], ["cancel", "ยกเลิก", ["cancel"]], ["all", "ทั้งหมด", null]];
+const REQ_ST = { received: "รอเขียนแบบ", drawn: "เขียนแบบเสร็จ รอส่ง PDF ให้ สย.", sent: "ส่ง PDF ให้ สย. แล้ว รอเอกสารตัวจริง", pdf_back: "ส่ง PDF ให้ สย. แล้ว (ได้ PDF กลับ)", revise: "ส่ง PDF ให้ สย. แล้ว (ส่งแก้)", pdf_ok: "ส่ง PDF ให้ สย. แล้ว (ตรวจผ่าน)", original: "ได้เอกสารตัวจริง (จบงาน)", cancel: "ยกเลิก" };
+const REQ_GROUPS = [["received", "รอเขียนแบบ", ["received"]], ["drawn", "รอส่ง PDF ให้ สย.", ["drawn"]], ["sy", "ส่ง สย. แล้ว", ["sent", "pdf_back", "revise", "pdf_ok"]], ["done", "จบงาน", ["original"]], ["cancel", "ยกเลิก", ["cancel"]], ["all", "ทั้งหมด", null]];
 let reqRows = [], reqFilter = "received", reqJobs = new Map();
 async function loadReqTab() {
   const msg = $("reqMsg"); msg.textContent = "กำลังโหลดคำขอ…";
@@ -195,6 +195,21 @@ function reqItemTxt(i) {
   const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), L = parseFloat(i.length) || 0;
   return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + L + " ม." + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : "");
 }
+// บรรทัดล่าสุดของประวัติ: "เปลี่ยนเป็น … โดย … เมื่อ …" (ไม่แสดงถ้ามีแค่ขั้นรับคำขอ)
+function reqLast(r) {
+  const h = Array.isArray(r.history) ? r.history : [], l = h[h.length - 1];
+  if (!l || h.length < 2) return "";
+  const t = +l.t ? new Date(+l.t).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  return '<div class="rs">' + esc("ล่าสุด: " + (l.note || REQ_ST[l.status] || l.status) + (l.by ? " • โดย " + l.by : "") + (t ? " • " + t : "")) + "</div>";
+}
+// เปลี่ยนสถานะคำขอ (ถามยืนยันก่อนเสมอ เพราะส่งแจ้งเตือนเทเลแกรมเข้ากลุ่มด้วย)
+async function reqChange(r, status, note, notify) {
+  const name = (r.code ? r.code + " " : "") + (r.project || "").slice(0, 50);
+  if (!window.confirm((notify ? "" : "(ไม่แจ้งเตือนเทเลแกรม)\n") + 'เปลี่ยนสถานะ\n"' + name + '"\nเป็น "' + (REQ_ST[status] || status) + '" ใช่ไหม?' + (notify ? "\n\nจะแจ้งเตือนเข้ากลุ่มเทเลแกรมด้วย" : ""))) return;
+  $("reqMsg").textContent = "กำลังเปลี่ยนสถานะ…";
+  try { await setRequestStatus(r._rowId, status, (getSession() || {}).name, { note, notify }); await loadReqTab(); $("reqMsg").textContent = 'เปลี่ยนสถานะเป็น "' + (REQ_ST[status] || status) + '" แล้ว'; }
+  catch (e) { $("reqMsg").textContent = "เปลี่ยนสถานะไม่สำเร็จ: " + (e.message || e); }
+}
 function renderReqTab() {
   const cnt = (g) => reqRows.filter((r) => !g[2] || g[2].includes(r.status)).length, wait = reqRows.filter((r) => r.status === "received").length;
   $("reqBadge").hidden = !wait; $("reqBadge").textContent = String(wait);
@@ -209,10 +224,15 @@ function renderReqTab() {
   rows.forEach((r) => {
     const d = document.createElement("div"); d.className = "reqrow";
     const t = when(r), dt = t ? new Date(t).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "", items = r.items.slice(0, 3).map(reqItemTxt).join(" • ") + (r.items.length > 3 ? " …+" + (r.items.length - 3) : "");
-    d.innerHTML = '<div class="rmain"><div class="rt">' + esc((r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)")) + '</div><div class="rs"><span class="rst' + (r.status === "received" ? " wait" : "") + '">' + esc(REQ_ST[r.status] || r.status || "-") + "</span>" + esc([r.owner, r.requester ? "ผู้ขอ: " + r.requester : "", dt].filter(Boolean).join(" • ")) + '</div><div class="rs">' + esc(items) + "</div></div>";
-    const jid = reqJobs.get(r._rowId);
-    if (r.status === "received") { const b = document.createElement("button"); b.type = "button"; b.className = "pri"; b.textContent = "เขียนแบบ"; b.onclick = () => pickRequest(r); d.appendChild(b); }
-    else if (jid) { const b = document.createElement("button"); b.type = "button"; b.textContent = "เปิดงานที่เขียนแล้ว"; b.onclick = async () => { if (!(await guardUnsaved())) return; openJob(jid); }; d.appendChild(b); }
+    d.innerHTML = '<div class="rmain"><div class="rt">' + esc((r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)")) + '</div><div class="rs"><span class="rst' + (r.status === "received" ? " wait" : "") + '">' + esc(REQ_ST[r.status] || r.status || "-") + "</span>" + esc([r.owner, r.requester ? "ผู้ขอ: " + r.requester : "", dt].filter(Boolean).join(" • ")) + '</div><div class="rs">' + esc(items) + "</div>" + reqLast(r) + "</div>";
+    const jid = reqJobs.get(r._rowId), acts = document.createElement("div"); acts.className = "ract";
+    const mk = (txt, fn, pri) => { const x = document.createElement("button"); x.type = "button"; if (pri) x.className = "pri"; x.textContent = txt; x.onclick = fn; acts.appendChild(x); return x; };
+    if (r.status === "received") mk("เขียนแบบ", () => pickRequest(r), true);
+    if (REQ_NEXT[r.status]) mk(REQ_NEXT[r.status] === "sent" ? "ส่ง PDF ให้ สย. แล้ว" : "ได้เอกสารตัวจริง (จบงาน)", () => reqChange(r, REQ_NEXT[r.status], REQ_NEXT[r.status] === "sent" ? "ส่ง PDF ให้ สย." : "ได้เอกสารตัวจริงแล้ว", true), true);
+    if (jid && r.status !== "received") mk("เปิดงานที่เขียนแล้ว", async () => { if (!(await guardUnsaved())) return; openJob(jid); });
+    if (r.status !== "cancel" && r.status !== "original") mk("ยกเลิก", () => reqChange(r, "cancel", "ยกเลิกคำขอ", true));
+    if (REQ_BACK[r.status]) mk(r.status === "cancel" ? "กู้คืน" : "ย้อนสถานะ", () => reqChange(r, REQ_BACK[r.status], r.status === "cancel" ? "กู้คืนคำขอ" : "ย้อนสถานะ", false));
+    d.appendChild(acts);
     box.appendChild(d);
   });
 }
