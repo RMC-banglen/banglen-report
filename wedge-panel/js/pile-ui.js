@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052702";
-import { pileSheet } from "./pile-draw.js?v=20261210052702";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210052702";
-import { download } from "./pdf.js?v=20261210052702";
-import { esc } from "./draw2d.js?v=20261210052702";
-import { getSession, canEdit } from "./auth.js?v=20261210052702";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052702";
-import { db } from "./db.js?v=20261210052702";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052702";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052702";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052834";
+import { pileSheet } from "./pile-draw.js?v=20261210052834";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210052834";
+import { download } from "./pdf.js?v=20261210052834";
+import { esc } from "./draw2d.js?v=20261210052834";
+import { getSession, canEdit } from "./auth.js?v=20261210052834";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052834";
+import { db } from "./db.js?v=20261210052834";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052834";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052834";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -132,7 +132,7 @@ async function addPage(doc, html, first, portrait, rotate) {
   doc.addImage(cv.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, por ? 595.28 : 841.89, por ? 841.89 : 595.28);
 }
 const secName = (k) => { const s = PILE_SECTIONS[k]; return (s.menu || s.label) + (s.fac ? " โรงงาน" : " มอก."); };
-const blowItem = (inp) => ({ section: inp.section, L: inp.L, W: inp.blow.W, Qa: inp.blow.Qa, H: inp.blow.H, ex: exTxt(inp).trim() });
+const blowItem = (inp) => ({ section: inp.section, L: inp.L, W: inp.blow.W, Qa: inp.blow.Qa, H: inp.blow.H, ex: exTxt(inp).trim(), fac: !!PILE_SECTIONS[inp.section].fac });
 // เสาต้นเดียวกันตอกด้วยตุ้ม 2 ตัว (ปั่นจั่น 2 ตัว): ใบ blow แยก 2 ใบ ใช้รายการคำนวณและแบบชุดเดียวกัน
 const blowItems = (inp) => { const b = inp.blow, base = blowItem(inp), two = b.W2 > 0 && b.H2 > 0; return [{ ...base, rig: two ? "1" : "" }, ...(two ? [{ ...base, W: b.W2, H: b.H2, rig: "2" }] : [])]; };
 
