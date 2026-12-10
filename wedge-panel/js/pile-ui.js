@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210053420";
-import { pileSheet } from "./pile-draw.js?v=20261210053420";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210053420";
-import { download } from "./pdf.js?v=20261210053420";
-import { esc } from "./draw2d.js?v=20261210053420";
-import { getSession, canEdit } from "./auth.js?v=20261210053420";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210053420";
-import { db } from "./db.js?v=20261210053420";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210053420";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210053420";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210053705";
+import { pileSheet } from "./pile-draw.js?v=20261210053705";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210053705";
+import { download } from "./pdf.js?v=20261210053705";
+import { esc } from "./draw2d.js?v=20261210053705";
+import { getSession, canEdit } from "./auth.js?v=20261210053705";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210053705";
+import { db } from "./db.js?v=20261210053705";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210053705";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210053705";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -19,6 +19,9 @@ let extras = [], splits = [], started = false, queue = [], active = null, curJob
 const num = (id) => { const v = parseFloat($(id).value); return v > 0 ? v : 0; };
 const isMicro = () => !!($("pMicro") && $("pMicro").checked && radio("pt") !== "full");
 const microN = () => Math.max(2, Math.min(30, Math.round(num("pL") / 1.5))); // ไมโครไพล์: จำนวนท่อน = ความยาวรวม ÷ 1.5
+// จำนวนท่อนเริ่มต้นตามความยาวเสา: เกิน 14 ม. = 2 ท่อนต่อเชื่อม • 14 ม. ลงมา = ท่อนเดี่ยว (ยกเว้นผู้ใช้เลือกจำนวนท่อนเองแล้ว หรือเป็นไมโครไพล์)
+let pnManual = false;
+const autoPieces = () => { if (pnManual || isMicro() || radio("pt") === "full") return; const L = parseFloat($("pL").value) || 0, want = L > 14 ? "2" : "1"; if ($("pnS").value !== want) $("pnS").value = want; };
 const pnVal = () => (isMicro() ? microN() : Math.min(3, Math.max(1, +$("pnS").value || 1)));
 const radio = (n) => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
 
@@ -142,7 +145,7 @@ function pileInputOf(p, project) {
 }
 function loadPile(p, project) {
   const mic = p.pieces > 1 && Array.isArray(p.split) && p.split.length === p.pieces && p.split.every((v) => Math.abs(v - 1.5) < 1e-9); if ($("pMicro")) $("pMicro").checked = mic;
-  $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(3, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
+  pnManual = true; $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(3, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 16, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
   $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : "";
@@ -323,7 +326,7 @@ function resetJob() {
   queue = []; active = null; curJobId = null; curCode = null;
   $("preq").value = ""; $("preqList").innerHTML = ""; $("preqMsg").textContent = "";
   ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pW2", "pH2", "pshAt"].forEach((id) => { $(id).value = ""; }); $("pRig2").hidden = true; $("pRig2Add").hidden = false;
-  $("psec").value = ""; $("psh").checked = false; $("pnS").value = "1"; if ($("pMicro")) $("pMicro").checked = false; splits = []; extras = [];
+  pnManual = false; $("psec").value = ""; $("psh").checked = false; $("pnS").value = "1"; if ($("pMicro")) $("pMicro").checked = false; splits = []; extras = [];
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   $("plRows").dataset.n = ""; renderExtras(); // ล้างทุกช่อง เริ่มงานใหม่ต้องว่างทั้งหมด
   try { history.replaceState(null, "", "#view3d"); } catch (e) {}
@@ -433,11 +436,13 @@ export function initPile() {
   // เข้าหน้าเขียนแบบเสาเข็มทุกครั้ง เริ่มใหม่ ไม่กู้งานค้างจากครั้งก่อน (เปิดงานที่บันทึกไว้ได้จากรายการงาน หรือลิงก์ #pile-… เท่านั้น)
   try { localStorage.removeItem(DKEY); } catch (e) {}
   renderExtras();
+  $("pL").addEventListener("input", autoPieces); // ต้องมาก่อน renderExtras/sched ของช่องความยาว
   ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH", "pW2", "pH2"].forEach((id) => $(id).addEventListener("input", sched));
   $("pRig2Add").onclick = () => { $("pRig2").hidden = false; $("pRig2Add").hidden = true; $("pW2").focus(); };
   $("pRig2Del").onclick = () => { $("pW2").value = ""; $("pH2").value = ""; $("pRig2").hidden = true; $("pRig2Add").hidden = false; render(); };
   $("pL").addEventListener("input", renderExtras); // ความยาวท่อนเปลี่ยน → ตัวเลือกท่อนของเหล็กเสริมอัปเดต
   ["psh", "psec"].forEach((id) => $(id).addEventListener("change", render));
+  $("pnS").addEventListener("change", () => { pnManual = true; });
   document.querySelectorAll('input[name="pt"],#pnS,#pMicro').forEach((x) => x.addEventListener("change", () => { renderExtras(); render(); }));
   $("pxAdd").onclick = () => { extras.push({ d: 16, n: 4, len: 0, pieces: pnVal() > 1 ? 1 : 0 }); renderExtras(); render(); };
   const exp = (withBlow) => { syncActive(); return queue.some((p) => !p.errs.length && PILE_SECTIONS[p.section]) ? pdfAll(withBlow) : pdf(withBlow); };
