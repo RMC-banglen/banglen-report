@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210062518";
-import { pileSheet } from "./pile-draw.js?v=20261210062518";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210062518";
-import { download } from "./pdf.js?v=20261210062518";
-import { esc } from "./draw2d.js?v=20261210062518";
-import { getSession, canEdit } from "./auth.js?v=20261210062518";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210062518";
-import { db } from "./db.js?v=20261210062518";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210062518";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210062518";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210063618";
+import { pileSheet } from "./pile-draw.js?v=20261210063618";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210063618";
+import { download } from "./pdf.js?v=20261210063618";
+import { esc } from "./draw2d.js?v=20261210063618";
+import { getSession, canEdit } from "./auth.js?v=20261210063618";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210063618";
+import { db } from "./db.js?v=20261210063618";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210063618";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210063618";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -599,8 +599,8 @@ export function initPile() {
   $("nrSave").onclick = saveReqNew; $("nrRead").onclick = readNrText; $("nrClear").onclick = () => { nrItems = []; ["nrPj", "nrOw", "nrLo", "nrBy"].forEach((k) => { $(k).value = ""; }); $("nrMsg").textContent = ""; $("nrText").value = ""; $("nrReadMsg").textContent = "อ่านแล้วระบบเติมข้อมูลลงฟอร์มด้านล่างให้ ตรวจแก้ได้ก่อนกดบันทึกคำขอ"; renderNr(); }; renderNr(); $("nrBy").value = (getSession() || {}).name || ""; $("reqRefresh").onclick = loadReqTab;
   loadReqTab(); // จำนวนคำขอที่รอเขียนแบบบนแท็บ (ป้ายแดง)
   // ขึ้นหน้าแบบเสาเข็มก่อนเสมอ (ไม่จำโหมดที่ใช้ครั้งก่อน) ยกเว้นเปิดจากลิงก์โครงการแผ่นกันดิน (#p-...)
-  const hh = location.hash.slice(1), m = /^p-[a-z0-9]+$/.test(hh) ? "wall" : "pile";
-  setMode(m === "wall" ? "wall" : "pile");
+  const hh = location.hash.slice(1), m = /^p-[a-z0-9]+$/.test(hh) ? "wall" : hh === "req" ? "req" : "pile"; // #req = ลิงก์จากข้อความเทเลแกรม เปิดแท็บ "คำขอ" ตรงๆ
+  setMode(m);
   lastSaved = jobSnap(); // ค่าที่เปิดมา (จากร่างในเครื่อง) ไม่ถือเป็นงานค้าง
   refreshJobs();
   const hid = (location.hash || "").slice(1);
