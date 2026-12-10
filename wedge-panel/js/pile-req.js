@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // อ่านข้อความคำขอรายการคำนวณเสาเข็ม (จากกลุ่มเทเลแกรม) + ใบคำนวณ blow count (สูตร Danish)
-import { autoSplit } from "./pile-calc.js?v=20261210052243";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261210052243";
-import { esc } from "./draw2d.js?v=20261210052243";
+import { autoSplit } from "./pile-calc.js?v=20261210052629";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261210052629";
+import { esc } from "./draw2d.js?v=20261210052629";
 
 // พื้นที่หน้าตัด A (ตร.ซม.) และเส้นรอบรูป P (ซม.) ของเสา มอก.
 export const AP = { T18: [275, 89], T22: [386, 105], T26: [489, 126], T30: [660, 145], T35: [880, 180], T40: [1240, 197.5],
@@ -173,7 +173,7 @@ ${row("PERIMETER", "P =", r ? f(r.P) : "-", "CM.")}
 ${row("WEIGHT OF PILE", "Wp =", r ? f(wp) : "-", "T.")}
 ${row("MODULUS OF ELASTICITY P.C. PILE", "Ec =", f(EC), "T. / CM.")}
 <div class="g"></div>
-${row("RIG. NO.", "", "", "")}
+${row("RIG. NO.", "", p.rig ? red(p.rig) : "", "")}
 ${row("WEIGHT OF DROP HAMMER", "W =", red(f(p.W)), "T.")}
 ${row("EFFICIENCY FACTOR FOR RIG.", "E =", f(E), "")}
 ${row("HEIGHT OF FALL DROP HAMMER", "H =", red(f(p.H)), "CM.")}

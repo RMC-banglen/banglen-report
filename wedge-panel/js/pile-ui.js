@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052243";
-import { pileSheet } from "./pile-draw.js?v=20261210052243";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210052243";
-import { download } from "./pdf.js?v=20261210052243";
-import { esc } from "./draw2d.js?v=20261210052243";
-import { getSession, canEdit } from "./auth.js?v=20261210052243";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052243";
-import { db } from "./db.js?v=20261210052243";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052243";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052243";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052629";
+import { pileSheet } from "./pile-draw.js?v=20261210052629";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210052629";
+import { download } from "./pdf.js?v=20261210052629";
+import { esc } from "./draw2d.js?v=20261210052629";
+import { getSession, canEdit } from "./auth.js?v=20261210052629";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052629";
+import { db } from "./db.js?v=20261210052629";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052629";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052629";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -31,7 +31,7 @@ function read() {
     split: pieces >= 2 && sp.length === pieces && sp.every((v) => v > 0) ? sp : null,
     extras: extras.map((e) => ({ ...e })),
     shoulder: $("psh").checked ? num("pshAt") : 0,
-    blow: { W: num("pW"), Qa: num("pQa"), H: num("pH") },
+    blow: { W: num("pW"), Qa: num("pQa"), H: num("pH"), W2: num("pW2"), H2: num("pH2") },
     project: { pj: $("ppj").value.trim(), ow: $("pow").value.trim(), lo: $("plo").value.trim() },
     _raw: { micro: isMicro(), splits: splits.slice(0, pieces), shOn: $("psh").checked, shAt: $("pshAt").value, pt: radio("pt"), pn: String(pnVal()) },
   };
@@ -133,10 +133,12 @@ async function addPage(doc, html, first, portrait, rotate) {
 }
 const secName = (k) => { const s = PILE_SECTIONS[k]; return (s.menu || s.label) + (s.fac ? " โรงงาน" : " มอก."); };
 const blowItem = (inp) => ({ section: inp.section, L: inp.L, W: inp.blow.W, Qa: inp.blow.Qa, H: inp.blow.H, ex: exTxt(inp).trim() });
+// เสาต้นเดียวกันตอกด้วยตุ้ม 2 ตัว (ปั่นจั่น 2 ตัว): ใบ blow แยก 2 ใบ ใช้รายการคำนวณและแบบชุดเดียวกัน
+const blowItems = (inp) => { const b = inp.blow, base = blowItem(inp), two = b.W2 > 0 && b.H2 > 0; return [{ ...base, rig: two ? "1" : "" }, ...(two ? [{ ...base, W: b.W2, H: b.H2, rig: "2" }] : [])]; };
 
 // ---- วางข้อความคำขอ → รายการเสา → PDF ทั้งชุด ----
 function pileInputOf(p, project) {
-  return { section: p.section, wires: p.wires || "", full: false, L: p.L, pieces: p.pieces, joint: p.pieces >= 2, split: p.split, extras: (p.extras || []).map((e) => ({ ...e })), shoulder: p.shoulder || 0, project, blow: { W: p.W, Qa: p.Qa, H: p.H } };
+  return { section: p.section, wires: p.wires || "", full: false, L: p.L, pieces: p.pieces, joint: p.pieces >= 2, split: p.split, extras: (p.extras || []).map((e) => ({ ...e })), shoulder: p.shoulder || 0, project, blow: { W: p.W, Qa: p.Qa, H: p.H, W2: p.W2, H2: p.H2 } };
 }
 function loadPile(p, project) {
   const mic = p.pieces > 1 && Array.isArray(p.split) && p.split.length === p.pieces && p.split.every((v) => Math.abs(v - 1.5) < 1e-9); if ($("pMicro")) $("pMicro").checked = mic;
@@ -144,7 +146,7 @@ function loadPile(p, project) {
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 16, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
   $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : "";
-  $("pW").value = p.W || ""; $("pQa").value = p.Qa || ""; $("pH").value = p.H || "";
+  $("pW").value = p.W || ""; $("pQa").value = p.Qa || ""; $("pH").value = p.H || ""; $("pW2").value = p.W2 || ""; $("pH2").value = p.H2 || ""; $("pRig2").hidden = !(p.W2 > 0 || p.H2 > 0); $("pRig2Add").hidden = !$("pRig2").hidden;
   $("ppj").value = project.pj; $("pow").value = project.ow; $("plo").value = project.lo;
   $("plRows").dataset.n = ""; renderExtras(); render();
 }
@@ -220,15 +222,15 @@ const editable = () => canEdit(getSession());
 function syncActive() {
   if (!active || !queue.includes(active)) return;
   const i = read();
-  Object.assign(active, { section: i.section, wires: i.wires || "", L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, extras: i.extras, shoulder: i.shoulder, kind: i.section[0], sizeCm: +i.section.slice(1) });
+  Object.assign(active, { section: i.section, wires: i.wires || "", L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, kind: i.section[0], sizeCm: +i.section.slice(1) });
 }
-const slim = (p) => ({ section: p.section, wires: p.wires || "", L: p.L, pieces: p.pieces, split: p.split || null, W: p.W, Qa: p.Qa, H: p.H, extras: p.extras || [], shoulder: p.shoulder || 0 });
+const slim = (p) => ({ section: p.section, wires: p.wires || "", L: p.L, pieces: p.pieces, split: p.split || null, W: p.W, Qa: p.Qa, H: p.H, W2: p.W2 || 0, H2: p.H2 || 0, extras: p.extras || [], shoulder: p.shoulder || 0 });
 const projectNow = () => ({ pj: $("ppj").value.trim(), ow: $("pow").value.trim(), lo: $("plo").value.trim() });
 function jobPiles() {
   syncActive();
   if (queue.length) return queue.filter((p) => !p.errs.length && PILE_SECTIONS[p.section]).map(slim);
   const i = read();
-  return i.full || !i.L || !i.section ? [] : [slim({ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, extras: i.extras, shoulder: i.shoulder })];
+  return i.full || !i.L || !i.section ? [] : [slim({ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder })];
 }
 const jobSnap = () => JSON.stringify({ project: projectNow(), piles: jobPiles() });
 const isDirty = () => { const p = projectNow(); return (p.pj || jobPiles().length) && jobSnap() !== lastSaved; };
@@ -320,7 +322,7 @@ async function deleteJob() {
 function resetJob() {
   queue = []; active = null; curJobId = null; curCode = null;
   $("preq").value = ""; $("preqList").innerHTML = ""; $("preqMsg").textContent = "";
-  ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pshAt"].forEach((id) => { $(id).value = ""; });
+  ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pW2", "pH2", "pshAt"].forEach((id) => { $(id).value = ""; }); $("pRig2").hidden = true; $("pRig2Add").hidden = false;
   $("psec").value = ""; $("psh").checked = false; $("pnS").value = "1"; if ($("pMicro")) $("pMicro").checked = false; splits = []; extras = [];
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   $("plRows").dataset.n = ""; renderExtras(); // ล้างทุกช่อง เริ่มงานใหม่ต้องว่างทั้งหมด
@@ -340,13 +342,13 @@ async function pdfBook() {
   syncActive();
   const b = $("bPileBook"), msg = $("pileMsg"), project = projectNow();
   let piles = queue.length ? queue.filter((p) => !p.errs.length && PILE_SECTIONS[p.section]) : [];
-  if (!queue.length) { const i = read(); if (!i.full && i.L && i.section) piles = [{ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, extras: i.extras, shoulder: i.shoulder, errs: [] }]; }
+  if (!queue.length) { const i = read(); if (!i.full && i.L && i.section) piles = [{ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, errs: [] }]; }
   if (!piles.length) { msg.textContent = "ใส่ข้อมูลเสาก่อน (หน้าตัดและความยาว)"; return; } // Qa ไม่บังคับ: ไม่มีค่า blow = ได้แค่รายการคำนวณกับแบบ
   piles = sortPiles(piles); b.disabled = true;
   try {
     if (!window.html2canvas || !window.jspdf) throw new Error("โหลดตัวสร้าง PDF ไม่สำเร็จ ลองรีเฟรชหน้า");
     await document.fonts.ready;
-    const logo = await logoData(), doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: "portrait" }), total = 1 + piles.reduce((t, p) => t + (PILE_SECTIONS[p.section].fac ? 4 : 5), 0);
+    const logo = await logoData(), doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: "portrait" }), total = 1 + piles.reduce((t, p) => t + (PILE_SECTIONS[p.section].fac ? 4 : 5) + (p.W2 > 0 && p.H2 > 0 && p.Qa > 0 ? 1 : 0), 0);
     let n = 0; const step = () => { msg.textContent = "กำลังสร้างรูปเล่ม… " + (++n) + "/" + total; };
     step(); await addPage(doc, coverPage(piles, project, logo), true, true);
     for (const p of piles) {
@@ -355,7 +357,7 @@ async function pdfBook() {
       step(); await addPage(doc, calcPage1(p, project, c, logo, { cap: !!($("pShowCap") && $("pShowCap").checked) }), false, true);
       if (!PILE_SECTIONS[p.section].fac) { step(); await addPage(doc, calcPage2(p, project, c, logo), false, true); } // มาตรฐานโรงงาน: ไม่แสดงเหล็กปลอก/หัวเชื่อม
       step(); await addPage(doc, pileSheet(plan, logo).replace('width="100%"', 'width="1188" height="840"'), false, false); // แบบเป็นหน้า A4 แนวนอน เปิดดูตรงๆ ไม่ต้องหมุนหน้า
-      step(); if (p.W > 0 && p.H > 0 && p.Qa > 0) await addPage(doc, blowSheet(blowItem(inp), secName(inp.section), project, plan.pieces.map((q) => q.len)), false, true);
+      for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) { step(); await addPage(doc, blowSheet(bi, secName(inp.section), project, plan.pieces.map((q) => q.len)), false, true); }
     }
     download(((curCode ? curCode + " " : "") + (jobLabel(project) || "รูปเล่ม") + ".pdf").replace(/[\\/:*?"<>|]/g, ""), doc.output("blob"));
     msg.textContent = "ดาวน์โหลดแล้ว " + piles.length + " ต้น" + "";
@@ -376,7 +378,7 @@ async function pdfAll(withBlow = true) {
       msg.textContent = "กำลังสร้าง PDF… " + (i + 1) + "/" + ok.length;
       const inp = pileInputOf(ok[i], ok[i].project), plan = planPile(inp);
       await addPage(doc, pileSheet(plan, await logoData()).replace('width="100%"', 'width="1188" height="840"'), first); first = false;
-      if (withBlow && ok[i].W > 0 && ok[i].H > 0 && ok[i].Qa > 0) await addPage(doc, blowSheet(blowItem(inp), secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
+      if (withBlow) for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
     }
     const pj = jobLabel(ok[0].project).slice(0, 60) || "คำขอ";
     download(((curCode ? curCode + " " : "") + pj + ".pdf").replace(/[\/:*?"<>|]/g, ""), doc.output("blob"));
@@ -404,7 +406,7 @@ async function pdf(withBlow = true) {
     await document.fonts.ready;
     const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
     await addPage(doc, pileSheet(plan, await logoData()).replace('width="100%"', 'width="1188" height="840"'), true);
-    if (withBlow && inp.blow.W && inp.blow.Qa && inp.blow.H && !inp.full) await addPage(doc, blowSheet(blowItem(inp), secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
+    if (withBlow && !inp.full) for (const bi of blowItems(inp)) if (bi.W && bi.Qa && bi.H) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
     const name = `${curCode ? curCode + " " : ""}${jobLabel(inp.project) ? jobLabel(inp.project) + " " : ""}แบบเสาเข็ม ${(PILE_SECTIONS[inp.section].menu || PILE_SECTIONS[inp.section].label)}${PILE_SECTIONS[inp.section].fac ? " โรงงาน" : ""} ${inp.full ? "แบบเต็ม" : m2(inp.L) + "ม" + fileTag(inp)}`.replace(/[\\/:*?"<>|]/g, "");
     download(name + ".pdf", doc.output("blob"));
     msg.textContent = "ดาวน์โหลดแล้ว";
@@ -431,7 +433,9 @@ export function initPile() {
   // เข้าหน้าเขียนแบบเสาเข็มทุกครั้ง เริ่มใหม่ ไม่กู้งานค้างจากครั้งก่อน (เปิดงานที่บันทึกไว้ได้จากรายการงาน หรือลิงก์ #pile-… เท่านั้น)
   try { localStorage.removeItem(DKEY); } catch (e) {}
   renderExtras();
-  ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH"].forEach((id) => $(id).addEventListener("input", sched));
+  ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH", "pW2", "pH2"].forEach((id) => $(id).addEventListener("input", sched));
+  $("pRig2Add").onclick = () => { $("pRig2").hidden = false; $("pRig2Add").hidden = true; $("pW2").focus(); };
+  $("pRig2Del").onclick = () => { $("pW2").value = ""; $("pH2").value = ""; $("pRig2").hidden = true; $("pRig2Add").hidden = false; render(); };
   $("pL").addEventListener("input", renderExtras); // ความยาวท่อนเปลี่ยน → ตัวเลือกท่อนของเหล็กเสริมอัปเดต
   ["psh", "psec"].forEach((id) => $(id).addEventListener("change", render));
   document.querySelectorAll('input[name="pt"],#pnS,#pMicro').forEach((x) => x.addEventListener("change", () => { renderExtras(); render(); }));
