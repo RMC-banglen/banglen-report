@@ -205,3 +205,21 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 /* โหมดมืด: พื้นเน้นสีน้ำเงินต้องเข้ม ไม่งั้นตัวหนังสือสีอ่อนอ่านไม่ออก (เช่น งานที่เปิดอยู่ในรายการงาน) */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--primary-wash:#1f2f52}}
 :root[data-theme="dark"]{--primary-wash:#1f2f52}
+
+/* แท็บ "คำขอ": รายการคำขอรายการคำนวณจากหน้าติดตาม */
+.reqwrap{max-width:980px;margin:0 auto;padding:16px}
+.reqhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.reqhead h2{margin:0;font-size:18px}
+.reqchips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
+.reqchips button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer}
+.reqchips button[aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.reqrow{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px;margin:8px 0}
+.reqrow .rmain{min-width:0}
+.reqrow .rt{font-weight:600;overflow-wrap:anywhere}
+.reqrow .rs{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.reqrow .rst{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;background:var(--surface-2);color:var(--ink);margin-right:6px}
+.reqrow .rst.wait{background:#fbe8c8;color:#7a4b00}
+.reqrow button{white-space:nowrap}
+.rbadge{display:inline-block;min-width:18px;padding:0 6px;border-radius:999px;background:#d9534f;color:#fff;font-size:12px;line-height:18px;text-align:center}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .reqrow .rst.wait{background:#5b4210;color:#ffd98a}}
+:root[data-theme="dark"] .reqrow .rst.wait{background:#5b4210;color:#ffd98a}

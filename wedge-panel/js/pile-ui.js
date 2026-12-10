@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210060744";
-import { pileSheet } from "./pile-draw.js?v=20261210060744";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210060744";
-import { download } from "./pdf.js?v=20261210060744";
-import { esc } from "./draw2d.js?v=20261210060744";
-import { getSession, canEdit } from "./auth.js?v=20261210060744";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210060744";
-import { db } from "./db.js?v=20261210060744";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210060744";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210060744";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210061051";
+import { pileSheet } from "./pile-draw.js?v=20261210061051";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210061051";
+import { download } from "./pdf.js?v=20261210061051";
+import { esc } from "./draw2d.js?v=20261210061051";
+import { getSession, canEdit } from "./auth.js?v=20261210061051";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210061051";
+import { db } from "./db.js?v=20261210061051";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210061051";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210061051";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -167,9 +167,54 @@ async function loadTracker() {
     rows.forEach((r) => {
       const b = document.createElement("button"); b.type = "button"; b.style.cssText = "display:block;width:100%;text-align:left;margin:3px 0";
       b.textContent = (r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)") + " — " + r.items.length + " รายการ";
-      b.onclick = async () => { if (!(await guardUnsaved())) return; curJobId = null; curCode = r.code ? String(r.code).replace(/^RMC_/, "") : null; curReq = r._rowId || null; lastSaved = ""; showQueue(fromTracker(r)); jmsg(""); }; box.appendChild(b);
+      b.onclick = () => pickRequest(r); box.appendChild(b);
     });
   } catch (e) { msg.textContent = "ดึงรายการขอไม่สำเร็จ: " + (e.message || e); }
+}
+// เลือกคำขอมาเขียนแบบ (ใช้ทั้งปุ่ม "ดึงจากรายการขอ" และแท็บ "คำขอ")
+async function pickRequest(r) {
+  if (!(await guardUnsaved())) return;
+  setMode("pile");
+  curJobId = null; curCode = r.code ? String(r.code).replace(/^RMC_/, "") : null; curReq = r._rowId || null; lastSaved = ""; showQueue(fromTracker(r)); jmsg("");
+}
+// ---- แท็บ "คำขอ": ดูว่ามีคำขอไหนเข้ามา อันไหนยังไม่ได้เขียนแบบ (อ่านอย่างเดียว) ----
+const REQ_ST = { received: "รอเขียนแบบ", drawn: "เขียนแบบเสร็จ รอส่ง สย.", sent: "ส่ง สย. แล้ว รอ PDF กลับ", pdf_back: "ได้ PDF กลับ รอตรวจ", revise: "ส่งแก้กลับ รอ สย.", pdf_ok: "ตรวจผ่านแล้ว รอเอกสารตัวจริง", original: "ได้เอกสารตัวจริง (จบงาน)", cancel: "ยกเลิก" };
+const REQ_GROUPS = [["received", "รอเขียนแบบ", ["received"]], ["drawn", "เขียนแล้ว รอส่ง สย.", ["drawn"]], ["sy", "อยู่ที่ สย.", ["sent", "pdf_back", "revise", "pdf_ok"]], ["done", "จบงาน", ["original"]], ["cancel", "ยกเลิก", ["cancel"]], ["all", "ทั้งหมด", null]];
+let reqRows = [], reqFilter = "received", reqJobs = new Map();
+async function loadReqTab() {
+  const msg = $("reqMsg"); msg.textContent = "กำลังโหลดคำขอ…";
+  try {
+    const { data, error } = await db().from("pile_calc_requests").select("id,data,updated_at").order("updated_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    reqRows = (data || []).filter((x) => x.data && Array.isArray(x.data.items)).map((x) => ({ ...x.data, _rowId: x.id, _upd: x.updated_at }));
+    try { reqJobs = new Map((await listPileJobs(200)).filter((j) => j.data && j.data.req).map((j) => [j.data.req, j.id])); } catch (e) { reqJobs = new Map(); }
+    renderReqTab();
+  } catch (e) { msg.textContent = "โหลดคำขอไม่สำเร็จ: " + (e.message || e); }
+}
+function reqItemTxt(i) {
+  const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), L = parseFloat(i.length) || 0;
+  return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + L + " ม." + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : "");
+}
+function renderReqTab() {
+  const cnt = (g) => reqRows.filter((r) => !g[2] || g[2].includes(r.status)).length, wait = reqRows.filter((r) => r.status === "received").length;
+  $("reqBadge").hidden = !wait; $("reqBadge").textContent = String(wait);
+  $("reqChips").innerHTML = "";
+  REQ_GROUPS.forEach((g) => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("aria-selected", reqFilter === g[0] ? "true" : "false"); b.textContent = g[1] + " (" + cnt(g) + ")"; b.onclick = () => { reqFilter = g[0]; renderReqTab(); }; $("reqChips").appendChild(b); });
+  const grp = REQ_GROUPS.find((g) => g[0] === reqFilter) || REQ_GROUPS[0];
+  let rows = reqRows.filter((r) => !grp[2] || grp[2].includes(r.status));
+  const when = (r) => (r.history && r.history[0] && +r.history[0].t) || Date.parse(r._upd) || 0;
+  rows = grp[0] === "received" ? rows.sort((a, b) => when(a) - when(b)) : rows; // รอเขียนแบบ: เก่าสุดขึ้นก่อน (ค้างนานสุด)
+  $("reqMsg").textContent = grp[0] === "received" ? (rows.length ? "คำขอที่ยังไม่ได้เขียนแบบ " + rows.length + " งาน (เรียงจากค้างนานสุด)" : "ไม่มีคำขอที่รอเขียนแบบ") : rows.length + " งาน";
+  const box = $("reqList"); box.innerHTML = "";
+  rows.forEach((r) => {
+    const d = document.createElement("div"); d.className = "reqrow";
+    const t = when(r), dt = t ? new Date(t).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "", items = r.items.slice(0, 3).map(reqItemTxt).join(" • ") + (r.items.length > 3 ? " …+" + (r.items.length - 3) : "");
+    d.innerHTML = '<div class="rmain"><div class="rt">' + esc((r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)")) + '</div><div class="rs"><span class="rst' + (r.status === "received" ? " wait" : "") + '">' + esc(REQ_ST[r.status] || r.status || "-") + "</span>" + esc([r.owner, r.requester ? "ผู้ขอ: " + r.requester : "", dt].filter(Boolean).join(" • ")) + '</div><div class="rs">' + esc(items) + "</div></div>";
+    const jid = reqJobs.get(r._rowId);
+    if (r.status === "received") { const b = document.createElement("button"); b.type = "button"; b.className = "pri"; b.textContent = "เขียนแบบ"; b.onclick = () => pickRequest(r); d.appendChild(b); }
+    else if (jid) { const b = document.createElement("button"); b.type = "button"; b.textContent = "เปิดงานที่เขียนแล้ว"; b.onclick = async () => { if (!(await guardUnsaved())) return; openJob(jid); }; d.appendChild(b); }
+    box.appendChild(d);
+  });
 }
 function fromTracker(r) {
   const piles = r.items.map((i) => {
@@ -422,13 +467,15 @@ async function pdf(withBlow = true) {
 }
 
 function setMode(m) {
-  const pile = m === "pile";
-  $("wallWrap").hidden = pile; $("pileWrap").hidden = !pile;
-  $("m-wall").setAttribute("aria-selected", pile ? "false" : "true");
+  const pile = m === "pile", req = m === "req";
+  $("wallWrap").hidden = pile || req; $("pileWrap").hidden = !pile; $("reqWrap").hidden = !req;
+  $("m-wall").setAttribute("aria-selected", m === "wall" ? "true" : "false");
   $("m-pile").setAttribute("aria-selected", pile ? "true" : "false");
-  $("appTitle").textContent = pile ? "เขียนแบบเสาเข็ม" : "ออกแบบแผ่นกันดินหัวลิ่ม";
+  $("m-req").setAttribute("aria-selected", req ? "true" : "false");
+  $("appTitle").textContent = pile ? "เขียนแบบเสาเข็ม" : req ? "คำขอรายการคำนวณเสาเข็ม" : "ออกแบบแผ่นกันดินหัวลิ่ม";
   try { sessionStorage.setItem(MKEY, m); } catch (e) {}
   if (pile) render();
+  if (req) loadReqTab();
 }
 
 // เลื่อนล้อเมาส์บนช่องตัวเลขที่โฟกัสอยู่ ห้ามเปลี่ยนค่า
@@ -453,7 +500,8 @@ export function initPile() {
   $("bPilePdf").onclick = () => exp(true); $("bPileDraw").onclick = () => exp(false); $("bPileBook").onclick = pdfBook; // มีรายการเสา = ส่งออกทั้งชุด ไม่มี = ส่งออกเสาในฟอร์ม
   $("preqTpl").onclick = () => { $("preq").value = TEMPLATE; $("preqMsg").textContent = "แก้ข้อความตัวอย่างนี้ แล้วกด อ่านข้อความ (หรือส่งตัวอย่างนี้ให้หน้างานกรอก)"; try { navigator.clipboard.writeText(TEMPLATE); } catch (e) {} };
   $("preqGo").onclick = readReq; $("preqDb").onclick = loadTracker; $("bPjSave").onclick = saveJob; $("bPjNew").onclick = newJob; $("bPjLink").onclick = linkJob; jmsg("");
-  $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile");
+  $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile"); $("m-req").onclick = () => setMode("req"); $("reqRefresh").onclick = loadReqTab;
+  loadReqTab(); // จำนวนคำขอที่รอเขียนแบบบนแท็บ (ป้ายแดง)
   // ขึ้นหน้าแบบเสาเข็มก่อนเสมอ (ไม่จำโหมดที่ใช้ครั้งก่อน) ยกเว้นเปิดจากลิงก์โครงการแผ่นกันดิน (#p-...)
   const hh = location.hash.slice(1), m = /^p-[a-z0-9]+$/.test(hh) ? "wall" : "pile";
   setMode(m === "wall" ? "wall" : "pile");
