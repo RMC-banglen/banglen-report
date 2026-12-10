@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261210061645">
+<meta name="app-version" content="20261210061924">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261210061645">
+<link rel="stylesheet" href="css/app.css?v=20261210061924">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -55,10 +55,22 @@
 <div class="userbar"><a href="../" id="backLink">← รายงานการผลิต</a><span id="uName"></span><span class="ro" id="roTag" hidden>ดูอย่างเดียว</span><button type="button" id="bOut">ออก</button></div>
 </header>
 <nav class="modes" aria-label="เลือกโปรแกรม"><button type="button" id="m-pile" aria-selected="true">แบบเสาเข็ม</button><button type="button" id="m-wall" aria-selected="false">แผ่นกันดิน</button><button type="button" id="m-req" aria-selected="false">คำขอ <span id="reqBadge" class="rbadge" hidden></span></button></nav>
-<div class="wrap" id="reqWrap" hidden>
-<aside>
+<div id="reqWrap" class="reqwrap" hidden>
+<div class="reqhead"><h2>คำขอรายการคำนวณเสาเข็ม</h2><div class="btns"><button type="button" class="pri" id="reqNewBtn">＋ ขอใหม่</button><button type="button" id="reqRefresh">รีเฟรช</button></div></div>
+<div class="reqchips" id="reqChips" role="tablist"></div>
+<p class="hint" id="reqMsg"></p>
+<div id="reqList"></div>
+</div>
+<div id="nrDlg" class="nrdlg" hidden role="dialog" aria-modal="true" aria-label="ขอรายการคำนวณใหม่"><div class="nrbox">
+<div class="nrtop"><h2>ขอรายการคำนวณใหม่</h2><button type="button" class="iconbtn" id="nrClose" aria-label="ปิด">✕</button></div>
+
+<fieldset><legend>วางข้อความคำขอ</legend>
+<textarea id="nrText" rows="6" placeholder="วางข้อความที่ขอมาตรงนี้ (คัดลอกจากไลน์ได้เลย)" style="width:100%;box-sizing:border-box"></textarea>
+<div class="btns"><button type="button" class="pri" id="nrRead">อ่านข้อความ</button></div>
+<p class="hint" id="nrReadMsg">อ่านแล้วระบบเติมข้อมูลลงฟอร์มด้านล่างให้ ตรวจแก้ได้ก่อนกดบันทึกคำขอ</p>
+</fieldset>
 <fieldset><legend>กรอกคำขอใหม่</legend>
-<p class="hint" style="margin:0 0 6px">กรอกเองเมื่อไม่มีข้อความจากไลน์ • บันทึกแล้วคำขอขึ้นในรายการทางขวา สถานะ "รอเขียนแบบ"</p>
+<p class="hint" style="margin:0 0 6px">บันทึกแล้วคำขอขึ้นในรายการทางขวา สถานะ "รอเขียนแบบ"</p>
 <label for="nrPj">ชื่อโครงการ</label><input id="nrPj" type="text" placeholder="ชื่อโครงการ">
 <label for="nrOw">เจ้าของโครงการ</label><input id="nrOw" type="text" placeholder="เจ้าของโครงการ">
 <label for="nrLo">สถานที่ก่อสร้าง</label><input id="nrLo" type="text" placeholder="สถานที่ก่อสร้าง">
@@ -72,14 +84,8 @@
 <div class="btns"><button type="button" class="pri" id="nrSave">บันทึกคำขอ</button><button type="button" id="nrClear">ล้างฟอร์ม</button></div>
 <p class="hint" id="nrMsg"></p>
 </fieldset>
-</aside>
-<main>
-<div class="reqhead"><h2>คำขอรายการคำนวณเสาเข็ม</h2><button type="button" id="reqRefresh">รีเฟรช</button></div>
-<div class="reqchips" id="reqChips" role="tablist"></div>
-<p class="hint" id="reqMsg"></p>
-<div id="reqList"></div>
-</main>
-</div>
+
+</div></div>
 <div class="wrap" id="wallWrap">
 <aside>
 <form id="f" autocomplete="off" onsubmit="return false">
@@ -221,6 +227,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261210061645"></script>
+<script type="module" src="js/ui.js?v=20261210061924"></script>
 </body>
 </html>
