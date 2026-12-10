@@ -250,7 +250,7 @@ export const SHOULDER_STD = { a: 0.2, b: 0.1, bars: 3, d: 12, cover: 0.05 }; // 
 // วัสดุ (ลวด ปลอก เหล็กเดือย แผ่นเหล็ก): I-15/18/22/26 ยึดตามไฟล์ บ่อตะกั่ว • I-30/35 (และสี่เหลี่ยม/หกเหลี่ยม) ยึดตาม แบบโรงงาน.dxf (ผู้ใช้สั่ง)
 // cy = ลวดห่างผิวแนวตั้ง, ex = ลวดแรกห่างขอบข้าง, wp = ระยะระหว่างลวด (มม.) • plate = ความหนาแผ่นเหล็กหัวต่อ (มม.) • fac = มาตรฐานโรงงาน
 // dowel: { n, d (มม.), len (ม.), k: "DB" | "RB" } • rows = แยกชนิดแถวบน/ล่าง (เช่น I-22: บน 2-RB9 ล่าง 2-DB12 ยาว 0.40)
-const FAC = { std: "มาตรฐานโรงงาน", stdTh: "โรงงาน", fac: true, shoulder: true, extras: false, lift: 0.207, minL: 1 };
+const FAC = { std: "มาตรฐานโรงงาน", stdTh: "โรงงาน", fac: true, shoulder: true, extras: true, lift: 0.207, minL: 1 };
 const RB9 = { n: 4, d: 9, len: 0.3, k: "RB" }, DB12x5 = { n: 5, d: 12, len: 0.3 }, DB16x5 = { n: 5, d: 16, len: 0.4 };
 const MIX22 = { n: 4, d: 12, len: 0.4, k: "DB", rows: { top: { d: 9, k: "RB", len: 0.3 }, bot: { d: 12, k: "DB", len: 0.4 } } };
 const DB12x4L = { n: 4, d: 12, len: 0.4 };
