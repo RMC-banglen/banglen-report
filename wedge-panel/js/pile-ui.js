@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210064201";
-import { pileSheet } from "./pile-draw.js?v=20261210064201";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210064201";
-import { download } from "./pdf.js?v=20261210064201";
-import { esc } from "./draw2d.js?v=20261210064201";
-import { getSession, canEdit } from "./auth.js?v=20261210064201";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210064201";
-import { db } from "./db.js?v=20261210064201";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210064201";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210064201";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210064730";
+import { pileSheet } from "./pile-draw.js?v=20261210064730";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210064730";
+import { download } from "./pdf.js?v=20261210064730";
+import { esc } from "./draw2d.js?v=20261210064730";
+import { getSession, canEdit } from "./auth.js?v=20261210064730";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210064730";
+import { db } from "./db.js?v=20261210064730";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210064730";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210064730";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -75,7 +75,7 @@ function syncUi() {
   if ($("pmHint")) { const L0 = num("pL"), n0 = Math.round(L0 / 1.5), ok = L0 > 0 && Math.abs(n0 * 1.5 - L0) < 1e-6; $("pmHint").style.color = mc && L0 > 0 && !ok ? "#c00000" : ""; $("pmHint").textContent = !mc ? "ติ๊กเมื่อเสาเป็นท่อนสั้นละ 1.5 ม. ต่อกัน (ความยาวรวมต้องหาร 1.5 ลงตัว)" : !(L0 > 0) ? "ใส่ความยาวรวม" : ok ? `${L0} ม. = ${n0} ท่อน × 1.5 ม.` : `${L0} ม. หาร 1.5 ไม่ลงตัว — ใกล้สุด ${Math.max(3, Math.floor(L0 / 1.5) * 1.5)} หรือ ${Math.ceil(L0 / 1.5) * 1.5} ม.`; } renderSplitRows(); $("pjHint").textContent = full ? "" : (pnVal() >= 2 ? "เสา 2 ท่อนขึ้นไป มีหัวต่อเชื่อม (แผ่นเหล็กและเหล็กเดือย) ทุกรอยต่อ" : "ท่อนเดี่ยว ไม่มีหัวต่อเชื่อม");
   const sc = PILE_SECTIONS[$("psec").value], noSh = !(sc && sc.shoulder); if (noSh) $("psh").checked = false; $("pshBox").hidden = full || noSh; // บ่ามีเฉพาะหน้าตัดที่มีแบบบ่า
   $("pxBox").hidden = full || (sc && sc.extras === false); $("pshAtBox").hidden = !$("psh").checked || full || noSh;
-  if ((sc && sc.fac) || mc) $("pxBox").hidden = true; // เสาโรงงานยังไม่รองรับเหล็กเสริมพิเศษ
+  if (mc) $("pxBox").hidden = true; // ไมโครไพล์ (ท่อนสั้น 1.5 ม.) ไม่มีเหล็กเสริมพิเศษ • เสาโรงงานใส่ได้เหมือน มอก.
   if ($("pwBox")) { const hasW = !!(sc && sc.rules.some((x) => x.wires)); $("pwBox").hidden = full || !hasW; if (!hasW) $("pWires").value = ""; } // I-15 โรงงาน: เลือกลวด 3 หรือ 4 เส้น
   const L = num("pL");
 }
