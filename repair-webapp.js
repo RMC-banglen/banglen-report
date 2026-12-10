@@ -731,13 +731,21 @@ function pileDropCm(v, l) {   // "ยก 0.25 ม." = 25 ซม. (ค่าน�
 function pileLeadStrip(l) {
   return String(l).replace(/^\s*(?:ขอ|รบกวน(?:ขอ)?)?\s*รายการ\s*คำนวณ\s*(?:เสาเข็ม)?\s*[-–:：]*\s*(?=(?:ชื่อ)?(?:โ?ครงการ|ชื่องาน))/, '');
 }
+function pileAutoSplit(L, n) {   // แบ่งความยาวเสาต่อเชื่อมเท่ากันเป็นเมตรเต็ม เศษไปท่อนท้าย (เหมือนโปรแกรมเขียนแบบ: 17 → 8+9, 21 → 10+11)
+  var base = Math.floor(L / n + 1e-9), a = [], i, extra;
+  for (i = 0; i < n; i++) a.push(base);
+  extra = Math.round((L - base * n) * 100) / 100;
+  for (i = n - 1; i >= 0 && extra >= 1 - 1e-9; i--) { a[i] += 1; extra = Math.round((extra - 1) * 100) / 100; }
+  a[n - 1] = Math.round((a[n - 1] + extra) * 100) / 100;
+  return a;
+}
 function pileSpec(i) {   // บรรทัดเสาในข้อความตอบรับ: ขนาด ยาว ท่อน มาตรฐาน เหล็กเสริม ค่าตอก (เหมือนแท็บ "คำขอ" ในโปรแกรมเขียนแบบ)
   var n = parseFloat(String(i.size).replace(/,/g, '')), cm = isNaN(n) ? '?' : Math.round(n < 1 ? n * 100 : n);
   var len = parseFloat(String(i.length).replace(/,/g, ''));
   var segN = parseInt(i.segCount, 10), segL = String(i.segLen || '');
   var s = (i.section || 'I') + '-' + cm + ' ยาว ' + (isNaN(len) ? '?' : len) + ' ม.';
   if (i.micro || i.joint === 'micro') s += ' ไมโครไพล์' + (segN > 1 ? ' ' + segN + ' ท่อน' : '');
-  else if (i.joint === 'joined') s += ' ' + (segN > 1 ? segN : 2) + ' ท่อน' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : '');
+  else if (i.joint === 'joined') { var nPc = segN > 1 ? Math.min(3, segN) : 2; s += ' ' + nPc + ' ท่อน' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : (len > 0 ? ' (' + pileAutoSplit(len, nPc).join('+') + ')' : '')); }
   if (i.std === 'factory') s += ' โรงงาน';
   if (i.qty) s += ' × ' + i.qty + ' ต้น';
   if (String(i.dowel || '').trim()) s += ' เหล็กเสริม ' + String(i.dowel).trim();
