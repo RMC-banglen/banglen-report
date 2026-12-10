@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // อ่านข้อความคำขอรายการคำนวณเสาเข็ม (จากกลุ่มเทเลแกรม) + ใบคำนวณ blow count (สูตร Danish)
-import { autoSplit } from "./pile-calc.js?v=20261210060111";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261210060111";
-import { esc } from "./draw2d.js?v=20261210060111";
+import { autoSplit } from "./pile-calc.js?v=20261210060507";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261210060507";
+import { esc } from "./draw2d.js?v=20261210060507";
 
 // พื้นที่หน้าตัด A (ตร.ซม.) และเส้นรอบรูป P (ซม.) ของเสา มอก.
 export const AP = { T18: [275, 89], T22: [386, 105], T26: [489, 126], T30: [660, 145], T35: [880, 180], T40: [1240, 197.5],
@@ -126,7 +126,16 @@ export function parseRequest(text, secs) {
     // จำนวนลวด PC (เสาที่เลือกได้ เช่น I-15 โรงงาน 3 หรือ 4 เส้น): "ลวด 3 เส้น" / "4 เส้น"
     let wires = 0; const wm = body.match(/(?:ลวด|wire|pc)[^\d\n]{0,8}(\d)\s*เส้น|(\d)\s*เส้น/i); if (wm) wires = +(wm[1] || wm[2]);
     if (secs[key] && secs[key].rules.some((x) => x.wires)) { if (!(wires === 3 || wires === 4)) { asks.push("ไม่ระบุจำนวนลวด PC (3 หรือ 4 เส้น) ระบบใช้ตามความยาวเสา"); wires = 0; } } else wires = 0;
-    piles.push({ section: key, sizeCm, kind, L, pieces, split, W, Qa, H, noBlow, wires, errs, asks });
+    // เหล็กเสริมพิเศษ: "4DB12x3ม" / "4-DB16 x 6 ม." / "เหล็กเสริม 2DB20" (ไม่ระบุความยาว = ยาวเท่าท่อน) • ใส่ท่อนที่สั้นที่สุดตามค่าเริ่มต้นของระบบ
+    const extras = [], DBS = [10, 12, 16, 20, 25], exRe = /(\d+)\s*[-–]?\s*(?:DB|ดีบี)\s*(\d{2})(?:\s*[xX×*]\s*(\d+(?:\.\d+)?))?/gi;
+    for (const em of body.matchAll(exRe)) {
+      const cnt = +em[1], d = +em[2], len = em[3] ? n(em[3]) : 0;
+      if (!DBS.includes(d)) { errs.push("เหล็กเสริม DB" + d + " ไม่มีขนาดนี้ในระบบ (ใช้ DB" + DBS.join("/") + ")"); continue; }
+      if (!(cnt >= 1)) continue;
+      if (len > L) errs.push("เหล็กเสริม " + cnt + "-DB" + d + " ยาว " + len + " ม. เกินความยาวเสา");
+      extras.push({ d, n: cnt, len, pieces: 0 });
+    }
+    piles.push({ section: key, sizeCm, kind, L, pieces, split, W, Qa, H, noBlow, wires, extras, errs, asks });
   });
   return { project, piles, notes };
 }

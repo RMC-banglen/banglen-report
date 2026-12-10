@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210060111";
-import { pileSheet } from "./pile-draw.js?v=20261210060111";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210060111";
-import { download } from "./pdf.js?v=20261210060111";
-import { esc } from "./draw2d.js?v=20261210060111";
-import { getSession, canEdit } from "./auth.js?v=20261210060111";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210060111";
-import { db } from "./db.js?v=20261210060111";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210060111";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210060111";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210060507";
+import { pileSheet } from "./pile-draw.js?v=20261210060507";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210060507";
+import { download } from "./pdf.js?v=20261210060507";
+import { esc } from "./draw2d.js?v=20261210060507";
+import { getSession, canEdit } from "./auth.js?v=20261210060507";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210060507";
+import { db } from "./db.js?v=20261210060507";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210060507";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210060507";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -209,7 +209,7 @@ function showQueue(r) {
     const pl = p.pieces > 6 ? `ไมโครไพล์ ${p.pieces} ท่อน × ${Math.round((p.L / p.pieces) * 100) / 100} ม.` : p.pieces > 1 ? (p.split || autoSplit(p.L, p.pieces)).join("+") : "ท่อนเดี่ยว";
     const b = document.createElement("button"); b.type = "button"; b.className = "preqrow";
     b.style.cssText = "display:block;width:100%;text-align:left;margin:3px 0";
-    b.textContent = (p.errs.length ? "⚠ " : "") + (i + 1) + ". " + (p.kind === "T" ? "I" : "S") + "-" + p.sizeCm + " ยาว " + p.L + " ม. (" + pl + ")" + (p.noBlow ? " ไม่มีค่าใบ blow" : " ตุ้ม " + p.W + " Qa " + p.Qa + " ยก " + p.H) + (p.errs.length ? " — " + p.errs.join(", ") : "");
+    b.textContent = (p.errs.length ? "⚠ " : "") + (i + 1) + ". " + (p.kind === "T" ? "I" : "S") + "-" + p.sizeCm + " ยาว " + p.L + " ม. (" + pl + ")" + ((p.extras || []).length ? " เหล็กเสริม " + p.extras.map((e) => e.n + "-DB" + e.d + (e.len ? "x" + e.len + "ม." : "")).join(" ") : "") + (p.noBlow ? " ไม่มีค่าใบ blow" : " ตุ้ม " + p.W + " Qa " + p.Qa + " ยก " + p.H) + (p.errs.length ? " — " + p.errs.join(", ") : "");
     b.onclick = () => { if (!PILE_SECTIONS[p.section]) return; syncActive(); loadPile(p, proj); }; box.appendChild(b);
   });
   msg.textContent = queue.length ? "พบ " + queue.length + " ต้น กดแถวเพื่อดูแบบ" : "ไม่พบรายการเสา (ต้องมีบรรทัดแบบ I 0.22×19.00 ม.)";
