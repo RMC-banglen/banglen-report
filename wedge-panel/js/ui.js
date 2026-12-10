@@ -1,16 +1,16 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอ: ฟอร์ม ผลคำนวณ แท็บ บันทึกโครงการ ส่งออก — ตรรกะคำนวณอยู่ใน calc.js ทั้งหมด
-import { STD, HS, MAX_STACK, PILES } from "./standards.js?v=20261210060638";
+import { STD, HS, MAX_STACK, PILES } from "./standards.js?v=20261210060744";
 import {
   calcProject, calcDirect, allocateTables, productionPlan, nf, splitSpans, stackOptions, stackCountTxt, suggestHeights, STDH, standardSpec, fmt, f2, f3,
-} from "./calc.js?v=20261210060638";
-import { barName as NM, PIPE_NAME as PN, DEFAULT_TRUCK_KG } from "./standards.js?v=20261210060638";
-import { panelSheet, jointSvg, remark3d, shoulderRemark, esc } from "./draw2d.js?v=20261210060638";
-import { createViews } from "./view3d.js?v=20261210060638";
-import { initPile } from "./pile-ui.js?v=20261210060638";
-import { makePdf } from "./pdf.js?v=20261210060638";
-import { getSession, showLogin, logout, canUse, canEdit, syncSession } from "./auth.js?v=20261210060638";
-import { listProjects, getProject, saveProject, deleteProject } from "./db.js?v=20261210060638";
+} from "./calc.js?v=20261210060744";
+import { barName as NM, PIPE_NAME as PN, DEFAULT_TRUCK_KG } from "./standards.js?v=20261210060744";
+import { panelSheet, jointSvg, remark3d, shoulderRemark, esc } from "./draw2d.js?v=20261210060744";
+import { createViews } from "./view3d.js?v=20261210060744";
+import { initPile } from "./pile-ui.js?v=20261210060744";
+import { makePdf } from "./pdf.js?v=20261210060744";
+import { getSession, showLogin, logout, canUse, canEdit, syncSession } from "./auth.js?v=20261210060744";
+import { listProjects, getProject, saveProject, deleteProject } from "./db.js?v=20261210060744";
 
 const $ = (id) => document.getElementById(id);
 // ช่องจำนวนเต็มที่แสดงลูกน้ำคั่นหลักพัน (class "thou"): โฟกัส = ตัดลูกน้ำให้แก้ง่าย ออกจากช่อง = ใส่ลูกน้ำ
