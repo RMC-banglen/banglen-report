@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210061924";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210062122";
 
 let client = null;
 export function db() {
@@ -92,10 +92,24 @@ export function applyDrawn(d, code, by, now = Date.now()) {
 export function newRequestData({ id, project, owner = "", location = "", requester = "", items, by = "", now = Date.now() }) {
   return { id, code: null, drop: "", check: null, items, owner, hammer: "", status: "received", history: [{ t: now, by, note: "กรอกคำขอจากโปรแกรมเขียนแบบ", status: "received" }], lineRaw: "", project, location, requester: requester || by, revisions: 0 };
 }
+// ---- แจ้งเตือนเทเลแกรม: ส่งเหตุการณ์ไปที่ Apps Script (รูปแบบเดียวกับที่หน้าติดตามส่ง) ----
+// events: [{ status, code, project, owner, location, spec, by, note }] • ไม่ส่งเมื่อเปิดจากเครื่อง (localhost) หรือนอกเบราว์เซอร์ กันเทสต์ยิงข้อความเข้ากลุ่มจริง
+export const reqSpecTxt = (items) => (items || []).map((i) => { const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz); return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + (parseFloat(i.length) || 0) + " ม." + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : ""); }).join(", ");
+export const pileEventBody = (events) => JSON.stringify({ kind: "pile_calc_event", events });
+export function notifyPileEvents(events) {
+  try {
+    const loc = typeof window !== "undefined" && window.location;
+    if (!PILE_NOTIFY_URL || !loc || !/^https?:$/.test(loc.protocol) || ["localhost", "127.0.0.1", "[::1]"].includes(loc.hostname)) return false;
+    fetch(PILE_NOTIFY_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: pileEventBody(events), keepalive: true }).catch(() => {});
+    return true;
+  } catch (e) { return false; }
+}
+const evOf = (d, status, by, note) => ({ status, code: d.code || "", project: d.project || "", owner: d.owner || "", location: d.location || "", spec: reqSpecTxt(d.items), by: by || "", note: note || "" });
 export async function createRequest(data, by) {
   const { data: ins, error } = await db().from(TABLE_REQUESTS).insert({ id: data.id, data, updated_at: new Date().toISOString(), updated_by: by || null }).select("id");
   if (error) throw error;
   if (!ins || !ins.length) throw new Error("ฐานข้อมูลไม่ให้เพิ่มคำขอ (ไม่มีสิทธิ์)");
+  notifyPileEvents([evOf(data, "received", by)]); // แจ้งกลุ่ม: มีคำขอใหม่
   return data.id;
 }
 export async function markRequestDrawn(rowId, code, by) {
@@ -108,6 +122,7 @@ export async function markRequestDrawn(rowId, code, by) {
   const { data: upd, error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString() }).eq("id", rowId).select("id");
   if (e2) throw e2;
   if (!upd || !upd.length) throw new Error("ฐานข้อมูลไม่ให้แก้ตารางคำขอ (ไม่มีสิทธิ์)");
+  if (row.data.status === "received") notifyPileEvents([evOf(next, "drawn", by)]); // แจ้งกลุ่ม: เขียนแบบ/คำนวณเสร็จแล้ว (เฉพาะตอนเปลี่ยนจาก received จริง)
   return next.code;
 }
 // job = { code, project:{pj,ow,lo}, piles:[...] } คืน id

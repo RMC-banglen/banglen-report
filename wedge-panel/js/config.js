@@ -5,3 +5,6 @@ export const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdX
 export const SESSION_KEY = 'wt_user'; // ชื่อคีย์ sessionStorage เดียวกับเว็บเดิม
 export const PERM_KEY = 'wedgepanel'; // คีย์สิทธิ์ใน tab_perms
 export const TABLE_PROJECTS = 'wedge_panel_projects';
+
+// ที่อยู่ Apps Script ที่รับเหตุการณ์คำขอรายการคำนวณเสาเข็ม แล้วส่งแจ้งเตือนเทเลแกรม (ตัวเดียวกับที่หน้าติดตามใช้)
+export const PILE_NOTIFY_URL = "https://script.google.com/macros/s/AKfycbynYrtXTDrW08y83aravCnOfgGC-tiJDVyZIgqGGKf56u2zphvCA0ERFjDYWc8TB3XU/exec";
