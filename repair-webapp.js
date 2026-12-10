@@ -215,6 +215,7 @@ function sb(method, path, payload, returnRows) {
 // กติกาเดียวกับแดชบอร์ด: เกินกำหนด / ใกล้ถึง (รอบนับวัน = ล่วงหน้า 3 วัน, รอบเดือน/ปี = ล่วงหน้า 30 วัน)
 // หมวด "เปลี่ยนเมื่อชำรุด" ไม่เตือน · ส่งวันละครั้ง 08:00 (ตั้งด้วย setup) — กลุ่มหลักยังได้เตือนตามเดิม ไม่ได้ย้าย
 var DASHBOARD_URL = 'https://rmc-banglen.github.io/banglen-report/';
+var PILE_TRACK_URL = 'https://rmc-banglen.github.io/banglen-report/wedge-panel/#req';   // แท็บ "คำขอ" ในโปรแกรมเขียนแบบเสาเข็ม
 function routineCheck() {
   var res = sb('get', 'calibration_items?select=id,name,category,interval_type,interval_value,next_cal_date,responsible');
   if (res.getResponseCode() >= 300) { Logger.log('routineCheck: ' + res.getContentText()); return; }
@@ -313,15 +314,15 @@ function thDate(v) {
 var PILE_SLA = { draw: 1, send: 1, pdf: 2, original: 7 };  // วัน — ให้ตรงกับค่าตั้งในหน้า pile-calc-request
 var PILE_MSG = {
   received: ['🆕', 'คำขอคำนวณเสาเข็มใหม่', function () { return pileDueHint(); }],
-  drawn:    ['✏️', 'เขียนแบบ/คำนวณเสร็จแล้ว', function () { return 'ต่อไป: ส่ง zip ให้ สย.'; }],
-  sent:     ['📤', 'ส่ง zip ให้ สย. แล้ว', function () { return '⏱ รอ PDF กลับภายใน ' + PILE_SLA.pdf + ' วัน'; }],
+  drawn:    ['✏️', 'เขียนแบบ/คำนวณเสร็จแล้ว', function () { return 'ต่อไป: ส่ง PDF ให้ สย.'; }],
+  sent:     ['📤', 'ส่ง PDF ให้ สย. แล้ว', function () { return '⏱ รอเอกสารตัวจริงภายใน ' + PILE_SLA.original + ' วัน'; }],
   pdf_back: ['📥', 'ได้ PDF กลับจาก สย. แล้ว', function () { return pileDueHintCheck(); }],
   pdf_ok:   ['✅', 'ตรวจ PDF ผ่านแล้ว', function () { return '⏱ รอเอกสารตัวจริงภายใน ' + PILE_SLA.original + ' วัน'; }],
   revise:   ['↩️', 'ส่งแก้กลับ สย.', function () { return '⏱ รอ สย. ส่งคืนภายใน ' + PILE_SLA.pdf + ' วัน'; }],
   original: ['🏁', 'ได้เอกสารตัวจริงแล้ว — จบงาน', function () { return ''; }],
   cancel:   ['🚫', 'ยกเลิกงาน', function () { return ''; }]
 };
-var PILE_STL = { received: 'รับคำขอแล้ว', drawn: 'เขียนแบบ/คำนวณเสร็จ', sent: 'ส่ง zip ให้ สย. แล้ว', pdf_back: 'ได้ PDF กลับแล้ว — รอตรวจ', pdf_ok: 'ตรวจ PDF ผ่าน', revise: 'ส่งแก้กลับ สย.', original: 'ได้เอกสารตัวจริงแล้ว', cancel: 'ยกเลิก' };
+var PILE_STL = { received: 'รับคำขอแล้ว', drawn: 'เขียนแบบ/คำนวณเสร็จ', sent: 'ส่ง PDF ให้ สย. แล้ว', pdf_back: 'ได้ PDF กลับแล้ว — รอตรวจ', pdf_ok: 'ตรวจ PDF ผ่าน', revise: 'ส่งแก้กลับ สย.', original: 'ได้เอกสารตัวจริงแล้ว', cancel: 'ยกเลิก' };
 function pileChat() {
   return PropertiesService.getScriptProperties().getProperty('PILE_CHAT_ID') || TELEGRAM_CHAT_PILE;
 }
@@ -368,7 +369,7 @@ function notifyPileCalc(d) {
     });
     var hint = m[2](); if (hint) L.push('\n' + hint);
     if (by) L.push('โดย ' + esc(by));
-    L.push('<a href="' + DASHBOARD_URL + '">👉 เปิดหน้าติดตาม (เมนู อื่นๆ → ขอรายการคำนวณเสาเข็ม)</a>');
+    L.push('<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ (โปรแกรมเขียนแบบ)</a>');
     sendPile(L.join('\n'));
   });
 }
@@ -410,7 +411,7 @@ function pileAge(ms) {
 function pileOverdueRule(st) {
   return {
     drawn:    [PILE_SLA.send, 'เขียนแบบเสร็จแล้ว แต่ยังไม่ส่ง สย.', 'f'],
-    sent:     [PILE_SLA.pdf, 'สย. ยังไม่ส่ง PDF กลับ', 's'],
+    sent:     [PILE_SLA.original, 'ยังไม่ได้รับเอกสารตัวจริง', 's'],
     revise:   [PILE_SLA.pdf, 'ส่งแก้กลับแล้ว สย. ยังไม่ส่งคืน', 's'],
     pdf_ok:   [PILE_SLA.original, 'ยังไม่ได้รับเอกสารตัวจริง', 's']
   }[st];
@@ -424,7 +425,7 @@ function pileIsOverdue(r, now) {
 }
 var PILE_ORDER = ['received', 'drawn', 'sent', 'pdf_back', 'revise', 'pdf_ok'];
 var PILE_WAIT = {
-  received: '🏭 รอเขียนแบบ/คำนวณ', drawn: '🏭 เขียนเสร็จ รอส่ง สย.', sent: '📮 ส่ง สย. แล้ว รอ PDF กลับ',
+  received: '🏭 รอเขียนแบบ/คำนวณ', drawn: '🏭 เขียนเสร็จ รอส่ง PDF ให้ สย.', sent: '📮 ส่ง สย. แล้ว รอเอกสารตัวจริง',
   pdf_back: '🏭 ได้ PDF แล้ว รอตรวจ', revise: '📮 ส่งแก้กลับ รอ สย.', pdf_ok: '📮 ตรวจผ่านแล้ว รอเอกสารตัวจริง'
 };
 function pileLoadAll() {
@@ -497,7 +498,7 @@ function pileCalcDaily(force) {
     if (list.length > 10) L.push('… และอีก ' + (list.length - 10) + ' งาน');
   });
   if (tail) L.push(tail);
-  L.push('\nดูรายละเอียด: ' + DASHBOARD_URL + '\n(เมนู อื่นๆ → ขอรายการคำนวณเสาเข็ม)');
+  L.push('\nดูรายละเอียด: ' + PILE_TRACK_URL + '\n(แท็บ คำขอ ในโปรแกรมเขียนแบบ)');
   pileSendChunks(L);
 }
 // 15:00 เตือนก่อนครบ 16:00 · 16:00 เตือนงานที่เลยกำหนด (ยังไม่เขียนแบบ/คำนวณเสร็จ) — วันละครั้ง/ช่วง, จันทร์–เสาร์
@@ -538,8 +539,8 @@ function pileCalcDeadlineCheck(forceSlot) {
   };
   section('🏭 ยังเขียนแบบ/คำนวณไม่เสร็จ', draw, 'เข้ามาเมื่อ');
   section('🏭 ได้ PDF กลับแล้ว ยังไม่ตรวจ', chk, 'PDF มาเมื่อ');
-  L.push(slot === 'OVER' ? '\nช่วยเร่ง: กด "เขียนแบบ/คำนวณเสร็จ" หรือ "ตรวจผ่าน / ส่งแก้กลับ สย." ในหน้าติดตาม' : '\nช่วยเร่งให้เสร็จก่อน 16:00 น.');
-  L.push('<a href="' + DASHBOARD_URL + '">👉 เปิดหน้าติดตาม</a>');
+  L.push(slot === 'OVER' ? '\nช่วยเร่ง: เขียนแบบแล้วกด "บันทึกงาน" ในโปรแกรมเขียนแบบ (แท็บ คำขอ)' : '\nช่วยเร่งให้เสร็จก่อน 16:00 น.');
+  L.push('<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ</a>');
   pileSendChunks(L);
 }
 // ทดสอบสรุปเช้า: กด Run → ส่งสรุปสถานะเข้ากลุ่มทันที (ไม่สนว่ากี่โมง) — ถ้ารัน pileCalcDaily ตรงๆ นอกเวลา 08:00–11:59 จะไม่ส่งอะไร
@@ -825,7 +826,7 @@ function handlePileText(m, text, sender) {
       mg.data.edits = (mg.data.edits || []).concat([{ t: Date.now(), by: sender, note: 'แก้จากข้อความ Telegram: ' + mg.changes.join(' · ') }]);
       var up = sb('patch', 'pile_calc_requests?id=eq.' + encodeURIComponent(dup.id), { data: mg.data, updated_at: new Date().toISOString(), updated_by: sender || 'Telegram' });
       if (up.getResponseCode() >= 300) { Logger.log('pile intake patch: ' + up.getContentText()); sendPile('⚠️ แก้คำขอเดิมไม่ได้ (' + up.getResponseCode() + ') ลองส่งใหม่อีกครั้ง', m.message_id); return; }
-      sendPile('✏️ <b>แก้คำขอเดิมให้แล้ว</b> (งานยังไม่เริ่มทำ)\n' + head + '\n' + chTxt + '\n<a href="' + DASHBOARD_URL + '">👉 เปิดหน้าติดตาม</a>', m.message_id);
+      sendPile('✏️ <b>แก้คำขอเดิมให้แล้ว</b> (งานยังไม่เริ่มทำ)\n' + head + '\n' + chTxt + '\n<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ</a>', m.message_id);
       return;
     }
     sendPile('⚠️ <b>มีคำขอนี้อยู่แล้ว แต่ข้อมูลต่างจากในระบบ — ไม่ได้แก้ทับ</b>\n' + head + '\nสถานะ: ' + esc(PILE_STL[dup.status] || dup.status) + ' (งานเริ่มแล้ว)\nข้อความใหม่ต่างจากในระบบ:\n' + chTxt + '\nถ้าต้องแก้ ให้ฝ่ายผลิตแก้ในหน้าติดตาม (ปุ่ม "แก้ไข" ในรายละเอียดงาน)', m.message_id);
@@ -846,7 +847,7 @@ function handlePileText(m, text, sender) {
   if (nr.requester) L.push('   ผู้ขอ: ' + esc(nr.requester));
   L.push('\n' + pileDueHint());
   L.push('ถ้าอ่านผิด แก้ได้ในหน้าติดตาม');
-  L.push('<a href="' + DASHBOARD_URL + '">👉 เปิดหน้าติดตาม (เมนู อื่นๆ → ขอรายการคำนวณเสาเข็ม)</a>');
+  L.push('<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ (โปรแกรมเขียนแบบ)</a>');
   sendPile(L.join('\n'), m.message_id);
 }
 // ── รายงานโฟร์แมน: ข้อความ "แจ้งเสาเฟล" ในกลุ่ม → บันทึกเข้าตาราง foreman_reports (แท็บ "รายงานโฟร์แมน") ──────────
