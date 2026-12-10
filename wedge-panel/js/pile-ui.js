@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210071527";
-import { pileSheet } from "./pile-draw.js?v=20261210071527";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210071527";
-import { download } from "./pdf.js?v=20261210071527";
-import { esc } from "./draw2d.js?v=20261210071527";
-import { getSession, canEdit } from "./auth.js?v=20261210071527";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210071527";
-import { db } from "./db.js?v=20261210071527";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210071527";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210071527";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210071652";
+import { pileSheet } from "./pile-draw.js?v=20261210071652";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210071652";
+import { download } from "./pdf.js?v=20261210071652";
+import { esc } from "./draw2d.js?v=20261210071652";
+import { getSession, canEdit } from "./auth.js?v=20261210071652";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210071652";
+import { db } from "./db.js?v=20261210071652";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210071652";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210071652";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -96,6 +96,22 @@ function renderSplitRows() {
 }
 
 let tmr; const sched = () => { clearTimeout(tmr); tmr = setTimeout(render, 150); };
+// แท็บสลับ "แบบเสา / ใบ blow": ดูใบ blow บนหน้าจอได้เลย (มีเมื่อใส่ตุ้ม Qa ยก ครบ • ตุ้ม 2 ตัว = 2 ใบ)
+let pView = "draw";
+function renderViewTabs(inp) {
+  const tabs = $("pViewTabs"), bx = $("pileBlow");
+  const bl = !inp.section || inp.full || !(inp.L > 0) ? [] : blowItems(inp).filter((b) => b.W > 0 && b.H > 0 && b.Qa > 0);
+  tabs.hidden = !bl.length; $("pTabB2").hidden = bl.length < 2; $("pTabB1").textContent = bl.length > 1 ? "ใบ blow ตุ้มที่ 1" : "ใบ blow";
+  if (!bl.length || (pView === "blow2" && bl.length < 2)) pView = bl.length ? "blow1" : "draw";
+  tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", b.dataset.v === pView ? "true" : "false"));
+  const drawing = pView === "draw";
+  $("pileSheet").hidden = !drawing; bx.hidden = drawing;
+  if (!drawing) {
+    const bi = bl[pView === "blow2" ? 1 : 0];
+    bx.innerHTML = '<div class="blz">' + blowSheet(bi, secName(inp.section), inp.project, pieceLensOf(inp)) + "</div>";
+    const z = Math.min(1, Math.max(0.3, (bx.clientWidth - 12) / 794)), el = bx.firstChild; el.style.zoom = String(z);
+  }
+}
 function render() {
   syncUi();
   const inp = read();
@@ -103,6 +119,7 @@ function render() {
     $("pileSheet").innerHTML = ""; $("pileWarn").innerHTML = '<div class="al w">เลือกหน้าตัดเสาและใส่ความยาว เพื่อเขียนแบบ</div>';
     $("bPilePdf").disabled = true; $("bPileDraw").disabled = true; $("bPileBook").disabled = true;
     try { localStorage.setItem(DKEY, JSON.stringify({ ...inp, _job: curJobId })); } catch (e) {}
+    pView = "draw"; renderViewTabs(inp);
     return;
   }
   const plan = planPile(inp);
@@ -111,6 +128,7 @@ function render() {
   $("pileWarn").innerHTML = empty ? '<div class="al w">ใส่ความยาวเสา (ม.) เพื่อเขียนแบบ</div>' : plan.warn.map((w) => `<div class="al w">${esc(w)}</div>`).join("");
   $("bPilePdf").disabled = empty; $("bPileDraw").disabled = empty; $("bPileBook").disabled = empty;
   try { localStorage.setItem(DKEY, JSON.stringify({ ...inp, _job: curJobId })); } catch (e) {}
+  renderViewTabs(inp);
 }
 
 // ตรา: html2canvas วาดรูปที่อ้างไฟล์ใน SVG ไม่ได้ ต้องฝังเป็น data URL ตอนส่งออก PDF
@@ -631,6 +649,7 @@ export function initPile() {
   $("bPilePdf").onclick = () => exp(true); $("bPileDraw").onclick = () => exp(false); $("bPileBook").onclick = pdfBook; // มีรายการเสา = ส่งออกทั้งชุด ไม่มี = ส่งออกเสาในฟอร์ม
   $("preqTpl").onclick = () => { $("preq").value = TEMPLATE; $("preqMsg").textContent = "แก้ข้อความตัวอย่างนี้ แล้วกด อ่านข้อความ (หรือส่งตัวอย่างนี้ให้หน้างานกรอก)"; try { navigator.clipboard.writeText(TEMPLATE); } catch (e) {} };
   $("preqGo").onclick = readReq; $("preqDb").onclick = loadTracker; $("bPjSave").onclick = saveJob; $("bPjNew").onclick = newJob; $("bPjLink").onclick = linkJob; jmsg("");
+  $("pViewTabs").querySelectorAll("button").forEach((b) => { b.onclick = () => { pView = b.dataset.v; render(); }; });
   $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile"); $("m-req").onclick = () => setMode("req"); $("nrAdd").onclick = () => { nrItems.push(nrNew()); renderNr(); }; const nrOpen = () => { $("nrDlg").hidden = false; document.body.style.overflow = "hidden"; $("nrText").focus(); }, nrClose = () => { $("nrDlg").hidden = true; document.body.style.overflow = ""; };
   $("reqNewBtn").onclick = () => { nrResetNew(); nrOpen(); }; $("nrClose").onclick = nrClose; document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("nrDlg").hidden) nrClose(); });
   window.__nrClose = nrClose; window.__nrOpen = nrOpen;

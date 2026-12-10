@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261210071527">
+<meta name="app-version" content="20261210071652">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261210071527">
+<link rel="stylesheet" href="css/app.css?v=20261210071652">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -219,7 +219,7 @@
 <fieldset><legend>บันทึกงาน</legend><div class="actions"><button type="button" class="pri" id="bPjSave">บันทึกงาน</button><button type="button" id="bPjNew">เริ่มงานใหม่</button><button type="button" id="bPjLink" hidden>คัดลอกลิงก์งาน</button></div><div class="msg" id="pjMsg"></div><div class="projlist" id="pjList"></div></fieldset>
 <fieldset><legend>ส่งออก</legend><div class="btns"><button type="button" class="pri" id="bPileBook">PDF รูปเล่ม (รายการคำนวณ + แบบ + blow)</button><button type="button" id="bPilePdf">PDF แบบ + blow count</button><button type="button" id="bPileDraw">PDF เฉพาะแบบ</button></div><p class="hint" id="pileMsg"></p></fieldset>
 </aside>
-<main><div id="pileWarn"></div><div id="pileSheet" class="pilesheet"></div></main>
+<main><div id="pileWarn"></div><div class="ptabs" id="pViewTabs" role="tablist" hidden><button type="button" data-v="draw" aria-selected="true">แบบเสา</button><button type="button" data-v="blow1" aria-selected="false" id="pTabB1">ใบ blow</button><button type="button" data-v="blow2" aria-selected="false" id="pTabB2" hidden>ใบ blow ตุ้มที่ 2</button></div><div id="pileSheet" class="pilesheet"></div><div id="pileBlow" class="pileblow" hidden></div></main>
 </div>
 <div class="deny" id="deny" hidden>บัญชีนี้ไม่มีสิทธิ์ใช้หน้าออกแบบและเขียนแบบ<br><button type="button" id="bDenyOut" style="margin-top:12px">ออกจากระบบ</button></div>
 <div class="credit">สร้างโดย นุกูล ยอดเทียน • บริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด</div>
@@ -227,6 +227,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261210071527"></script>
+<script type="module" src="js/ui.js?v=20261210071652"></script>
 </body>
 </html>

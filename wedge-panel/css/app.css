@@ -245,3 +245,11 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 /* มือถือ: กดรัวๆ ไม่ให้หน้าซูมเข้า (ปิดซูมแตะสองครั้ง) แต่ยังซูมสองนิ้วได้ */
 html,body,button,a,select,label,summary,input[type="checkbox"],input[type="radio"],.chips button,.modes button,.reqrow button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button,.modes button{-webkit-user-select:none;user-select:none}
+/* แท็บสลับ แบบเสา / ใบ blow บนหน้าเขียนแบบ */
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ptabs button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.ptabs button[aria-selected="true"]{background:var(--primary);border-color:var(--primary);color:#fff}
+.pileblow{overflow:auto;background:#fff;border-radius:10px;padding:4px}
+.pileblow .blz{width:794px;transform-origin:top left}
+/* คำสั่งซ่อน (hidden) ต้องชนะสไตล์ display ของคลาสเสมอ (กันหน้าต่าง/แท็บที่ควรซ่อนโผล่ค้าง) */
+[hidden]{display:none !important}
