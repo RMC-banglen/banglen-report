@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // อ่านข้อความคำขอรายการคำนวณเสาเข็ม (จากกลุ่มเทเลแกรม) + ใบคำนวณ blow count (สูตร Danish)
-import { autoSplit } from "./pile-calc.js?v=20261210060507";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261210060507";
-import { esc } from "./draw2d.js?v=20261210060507";
+import { autoSplit } from "./pile-calc.js?v=20261210060638";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261210060638";
+import { esc } from "./draw2d.js?v=20261210060638";
 
 // พื้นที่หน้าตัด A (ตร.ซม.) และเส้นรอบรูป P (ซม.) ของเสา มอก.
 export const AP = { T18: [275, 89], T22: [386, 105], T26: [489, 126], T30: [660, 145], T35: [880, 180], T40: [1240, 197.5],
@@ -126,18 +126,56 @@ export function parseRequest(text, secs) {
     // จำนวนลวด PC (เสาที่เลือกได้ เช่น I-15 โรงงาน 3 หรือ 4 เส้น): "ลวด 3 เส้น" / "4 เส้น"
     let wires = 0; const wm = body.match(/(?:ลวด|wire|pc)[^\d\n]{0,8}(\d)\s*เส้น|(\d)\s*เส้น/i); if (wm) wires = +(wm[1] || wm[2]);
     if (secs[key] && secs[key].rules.some((x) => x.wires)) { if (!(wires === 3 || wires === 4)) { asks.push("ไม่ระบุจำนวนลวด PC (3 หรือ 4 เส้น) ระบบใช้ตามความยาวเสา"); wires = 0; } } else wires = 0;
-    // เหล็กเสริมพิเศษ: "4DB12x3ม" / "4-DB16 x 6 ม." / "เหล็กเสริม 2DB20" (ไม่ระบุความยาว = ยาวเท่าท่อน) • ใส่ท่อนที่สั้นที่สุดตามค่าเริ่มต้นของระบบ
-    const extras = [], DBS = [10, 12, 16, 20, 25], exRe = /(\d+)\s*[-–]?\s*(?:DB|ดีบี)\s*(\d{2})(?:\s*[xX×*]\s*(\d+(?:\.\d+)?))?/gi;
-    for (const em of body.matchAll(exRe)) {
-      const cnt = +em[1], d = +em[2], len = em[3] ? n(em[3]) : 0;
-      if (!DBS.includes(d)) { errs.push("เหล็กเสริม DB" + d + " ไม่มีขนาดนี้ในระบบ (ใช้ DB" + DBS.join("/") + ")"); continue; }
-      if (!(cnt >= 1)) continue;
-      if (len > L) errs.push("เหล็กเสริม " + cnt + "-DB" + d + " ยาว " + len + " ม. เกินความยาวเสา");
-      extras.push({ d, n: cnt, len, pieces: 0 });
-    }
+    const exr = parseExtras(body, L); errs.push(...exr.errs); const extras = exr.extras;
     piles.push({ section: key, sizeCm, kind, L, pieces, split, W, Qa, H, noBlow, wires, extras, errs, asks });
   });
   return { project, piles, notes };
+}
+
+
+// ---- เหล็กเสริมพิเศษ (DB): รับหลายสำนวนที่คนพิมพ์ ----
+// "4DB12x3ม" • "4-DB12 ยาว 3 ม." • "4 เส้น DB12 x 3 เมตร" • "DB12 4 เส้น ยาว 3 ม" • "4Ø12x3m" • "เสริมเหล็กข้ออ้อย 12 มม. 4 เส้น 3 ม" • "เสริม 2DB20" (ไม่ระบุยาว = ยาวเท่าท่อน)
+// ท่อน: "ท่อนที่ 1" "ท่อนบน/แรก" = 1 • "ท่อนล่าง/ท่อนที่ 2" = 2 • "ทุกท่อน/ทั้งสองท่อน" = ทุกท่อน • ไม่ระบุ = ท่อนที่สั้นที่สุด (ค่าเริ่มต้นของฟอร์ม)
+const EX_DB = [10, 12, 16, 20, 25];
+export function parseExtras(body, L) {
+  const t = String(body || "").replace(/เมตร/g, "ม").replace(/[×✕✖]/g, "x").replace(/ข้ออ้อย|ดีบี/g, (m) => (m === "ดีบี" ? "DB" : "ข้ออ้อย"));
+  const hasHint = /เสริม|ข้ออ้อย|DB|Ø|ø|∅|Φ|φ/i.test(t);
+  const tokRe = /(?:DB|Ø|ø|∅|Φ|φ)\s*\.?\s*(\d{2})(?!\d)|(\d{2})\s*(?:มม\.?|mm)(?![\d.])/gi;
+  const toks = [...t.matchAll(tokRe)].filter((m) => m[1] || (hasHint && /เสริม|ข้ออ้อย/.test(t)));
+  const extras = [], errs = [];
+  toks.forEach((m, i) => {
+    const d = +(m[1] || m[2]), at = m.index, end = at + m[0].length;
+    // ขอบเขตของเหล็กชุดนี้: ตั้งแต่ตัวคั่นก่อนหน้า (บรรทัดใหม่ , ; และ) หรือจบโทเคนก่อนหน้า ถึงตัวคั่นถัดไป หรือโทเคนถัดไป
+    const prevEnd = i ? toks[i - 1].index + toks[i - 1][0].length : 0, nextAt = i + 1 < toks.length ? toks[i + 1].index : t.length;
+    let from = Math.max(prevEnd, t.lastIndexOf("\n", at) + 1), to = nextAt;
+    const cut = t.slice(end, to).search(/[\n,;]|\sและ\s/); if (cut >= 0) to = end + cut;
+    const before = t.slice(from, at), after = t.slice(end, to);
+    // จำนวนเส้น: ตัวเลขติดหน้าโทเคน ("4DB12" "4-DB12" "4 เส้น DB12") ไม่งั้นหลังโทเคนที่มีคำว่า เส้น/ต้น/ตัว ("DB12 4 เส้น" "DB12 x4")
+    let cnt = 0, rest = after;
+    const cb = before.match(/(\d+)\s*(?:เส้น|ต้น|ตัว)?\s*[-–x*]?\s*(?:เหล็กเสริม|เหล็ก|เสริม)?\s*$/i);
+    if (cb) cnt = +cb[1];
+    else {
+      const ca = after.match(/^\s*(?:[-–@x*]\s*|จำนวน\s*)?(\d+)\s*(?:เส้น|ต้น|ตัว)/i) || after.match(/^\s*[xX*]\s*(\d+)(?!\s*(?:\.|ม))(?=\s|$)/);
+      if (ca) { cnt = +ca[1]; rest = after.slice(ca[0].length); }
+    }
+    // ความยาว: "x3ม" "ยาว 3 ม." "@3ม" หรือเลขตามด้วย ม/m ("4DB12 3 ม")
+    let len = 0;
+    const lm = rest.match(/(?:ยาว|[xX*@])\s*(\d+(?:\.\d+)?)\s*(?:ม\.?|m\b)?/) || rest.match(/(\d+(?:\.\d+)?)\s*(?:ม\.?|m\b)/i);
+    if (lm && !/^\s*(?:เส้น|ต้น|ตัว)/.test(rest.slice(lm.index + lm[0].length))) len = +lm[1];
+    if (/เต็มท่อน|ตลอดท่อน|ยาวเท่าท่อน|ตลอดแนว/.test(before + after)) len = 0;
+    // ท่อนที่ใส่
+    const scope = before + " " + after; let pieces = 0;
+    const pm = scope.match(/ท่อนที่\s*(\d)(?!\d)|ท่อน\s*(\d)(?![\d.+ม])/);
+    if (/ทุกท่อน|ทั้ง\s*(?:สอง|2|สาม|3)?\s*ท่อน|ทั้งหมด|ทุกต้น/.test(scope)) pieces = -1;
+    else if (pm) pieces = +(pm[1] || pm[2]);
+    else if (/ท่อนบน|ท่อนแรก|ท่อนหัว/.test(scope)) pieces = 1;
+    else if (/ท่อนล่าง|ท่อนท้าย|ท่อนปลาย|ท่อนสอง/.test(scope)) pieces = 2;
+    if (!EX_DB.includes(d)) { errs.push("เหล็กเสริม DB" + d + " ไม่มีขนาดนี้ในระบบ (ใช้ DB" + EX_DB.join("/") + ")"); return; }
+    if (!(cnt >= 1)) { errs.push("เหล็กเสริม DB" + d + " ไม่ระบุจำนวนเส้น"); return; }
+    if (len > L) errs.push("เหล็กเสริม " + cnt + "-DB" + d + " ยาว " + len + " ม. เกินความยาวเสา");
+    extras.push({ d, n: cnt, len, pieces });
+  });
+  return { extras, errs };
 }
 
 // ผลคำนวณ Danish: S (ซม./ครั้ง), จำนวนครั้ง/10 ซม. และ/30 ซม.
