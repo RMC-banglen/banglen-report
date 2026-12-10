@@ -745,7 +745,7 @@ function pileSpec(i) {   // บรรทัดเสาในข้อควา�
   var segN = parseInt(i.segCount, 10), segL = String(i.segLen || '');
   var s = (i.section || 'I') + '-' + cm + ' ยาว ' + (isNaN(len) ? '?' : len) + ' ม.';
   if (i.micro || i.joint === 'micro') s += ' ไมโครไพล์' + (segN > 1 ? ' ' + segN + ' ท่อน' : '');
-  else if (i.joint === 'joined') { var nPc = segN > 1 ? Math.min(3, segN) : 2; s += ' ' + nPc + ' ท่อน' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : (len > 0 ? ' (' + pileAutoSplit(len, nPc).join('+') + ')' : '')); }
+  else if (i.joint === 'joined') { var nPc = segN > 1 ? Math.min(3, segN) : 2; s += ' ' + nPc + ' ท่อนต่อเชื่อม' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : (len > 0 ? ' (' + pileAutoSplit(len, nPc).join('+') + ')' : '')); }
   if (i.std === 'factory') s += ' โรงงาน';
   if (i.qty) s += ' × ' + i.qty + ' ต้น';
   if (String(i.dowel || '').trim()) s += ' เหล็กเสริม ' + String(i.dowel).trim();
