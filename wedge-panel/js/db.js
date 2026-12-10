@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210055553";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS } from "./config.js?v=20261210060111";
 
 let client = null;
 export function db() {
@@ -94,8 +94,10 @@ export async function markRequestDrawn(rowId, code, by) {
   if (!row) return "missing";
   const next = applyDrawn(row.data, code, by);
   if (!next) return "same";
-  const { error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString() }).eq("id", rowId);
+  // .select() เพื่อดูว่าแก้ได้จริงกี่แถว: ฐานข้อมูลที่ไม่ให้สิทธิ์แก้จะไม่ฟ้อง error แต่ไม่แก้อะไรเลย (ได้ 0 แถว)
+  const { data: upd, error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString() }).eq("id", rowId).select("id");
   if (e2) throw e2;
+  if (!upd || !upd.length) throw new Error("ฐานข้อมูลไม่ให้แก้ตารางคำขอ (ไม่มีสิทธิ์)");
   return next.code;
 }
 // job = { code, project:{pj,ow,lo}, piles:[...] } คืน id

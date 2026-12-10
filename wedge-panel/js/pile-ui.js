@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210055553";
-import { pileSheet } from "./pile-draw.js?v=20261210055553";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210055553";
-import { download } from "./pdf.js?v=20261210055553";
-import { esc } from "./draw2d.js?v=20261210055553";
-import { getSession, canEdit } from "./auth.js?v=20261210055553";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210055553";
-import { db } from "./db.js?v=20261210055553";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210055553";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210055553";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210060111";
+import { pileSheet } from "./pile-draw.js?v=20261210060111";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210060111";
+import { download } from "./pdf.js?v=20261210060111";
+import { esc } from "./draw2d.js?v=20261210060111";
+import { getSession, canEdit } from "./auth.js?v=20261210060111";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn } from "./db.js?v=20261210060111";
+import { db } from "./db.js?v=20261210060111";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210060111";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210060111";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -297,7 +297,7 @@ async function saveJob() {
     jmsg(wasNew ? "บันทึกแล้ว รหัส " + curCode + " (" + piles.length + ' ต้น) • กด "คัดลอกลิงก์งาน" เพื่อส่งให้ทีมเปิดดู (ต้องล็อกอินก่อน)' : "บันทึกการแก้ไขแล้ว (รหัส " + curCode + ")");
     if (curReq) { // งานนี้มาจากคำขอในหน้าติดตาม: เลื่อนสถานะเป็น drawn + ใส่รหัสงาน (ไม่ถอยสถานะที่ส่งแล้ว)
       try { const r = await markRequestDrawn(curReq, curCode, (getSession() || {}).name); if (r && r !== "same" && r !== "missing") jmsg("บันทึกแล้ว รหัส " + curCode + " • แจ้งหน้าติดตามแล้ว (สถานะ: เขียนแบบแล้ว)"); }
-      catch (e) { jmsg("บันทึกงานแล้ว แต่แจ้งสถานะไปหน้าติดตามไม่สำเร็จ (รหัส " + curCode + ") กดบันทึกการแก้ไขอีกครั้งเพื่อลองใหม่"); }
+      catch (e) { jmsg("บันทึกงานแล้ว แต่แจ้งสถานะไปหน้าติดตามไม่สำเร็จ (รหัส " + curCode + "): " + (e.message || e) + " • กดบันทึกการแก้ไขอีกครั้งเพื่อลองใหม่"); }
     }
     refreshJobs(); b.disabled = false; return true;
   } catch (e) { jmsg("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"); b.disabled = false; return false; }
