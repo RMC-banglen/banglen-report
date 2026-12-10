@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210065213";
-import { pileSheet } from "./pile-draw.js?v=20261210065213";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210065213";
-import { download } from "./pdf.js?v=20261210065213";
-import { esc } from "./draw2d.js?v=20261210065213";
-import { getSession, canEdit } from "./auth.js?v=20261210065213";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210065213";
-import { db } from "./db.js?v=20261210065213";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210065213";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210065213";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210065315";
+import { pileSheet } from "./pile-draw.js?v=20261210065315";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210065315";
+import { download } from "./pdf.js?v=20261210065315";
+import { esc } from "./draw2d.js?v=20261210065315";
+import { getSession, canEdit } from "./auth.js?v=20261210065315";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210065315";
+import { db } from "./db.js?v=20261210065315";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210065315";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210065315";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -202,6 +202,14 @@ function reqLast(r) {
   const t = +l.t ? new Date(+l.t).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
   return '<div class="rs">' + esc("ล่าสุด: " + (l.note || REQ_ST[l.status] || l.status) + (l.by ? " • โดย " + l.by : "") + (t ? " • " + t : "")) + "</div>";
 }
+// ลบคำขอถาวร: ถามยืนยันชัดเจนก่อน (กู้คืนไม่ได้ ไม่แจ้งเทเลแกรม) งานเขียนแบบที่บันทึกไว้ไม่ถูกลบ
+async function reqDelete(r) {
+  const name = (r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)").slice(0, 60);
+  if (!window.confirm('ลบคำขอนี้ถาวร?\n\n"' + name + '"\nสถานะ: ' + (REQ_ST[r.status] || r.status) + "\n\nลบแล้วกู้คืนไม่ได้ และหายจากรายการคำขอ (ไม่แจ้งเทเลแกรม)\nงานเขียนแบบที่บันทึกไว้ในโปรแกรมไม่ถูกลบ")) return;
+  $("reqMsg").textContent = "กำลังลบ…";
+  try { await deleteRequest(r._rowId); await loadReqTab(); $("reqMsg").textContent = 'ลบคำขอ "' + name + '" แล้ว'; }
+  catch (e) { $("reqMsg").textContent = "ลบไม่สำเร็จ: " + (e.message || e); }
+}
 // เปลี่ยนสถานะคำขอ (ถามยืนยันก่อนเสมอ เพราะส่งแจ้งเตือนเทเลแกรมเข้ากลุ่มด้วย)
 async function reqChange(r, status, note, notify) {
   const name = (r.code ? r.code + " " : "") + (r.project || "").slice(0, 50);
@@ -232,6 +240,7 @@ function renderReqTab() {
     if (jid && r.status !== "received") mk("เปิดงานที่เขียนแล้ว", async () => { if (!(await guardUnsaved())) return; openJob(jid); });
     if (r.status !== "cancel" && r.status !== "original") mk("ยกเลิก", () => reqChange(r, "cancel", "ยกเลิกคำขอ", true));
     if (REQ_BACK[r.status]) mk(r.status === "cancel" ? "กู้คืน" : "ย้อนสถานะ", () => reqChange(r, REQ_BACK[r.status], r.status === "cancel" ? "กู้คืนคำขอ" : "ย้อนสถานะ", false));
+    if ((getSession() || {}).role === "admin") { const x = mk("ลบ", () => reqDelete(r), false); x.classList.add("danger"); } // ลบถาวร: เฉพาะผู้ดูแลระบบ
     d.appendChild(acts);
     box.appendChild(d);
   });
