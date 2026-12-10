@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210065315";
-import { pileSheet } from "./pile-draw.js?v=20261210065315";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210065315";
-import { download } from "./pdf.js?v=20261210065315";
-import { esc } from "./draw2d.js?v=20261210065315";
-import { getSession, canEdit } from "./auth.js?v=20261210065315";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210065315";
-import { db } from "./db.js?v=20261210065315";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210065315";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210065315";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210065704";
+import { pileSheet } from "./pile-draw.js?v=20261210065704";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210065704";
+import { download } from "./pdf.js?v=20261210065704";
+import { esc } from "./draw2d.js?v=20261210065704";
+import { getSession, canEdit } from "./auth.js?v=20261210065704";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210065704";
+import { db } from "./db.js?v=20261210065704";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210065704";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210065704";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -191,9 +191,9 @@ async function loadReqTab() {
     renderReqTab();
   } catch (e) { msg.textContent = "โหลดคำขอไม่สำเร็จ: " + (e.message || e); }
 }
-function reqItemTxt(i) {
-  const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), L = parseFloat(i.length) || 0;
-  return (i.section === "S" ? "S-" : "I-") + cm + " ยาว " + L + " ม." + (i.std === "factory" ? " โรงงาน" : "") + (+i.qty > 1 ? " ×" + i.qty : "");
+function reqItemTxt(i, r) {
+  const hammer = i.hammer || (r && r.hammer) || "", drop = i.drop || (r && r.drop) || "", blow = [hammer ? "ตุ้ม " + hammer : "", i.qa ? "Qa " + i.qa : "", drop ? "ยก " + drop : ""].filter(Boolean);
+  return reqSpecTxt([i]) + (blow.length ? " • " + blow.join(" ") : " • ไม่มีค่าใบ blow");
 }
 // บรรทัดล่าสุดของประวัติ: "เปลี่ยนเป็น … โดย … เมื่อ …" (ไม่แสดงถ้ามีแค่ขั้นรับคำขอ)
 function reqLast(r) {
@@ -231,8 +231,8 @@ function renderReqTab() {
   const box = $("reqList"); box.innerHTML = "";
   rows.forEach((r) => {
     const d = document.createElement("div"); d.className = "reqrow";
-    const t = when(r), dt = t ? new Date(t).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "", items = r.items.slice(0, 3).map(reqItemTxt).join(" • ") + (r.items.length > 3 ? " …+" + (r.items.length - 3) : "");
-    d.innerHTML = '<div class="rmain"><div class="rt">' + esc((r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)")) + '</div><div class="rs"><span class="rst' + (r.status === "received" ? " wait" : "") + '">' + esc(REQ_ST[r.status] || r.status || "-") + "</span>" + esc([r.owner, r.requester ? "ผู้ขอ: " + r.requester : "", dt].filter(Boolean).join(" • ")) + '</div><div class="rs">' + esc(items) + "</div>" + reqLast(r) + "</div>";
+    const t = when(r), dt = t ? new Date(t).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "", items = r.items.map((x, k) => '<div class="rs rit">' + (r.items.length > 1 ? (k + 1) + ". " : "") + esc(reqItemTxt(x, r)) + "</div>").join("");
+    d.innerHTML = '<div class="rmain"><div class="rt">' + esc((r.code ? r.code + " " : "") + (r.project || "(ไม่มีชื่อโครงการ)")) + '</div><div class="rs"><span class="rst' + (r.status === "received" ? " wait" : "") + '">' + esc(REQ_ST[r.status] || r.status || "-") + "</span>" + esc([r.owner, r.requester ? "ผู้ขอ: " + r.requester : "", dt].filter(Boolean).join(" • ")) + "</div>" + (r.location ? '<div class="rs">' + esc("สถานที่: " + r.location) + "</div>" : "") + items + reqLast(r) + "</div>";
     const jid = reqJobs.get(r._rowId), acts = document.createElement("div"); acts.className = "ract";
     const mk = (txt, fn, pri) => { const x = document.createElement("button"); x.type = "button"; if (pri) x.className = "pri"; x.textContent = txt; x.onclick = fn; acts.appendChild(x); return x; };
     if (r.status === "received") mk("เขียนแบบ", () => pickRequest(r), true);

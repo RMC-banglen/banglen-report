@@ -236,3 +236,4 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 @media (max-width:640px){.reqrow .ract{flex-direction:row;flex-wrap:wrap;width:100%}}
 .nrdlg[hidden]{display:none}
 .reqrow .ract button.danger{border-color:#c0504d;color:#e5736f}
+.reqrow .rit{color:var(--ink)}
