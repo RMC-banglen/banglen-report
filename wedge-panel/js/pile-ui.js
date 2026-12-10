@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261201081007";
-import { pileSheet } from "./pile-draw.js?v=20261201081007";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261201081007";
-import { download } from "./pdf.js?v=20261201081007";
-import { esc } from "./draw2d.js?v=20261201081007";
-import { getSession, canEdit } from "./auth.js?v=20261201081007";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261201081007";
-import { db } from "./db.js?v=20261201081007";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261201081007";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261201081007";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052243";
+import { pileSheet } from "./pile-draw.js?v=20261210052243";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210052243";
+import { download } from "./pdf.js?v=20261210052243";
+import { esc } from "./draw2d.js?v=20261210052243";
+import { getSession, canEdit } from "./auth.js?v=20261210052243";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052243";
+import { db } from "./db.js?v=20261210052243";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052243";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052243";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -108,23 +108,6 @@ function render() {
   $("pileWarn").innerHTML = empty ? '<div class="al w">ใส่ความยาวเสา (ม.) เพื่อเขียนแบบ</div>' : plan.warn.map((w) => `<div class="al w">${esc(w)}</div>`).join("");
   $("bPilePdf").disabled = empty; $("bPileDraw").disabled = empty; $("bPileBook").disabled = empty;
   try { localStorage.setItem(DKEY, JSON.stringify({ ...inp, _job: curJobId })); } catch (e) {}
-}
-
-function restore() {
-  try {
-    const d = JSON.parse(localStorage.getItem(DKEY) || "null");
-    if (!d) return;
-    $("psec").value = [...$("psec").options].some((o) => o.value === d.section) ? d.section : "";
-    $("pL").value = d.L || "";
-    $("ppj").value = (d.project && d.project.pj) || ""; $("pow").value = (d.project && d.project.ow) || ""; $("plo").value = (d.project && d.project.lo) || "";
-    const r = d._raw || {};
-    const pt = document.querySelector(`input[name="pt"][value="${r.pt || "len"}"]`);
-    if (pt) pt.checked = true; $("pnS").value = String(Math.min(3, Math.max(1, +r.pn || 1))); if ($("pMicro")) $("pMicro").checked = !!r.micro;
-    splits = Array.isArray(r.splits) ? r.splits.map((v) => (+v > 0 ? String(v) : "")) : []; // บ่า: ไม่กู้ค่าจากร่าง — เข้าหน้าใหม่ทุกครั้งต้องไม่ติ๊กบ่า (ติ๊กเองเมื่อมีบ่าเท่านั้น)
-    $("psh").checked = false; $("pshAt").value = "";
-    const bw = d.blow || {}; $("pW").value = bw.W || ""; $("pQa").value = bw.Qa || ""; $("pH").value = bw.H || "";
-    extras = (d.extras || []).map((e) => ({ d: +e.d || 16, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 }));
-  } catch (e) {}
 }
 
 // ตรา: html2canvas วาดรูปที่อ้างไฟล์ใน SVG ไม่ได้ ต้องฝังเป็น data URL ตอนส่งออก PDF
@@ -445,7 +428,9 @@ document.addEventListener("wheel", (e) => { const t = e.target; if (t && t.tagNa
 export function initPile() {
   if (started) return; started = true;
   $("psec").innerHTML = '<option value="">— เลือกหน้าตัดเสา —</option>' + Object.values(PILE_SECTIONS).filter((s) => !s.draft || /[?&]draft/.test(location.search)).sort((a, b) => (a.fac ? 1 : 0) - (b.fac ? 1 : 0) || (a.geo.sq ? 1 : 0) - (b.geo.sq ? 1 : 0) || a.geo.B - b.geo.B).map((s) => `<option value="${s.key}">${s.menu || s.label} ${s.fac ? "โรงงาน" : "มอก."} (${s.size} ม.)</option>`).join("");
-  restore(); renderExtras();
+  // เข้าหน้าเขียนแบบเสาเข็มทุกครั้ง เริ่มใหม่ ไม่กู้งานค้างจากครั้งก่อน (เปิดงานที่บันทึกไว้ได้จากรายการงาน หรือลิงก์ #pile-… เท่านั้น)
+  try { localStorage.removeItem(DKEY); } catch (e) {}
+  renderExtras();
   ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH"].forEach((id) => $(id).addEventListener("input", sched));
   $("pL").addEventListener("input", renderExtras); // ความยาวท่อนเปลี่ยน → ตัวเลือกท่อนของเหล็กเสริมอัปเดต
   ["psh", "psec"].forEach((id) => $(id).addEventListener("change", render));
