@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052629";
-import { pileSheet } from "./pile-draw.js?v=20261210052629";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210052629";
-import { download } from "./pdf.js?v=20261210052629";
-import { esc } from "./draw2d.js?v=20261210052629";
-import { getSession, canEdit } from "./auth.js?v=20261210052629";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052629";
-import { db } from "./db.js?v=20261210052629";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052629";
-import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052629";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210052702";
+import { pileSheet } from "./pile-draw.js?v=20261210052702";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210052702";
+import { download } from "./pdf.js?v=20261210052702";
+import { esc } from "./draw2d.js?v=20261210052702";
+import { getSession, canEdit } from "./auth.js?v=20261210052702";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject } from "./db.js?v=20261210052702";
+import { db } from "./db.js?v=20261210052702";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210052702";
+import { askList, parseRequest, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210052702";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -357,7 +357,7 @@ async function pdfBook() {
       step(); await addPage(doc, calcPage1(p, project, c, logo, { cap: !!($("pShowCap") && $("pShowCap").checked) }), false, true);
       if (!PILE_SECTIONS[p.section].fac) { step(); await addPage(doc, calcPage2(p, project, c, logo), false, true); } // มาตรฐานโรงงาน: ไม่แสดงเหล็กปลอก/หัวเชื่อม
       step(); await addPage(doc, pileSheet(plan, logo).replace('width="100%"', 'width="1188" height="840"'), false, false); // แบบเป็นหน้า A4 แนวนอน เปิดดูตรงๆ ไม่ต้องหมุนหน้า
-      for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) { step(); await addPage(doc, blowSheet(bi, secName(inp.section), project, plan.pieces.map((q) => q.len)), false, true); }
+      for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) { step(); await addPage(doc, blowSheet(bi, secName(inp.section), project, pieceLensOf(inp)), false, true); }
     }
     download(((curCode ? curCode + " " : "") + (jobLabel(project) || "รูปเล่ม") + ".pdf").replace(/[\\/:*?"<>|]/g, ""), doc.output("blob"));
     msg.textContent = "ดาวน์โหลดแล้ว " + piles.length + " ต้น" + "";
@@ -378,7 +378,7 @@ async function pdfAll(withBlow = true) {
       msg.textContent = "กำลังสร้าง PDF… " + (i + 1) + "/" + ok.length;
       const inp = pileInputOf(ok[i], ok[i].project), plan = planPile(inp);
       await addPage(doc, pileSheet(plan, await logoData()).replace('width="100%"', 'width="1188" height="840"'), first); first = false;
-      if (withBlow) for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
+      if (withBlow) for (const bi of blowItems(inp)) if (bi.W > 0 && bi.H > 0 && bi.Qa > 0) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, pieceLensOf(inp)), false, true);
     }
     const pj = jobLabel(ok[0].project).slice(0, 60) || "คำขอ";
     download(((curCode ? curCode + " " : "") + pj + ".pdf").replace(/[\/:*?"<>|]/g, ""), doc.output("blob"));
@@ -406,7 +406,7 @@ async function pdf(withBlow = true) {
     await document.fonts.ready;
     const doc = new window.jspdf.jsPDF({ unit: "pt", format: "a4", orientation: "landscape" });
     await addPage(doc, pileSheet(plan, await logoData()).replace('width="100%"', 'width="1188" height="840"'), true);
-    if (withBlow && !inp.full) for (const bi of blowItems(inp)) if (bi.W && bi.Qa && bi.H) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, plan.pieces.map((q) => q.len)), false, true);
+    if (withBlow && !inp.full) for (const bi of blowItems(inp)) if (bi.W && bi.Qa && bi.H) await addPage(doc, blowSheet(bi, secName(inp.section), inp.project, pieceLensOf(inp)), false, true);
     const name = `${curCode ? curCode + " " : ""}${jobLabel(inp.project) ? jobLabel(inp.project) + " " : ""}แบบเสาเข็ม ${(PILE_SECTIONS[inp.section].menu || PILE_SECTIONS[inp.section].label)}${PILE_SECTIONS[inp.section].fac ? " โรงงาน" : ""} ${inp.full ? "แบบเต็ม" : m2(inp.L) + "ม" + fileTag(inp)}`.replace(/[\\/:*?"<>|]/g, "");
     download(name + ".pdf", doc.output("blob"));
     msg.textContent = "ดาวน์โหลดแล้ว";
