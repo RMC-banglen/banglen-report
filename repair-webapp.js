@@ -649,6 +649,11 @@ var PileParse = (function () {
       if (!it.segCount && it.segLen && it.length) it.segCount = String(Math.round(parseFloat(it.length) / parseFloat(it.segLen)));
     }
     if (!it.micro) { if (/ต\s*\/\s*ช|ตช|ต่อเชื่อม|ต่อ\s*เชื่อม|ท่อน\s*ต่อ|\d\s*ท่อน/.test(line)) it.joint = 'joined'; else it.joint = 'single'; } else it.joint = 'micro';
+    if (!it.micro) { // ระยะแต่ละท่อน "10+11" / "5+5+4" (ไม่นับเหล็กเสริม DBxx) ผลรวมต้องเท่าความยาวเสา → เก็บเป็น segLen
+      const sp = line.replace(/\d*\s*-?\s*DB\s*\d+\S*/gi, ' ').match(/(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)(?:\s*\+\s*(\d+(?:\.\d+)?))?/);
+      if (sp) { const parts = sp.slice(1).filter(Boolean).map(parseFloat), sum = parts.reduce((a, b) => a + b, 0);
+        if (parts.every(v => v > 0) && (!it.length || Math.abs(sum - parseFloat(it.length)) < 0.011)) { it.segLen = parts.join('+'); it.segCount = String(parts.length); it.joint = 'joined'; if (!it.length) it.length = String(sum); } }
+    }
     if (/โรงงาน|ธรรมดา/.test(line)) it.std = 'factory'; else if (/มอก|TIS/i.test(line)) it.std = 'tis';
     const qa = line.match(/Qa\.?\s*[=:]?\s*(\d+(?:\.\d+)?)/i) || line.match(/(\d+(?:\.\d+)?)\s*ตัน/); if (qa) it.qa = qa[1];
     const q = line.match(/(\d+)\s*ต้น/); if (q) it.qty = q[1];
@@ -673,7 +678,7 @@ var PileParse = (function () {
       if (ow) { setOwner(ow[2]); l = l.slice(0, ow.index).trim(); if (l) step(l); last = 'loc'; return; }
       step(l);
     });
-    function step(l) { let m;
+    function step(l) { let m; l = pileLeadStrip(l);
       const setLast = (k, v) => { if (d.items.length) d.items[d.items.length - 1][k] = v; else pend[k] = v; };
       if (/^(สล|สลัก|เหล็กเดือย|เสริมเหล็ก|เสริม|dowel)/i.test(l) && (m = l.match(/(\d+)\s*-?\s*(DB|RB)\s*(\d+)\s*(?:mm\.?)?\s*(?:[x×*]\s*(\d+(?:\.\d+)?))?/i))) { setLast('dowel', `${m[1]}${m[2].toUpperCase()}${m[3]}${m[4] ? '×' + parseFloat(m[4]).toFixed(2) + ' ม.' : ''}`); return; }
       if ((m = l.match(/ตุ้ม\D*?(\d+(?:\.\d+)?)/))) { setLast('hammer', m[1]); return; }
@@ -707,16 +712,28 @@ var PileParse = (function () {
   return { parseLine: parseLine, cleanProject: cleanProject, uid: uid };
 })();
 
-function pileSpec(i) {
-  var f = function (v) { var n = parseFloat(String(v).replace(/,/g, '')); return isNaN(n) ? '?' : n.toFixed(2); };
-  return (i.section || 'I') + '-' + f(i.size) + 'x' + f(i.size) + 'x' + f(i.length) + ' m.'
-    + (i.qa ? ' · Qa ' + i.qa + ' ตัน' : '') + (i.qty ? ' · ' + i.qty + ' ต้น' : '');
+// ตัดคำนำหน้า "ขอรายการคำนวณ(เสาเข็ม)" ที่อยู่ก่อนคำว่า โครงการ ในบรรทัดเดียวกัน (ให้ "ขอรายการคำนวณเสาเข็ม โครงการ XXX" นับเป็นบรรทัดชื่อโครงการ)
+function pileLeadStrip(l) {
+  return String(l).replace(/^\s*(?:ขอ|รบกวน(?:ขอ)?)?\s*รายการ\s*คำนวณ\s*(?:เสาเข็ม)?\s*[-–:：]*\s*(?=(?:ชื่อ)?(?:โ?ครงการ|ชื่องาน))/, '');
+}
+function pileSpec(i) {   // บรรทัดเสาในข้อความตอบรับ: ขนาด ยาว ท่อน มาตรฐาน เหล็กเสริม ค่าตอก (เหมือนแท็บ "คำขอ" ในโปรแกรมเขียนแบบ)
+  var n = parseFloat(String(i.size).replace(/,/g, '')), cm = isNaN(n) ? '?' : Math.round(n < 1 ? n * 100 : n);
+  var len = parseFloat(String(i.length).replace(/,/g, ''));
+  var segN = parseInt(i.segCount, 10), segL = String(i.segLen || '');
+  var s = (i.section || 'I') + '-' + cm + ' ยาว ' + (isNaN(len) ? '?' : len) + ' ม.';
+  if (i.micro || i.joint === 'micro') s += ' ไมโครไพล์' + (segN > 1 ? ' ' + segN + ' ท่อน' : '');
+  else if (i.joint === 'joined') s += ' ' + (segN > 1 ? segN : 2) + ' ท่อน' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : '');
+  if (i.std === 'factory') s += ' โรงงาน';
+  if (i.qty) s += ' × ' + i.qty + ' ต้น';
+  if (String(i.dowel || '').trim()) s += ' เหล็กเสริม ' + String(i.dowel).trim();
+  var blow = [i.hammer ? 'ตุ้ม ' + i.hammer : '', i.qa ? 'Qa ' + i.qa : '', i.drop ? 'ยก ' + i.drop : ''].filter(function (x) { return x; });
+  return s + (blow.length ? ' • ' + blow.join(' ') : ' • ไม่มีค่าใบ blow');
 }
 function pileKey(project, items) {
   return String(project || '').replace(/\s+/g, '').toLowerCase() + '|' + items.map(function (i) { return [i.section, Number(i.size), Number(i.length)].join('/'); }).join(',');
 }
 // ส่งซ้ำ: เทียบข้อความใหม่กับงานเดิม (จับคู่เสาด้วย ชนิด/ขนาด/ความยาว) — เปลี่ยนเฉพาะค่าที่ข้อความใหม่ระบุจริง ค่าที่ไม่ได้ระบุไม่ถูกลบ
-var PILE_FLD = [['std', 'มาตรฐาน'], ['joint', 'รอยต่อ'], ['dowel', 'เสริมเหล็ก'], ['hammer', 'ตุ้ม'], ['drop', 'ยก'], ['qa', 'Qa'], ['qty', 'จำนวน']];
+var PILE_FLD = [['std', 'มาตรฐาน'], ['joint', 'รอยต่อ'], ['segLen', 'ระยะท่อน'], ['dowel', 'เสริมเหล็ก'], ['hammer', 'ตุ้ม'], ['drop', 'ยก'], ['qa', 'Qa'], ['qty', 'จำนวน']];
 function pileFldText(k, v) {
   if (v == null || String(v).trim() === '') return '-';
   if (k === 'std') return v === 'factory' ? 'โรงงาน' : 'มอก.';
@@ -789,7 +806,7 @@ function handlePileMessage(m) {
   var sender = m.from ? ((m.from.first_name || '') + ' ' + (m.from.last_name || '')).trim() || m.from.username || '' : '';
   // หลายโครงการในข้อความเดียว (มีบรรทัดขึ้นต้น "โครงการ ..." ตั้งแต่ 2 บรรทัด) → แยกเป็นงานละโครงการ ข้อความก่อนโครงการแรก (เช่น ทักทาย) ไม่นับ
   var ls = text.split(/\n/), starts = [];
-  ls.forEach(function (l, i) { if (/^\s*(ชื่อ)?(โ?ครงการ|ชื่องาน)/.test(l)) starts.push(i); });
+  ls.forEach(function (l, i) { if (/^\s*(ชื่อ)?(โ?ครงการ|ชื่องาน)/.test(pileLeadStrip(l))) starts.push(i); });
   if (starts.length >= 2) {
     starts.forEach(function (st, k) { handlePileText(m, ls.slice(st, k + 1 < starts.length ? starts[k + 1] : ls.length).join('\n'), sender); });
     return;
@@ -846,7 +863,7 @@ function handlePileText(m, text, sender) {
   items.forEach(function (i) { L.push('   เสา: ' + esc(pileSpec(i))); });
   if (nr.requester) L.push('   ผู้ขอ: ' + esc(nr.requester));
   L.push('\n' + pileDueHint());
-  L.push('ถ้าอ่านผิด แก้ได้ในหน้าติดตาม');
+  L.push('ถ้าอ่านผิด ส่งข้อความแก้ใหม่ในกลุ่มนี้ได้ (ระบบแก้ให้ ถ้ายังไม่เริ่มทำ)');
   L.push('<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ (โปรแกรมเขียนแบบ)</a>');
   sendPile(L.join('\n'), m.message_id);
 }
