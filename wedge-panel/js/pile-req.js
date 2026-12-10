@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // อ่านข้อความคำขอรายการคำนวณเสาเข็ม (จากกลุ่มเทเลแกรม) + ใบคำนวณ blow count (สูตร Danish)
-import { autoSplit } from "./pile-calc.js?v=20261210070618";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261210070618";
-import { esc } from "./draw2d.js?v=20261210070618";
+import { autoSplit } from "./pile-calc.js?v=20261210071107";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261210071107";
+import { esc } from "./draw2d.js?v=20261210071107";
 
 // พื้นที่หน้าตัด A (ตร.ซม.) และเส้นรอบรูป P (ซม.) ของเสา มอก.
 export const AP = { T18: [275, 89], T22: [386, 105], T26: [489, 126], T30: [660, 145], T35: [880, 180], T40: [1240, 197.5],
@@ -69,8 +69,16 @@ export function normOwner(s0) {
 
 // → { project:{pj,ow,lo}, piles:[{section,sizeCm,L,pieces,split,W,Qa,H,errs[]}] }
 // เสาแต่ละต้นเริ่มที่บรรทัดแบบ (I 0.30x22.00 ...) ไปจนถึงบรรทัดแบบถัดไป ไม่ต้องมีเส้นคั่น
+// จัดข้อความที่คนพิมพ์หลายสำนวนให้เป็นมาตรฐานก่อนอ่าน: เลขไทย → 0-9 • ทศนิยมแบบจุลภาค (17,00 → 17.00) • "ไอ22 ยาว 17" → "I22x17"
+export function normReq(t) {
+  return String(t || "")
+    .replace(/[๐-๙]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x0e50 + 48))
+    .replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2")
+    .replace(/([IiSsไอ])\s*-?\s*(0?\.\d{2}|\d{2})\s*ยาว\s*(?=\d)/g, "$1$2x");
+}
 export function parseRequest(text, secs) {
-  const pileRe = /(^|\s)([IiSsไอเอส])\s*[-.]?\s*(\d*\.?\d+)\s*[x×*X]\s*(\d+(?:\.\d+)?)/;
+  text = normReq(text);
+  const pileRe = /(^|\s)(ไอ|[IiSsเอส])\s*[-.]?\s*(\d*\.?\d+)\s*[x×*X]\s*(\d+(?:\.\d+)?)/;
   const all = String(text || "").replace(/[​-‍﻿\r]/g, "").split("\n")
     .map((l) => l.replace(/^\s*\[?\d{1,2}[:.]\d{2}\]?\s+[^\s]{1,25}\s+(?=\S)/, "").trim()) // ตัดเวลา/ชื่อผู้ส่งที่ติดมาจากไลน์
     .filter((l) => l && !/^[_\-=*]{3,}$/.test(l));
@@ -120,7 +128,8 @@ export function parseRequest(text, secs) {
     }
     const get = (re) => { const x = body.match(re); return x ? n(x[1]) : 0; };
     // "ตุ้ม": วรรณยุกต์/สระอาจเรียงสลับกันตามแป้นพิมพ์ จึงรับทั้งสองลำดับ
-    const W = get(/ต[ุ้]{0,2}ม\s*[:.=]?\s*(\d+(?:\.\d+)?)/), Qa = get(/Qa\s*[.:=]?\s*(\d+(?:\.\d+)?)/i), H = get(/ยก\s*[:.=]?\s*(\d+(?:\.\d+)?)/);
+    let W = get(/ต[ุ้]{0,2}ม\s*[:.=]?\s*(\d+(?:\.\d+)?)/), Qa = get(/Qa\s*[.:=]?\s*(\d+(?:\.\d+)?)/i), H = get(/ยก\s*[:.=]?\s*(\d+(?:\.\d+)?)/);
+    if (H > 0 && H < 3 && !/ซม|cm/i.test(body)) H = Math.round(H * 100); // "ยก 0.25 ม." = 25 ซม.
     const noBlow = !W && !Qa && !H; // ไม่มีค่าใบ blow เลย = ขอแค่รายการคำนวณกับแบบ ไม่เตือนเรื่องตุ้ม • มีบางค่าแต่ขาดบางค่า = เตือนตามเดิม
     if (!noBlow) { if (!W) errs.push("ไม่พบน้ำหนักตุ้ม"); if (!Qa) errs.push("ไม่พบ Qa"); if (!H) errs.push("ไม่พบระยะยก"); }
     // จำนวนลวด PC (เสาที่เลือกได้ เช่น I-15 โรงงาน 3 หรือ 4 เส้น): "ลวด 3 เส้น" / "4 เส้น"

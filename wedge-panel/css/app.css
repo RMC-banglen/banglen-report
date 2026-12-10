@@ -242,3 +242,6 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .reqrow .rv.none{color:var(--faint)}
 .reqrow .rhead{margin-bottom:2px}
 .reqrow .rit{padding-left:112px;margin-top:0}
+/* มือถือ: กดรัวๆ ไม่ให้หน้าซูมเข้า (ปิดซูมแตะสองครั้ง) แต่ยังซูมสองนิ้วได้ */
+html,body,button,a,select,label,summary,input[type="checkbox"],input[type="radio"],.chips button,.modes button,.reqrow button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.modes button{-webkit-user-select:none;user-select:none}

@@ -1,7 +1,7 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210070618";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210071107";
 
 let client = null;
 export function db() {
@@ -141,6 +141,19 @@ export async function deleteRequest(rowId) {
   if (error) throw error;
   if (!data || !data.length) throw new Error("ลบไม่ได้ (ไม่พบคำขอ หรือฐานข้อมูลไม่ให้ลบ)");
   return rowId;
+}
+// แก้ไขข้อมูลคำขอ (ชื่อโครงการ เจ้าของ สถานที่ ผู้ขอ รายการเสา) • สถานะ/รหัส/ประวัติเดิมคงไว้ และต่อประวัติ "แก้ไขคำขอ" (สถานะเดิม จึงไม่ขยับเส้นตาย 16:00) • ไม่แจ้งเทเลแกรม
+export async function updateRequest(rowId, patch, by) {
+  const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();
+  if (error) throw error;
+  if (!row || !row.data) throw new Error("ไม่พบคำขอนี้แล้ว (อาจถูกลบ) กดรีเฟรช");
+  const d = row.data, old = Array.isArray(d.items) ? d.items : [];
+  const items = (patch.items || []).map((it, i) => ({ ...it, id: (old[i] && old[i].id) || it.id }));
+  const next = { ...d, project: patch.project, owner: patch.owner || "", location: patch.location || "", requester: patch.requester || d.requester || "", items, history: [...(Array.isArray(d.history) ? d.history : []), { t: Date.now(), by: by || "", note: "แก้ไขคำขอ", status: d.status }] };
+  const { data: upd, error: e2 } = await db().from(TABLE_REQUESTS).update({ data: next, updated_at: new Date().toISOString(), updated_by: by || null }).eq("id", rowId).select("id");
+  if (e2) throw e2;
+  if (!upd || !upd.length) throw new Error("ฐานข้อมูลไม่ให้แก้ตารางคำขอ (ไม่มีสิทธิ์)");
+  return next;
 }
 export async function markRequestDrawn(rowId, code, by) {
   const { data: row, error } = await db().from(TABLE_REQUESTS).select("id,data").eq("id", rowId).maybeSingle();

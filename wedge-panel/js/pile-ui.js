@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210070618";
-import { pileSheet } from "./pile-draw.js?v=20261210070618";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210070618";
-import { download } from "./pdf.js?v=20261210070618";
-import { esc } from "./draw2d.js?v=20261210070618";
-import { getSession, canEdit } from "./auth.js?v=20261210070618";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210070618";
-import { db } from "./db.js?v=20261210070618";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210070618";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210070618";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210071107";
+import { pileSheet } from "./pile-draw.js?v=20261210071107";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210071107";
+import { download } from "./pdf.js?v=20261210071107";
+import { esc } from "./draw2d.js?v=20261210071107";
+import { getSession, canEdit } from "./auth.js?v=20261210071107";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210071107";
+import { db } from "./db.js?v=20261210071107";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210071107";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210071107";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -238,10 +238,11 @@ function renderReqTab() {
     const mk = (txt, fn, pri) => { const x = document.createElement("button"); x.type = "button"; if (pri) x.className = "pri"; x.textContent = txt; x.onclick = fn; acts.appendChild(x); return x; };
     if (r.status === "received") mk("เขียนแบบ", () => pickRequest(r), true);
     if (REQ_NEXT[r.status]) mk(REQ_NEXT[r.status] === "sent" ? "ส่ง PDF ให้ สย. แล้ว" : "ได้เอกสารตัวจริง (จบงาน)", () => reqChange(r, REQ_NEXT[r.status], REQ_NEXT[r.status] === "sent" ? "ส่ง PDF ให้ สย." : "ได้เอกสารตัวจริงแล้ว", true), true);
+    mk("แก้ไข", () => nrOpenEdit(r));
     if (jid && r.status !== "received") mk("เปิดงานที่เขียนแล้ว", async () => { if (!(await guardUnsaved())) return; openJob(jid); });
     if (r.status !== "cancel" && r.status !== "original") mk("ยกเลิก", () => reqChange(r, "cancel", "ยกเลิกคำขอ", true));
     if (REQ_BACK[r.status]) mk(r.status === "cancel" ? "กู้คืน" : "ย้อนสถานะ", () => reqChange(r, REQ_BACK[r.status], r.status === "cancel" ? "กู้คืนคำขอ" : "ย้อนสถานะ", false));
-    if ((getSession() || {}).role === "admin") { const x = mk("ลบ", () => reqDelete(r), false); x.classList.add("danger"); } // ลบถาวร: เฉพาะผู้ดูแลระบบ
+    { const x = mk("ลบ", () => reqDelete(r), false); x.classList.add("danger"); } // ลบถาวร: ทุกคนที่มีสิทธิ์ใช้โปรแกรมนี้ (ต้องล็อกอิน) มีกล่องยืนยันก่อนเสมอ
     d.appendChild(acts);
     box.appendChild(d);
   });
@@ -291,6 +292,25 @@ function readNrText() {
   msg.textContent = "อ่านได้ " + r.piles.length + " รายการ — ตรวจในฟอร์มด้านล่างแล้วกด บันทึกคำขอ" + (warn.length ? " • ข้อควรตรวจ: " + warn.join(" • ") : "");
 }
 const nrId = () => Math.random().toString(36).slice(2, 9);
+// ---- แก้ไขคำขอ: ใช้หน้าต่างฟอร์มเดียวกับ "ขอใหม่" เติมค่าเดิมให้ ----
+let nrEditId = null;
+const nrTitle = (edit) => { const h = document.querySelector("#nrDlg .nrtop h2"); if (h) h.textContent = edit ? "แก้ไขคำขอ" : "ขอรายการคำนวณใหม่"; $("nrSave").textContent = edit ? "บันทึกการแก้ไข" : "บันทึกคำขอ"; };
+function nrResetNew() { // กด "ขอใหม่" หลังเคยเปิดแก้ไข → ล้างฟอร์มเป็นคำขอใหม่
+  if (!nrEditId) return;
+  nrEditId = null; nrItems = []; $("nrText").value = ""; ["nrPj", "nrOw", "nrLo", "nrBy"].forEach((k) => { $(k).value = ""; }); $("nrBy").value = (getSession() || {}).name || ""; $("nrMsg").textContent = ""; nrTitle(false); renderNr();
+}
+function itemToNr(i) { // รายการเสาในคำขอ → แถวในฟอร์ม
+  const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), sq = i.section === "S", fac = i.std === "factory", key = (fac ? (sq ? "Q" : "F") : (sq ? "S" : "T")) + cm;
+  const micro = !!(i.micro || i.joint === "micro"), jt = micro ? "micro" : i.joint === "joined" ? (String(i.segCount) === "3" ? "joined3" : "joined") : "single";
+  return { ...nrNew(), sec: PILE_SECTIONS[key] ? key : "", L: String(parseFloat(i.length) || ""), jt, jtManual: true, seg: String(i.segLen || ""), dw: String(i.dowel || ""), W: String(i.hammer || ""), Qa: String(i.qa || ""), H: String(i.drop || ""), id: i.id };
+}
+function nrOpenEdit(r) {
+  nrEditId = r._rowId; nrItems = (r.items || []).map(itemToNr);
+  $("nrPj").value = r.project || ""; $("nrOw").value = r.owner || ""; $("nrLo").value = r.location || ""; $("nrBy").value = r.requester || "";
+  $("nrText").value = ""; nrTitle(true); renderNr();
+  $("nrMsg").textContent = r.status !== "received" ? "คำขอนี้เริ่มทำแล้ว (" + (REQ_ST[r.status] || r.status) + ") แก้ไขนี้ไม่เปลี่ยนแบบที่บันทึกไว้ และไม่แจ้งเทเลแกรม" : "";
+  if (window.__nrOpen) window.__nrOpen();
+}
 async function saveReqNew() {
   const msg = $("nrMsg"), pj = $("nrPj").value.trim();
   if (!pj) { msg.textContent = "ใส่ชื่อโครงการก่อน"; $("nrPj").focus(); return; }
@@ -305,7 +325,15 @@ async function saveReqNew() {
   });
   if (bad.length) { msg.textContent = bad.join(" • "); return; }
   if (!items.length) { msg.textContent = "ใส่เสาอย่างน้อย 1 รายการ (หน้าตัดและความยาว)"; return; }
-  const by = (getSession() || {}).name || "", id = nrId();
+  const by = (getSession() || {}).name || "", id = nrId(), edit = nrEditId;
+  if (edit) { // แก้ไขคำขอเดิม
+    const bE = $("nrSave"); bE.disabled = true; msg.textContent = "กำลังบันทึกการแก้ไข…";
+    try {
+      await updateRequest(edit, { project: pj, owner: $("nrOw").value.trim(), location: $("nrLo").value.trim(), requester: $("nrBy").value.trim(), items }, by);
+      nrEditId = null; nrItems = []; ["nrPj", "nrOw", "nrLo", "nrBy"].forEach((k) => { $(k).value = ""; }); nrTitle(false); renderNr(); await loadReqTab(); if (window.__nrClose) window.__nrClose(); $("reqMsg").textContent = "แก้ไขคำขอแล้ว (" + items.length + " รายการ)";
+    } catch (e) { msg.textContent = "แก้ไขไม่สำเร็จ: " + (e.message || e); }
+    bE.disabled = false; return;
+  }
   const data = newRequestData({ id, project: pj, owner: $("nrOw").value.trim(), location: $("nrLo").value.trim(), requester: $("nrBy").value.trim(), items, by });
   const b = $("nrSave"); b.disabled = true; msg.textContent = "กำลังบันทึก…";
   try {
@@ -604,8 +632,8 @@ export function initPile() {
   $("preqTpl").onclick = () => { $("preq").value = TEMPLATE; $("preqMsg").textContent = "แก้ข้อความตัวอย่างนี้ แล้วกด อ่านข้อความ (หรือส่งตัวอย่างนี้ให้หน้างานกรอก)"; try { navigator.clipboard.writeText(TEMPLATE); } catch (e) {} };
   $("preqGo").onclick = readReq; $("preqDb").onclick = loadTracker; $("bPjSave").onclick = saveJob; $("bPjNew").onclick = newJob; $("bPjLink").onclick = linkJob; jmsg("");
   $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile"); $("m-req").onclick = () => setMode("req"); $("nrAdd").onclick = () => { nrItems.push(nrNew()); renderNr(); }; const nrOpen = () => { $("nrDlg").hidden = false; document.body.style.overflow = "hidden"; $("nrText").focus(); }, nrClose = () => { $("nrDlg").hidden = true; document.body.style.overflow = ""; };
-  $("reqNewBtn").onclick = nrOpen; $("nrClose").onclick = nrClose; document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("nrDlg").hidden) nrClose(); });
-  window.__nrClose = nrClose;
+  $("reqNewBtn").onclick = () => { nrResetNew(); nrOpen(); }; $("nrClose").onclick = nrClose; document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("nrDlg").hidden) nrClose(); });
+  window.__nrClose = nrClose; window.__nrOpen = nrOpen;
   $("nrSave").onclick = saveReqNew; $("nrRead").onclick = readNrText; $("nrClear").onclick = () => { nrItems = []; ["nrPj", "nrOw", "nrLo", "nrBy"].forEach((k) => { $(k).value = ""; }); $("nrMsg").textContent = ""; $("nrText").value = ""; $("nrReadMsg").textContent = "อ่านแล้วระบบเติมข้อมูลลงฟอร์มด้านล่างให้ ตรวจแก้ได้ก่อนกดบันทึกคำขอ"; renderNr(); }; renderNr(); $("nrBy").value = (getSession() || {}).name || ""; $("reqRefresh").onclick = loadReqTab;
   loadReqTab(); // จำนวนคำขอที่รอเขียนแบบบนแท็บ (ป้ายแดง)
   // ขึ้นหน้าแบบเสาเข็มก่อนเสมอ (ไม่จำโหมดที่ใช้ครั้งก่อน) ยกเว้นเปิดจากลิงก์โครงการแผ่นกันดิน (#p-...)

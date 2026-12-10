@@ -682,7 +682,7 @@ var PileParse = (function () {
       const setLast = (k, v) => { if (d.items.length) d.items[d.items.length - 1][k] = v; else pend[k] = v; };
       if (/^(สล|สลัก|เหล็กเดือย|เสริมเหล็ก|เสริม|dowel)/i.test(l) && (m = l.match(/(\d+)\s*-?\s*(DB|RB)\s*(\d+)\s*(?:mm\.?)?\s*(?:[x×*]\s*(\d+(?:\.\d+)?))?/i))) { setLast('dowel', `${m[1]}${m[2].toUpperCase()}${m[3]}${m[4] ? '×' + parseFloat(m[4]).toFixed(2) + ' ม.' : ''}`); return; }
       if ((m = l.match(/ต[ุ้]{0,2}ม\D*?(\d+(?:\.\d+)?)/))   /* รับ ตุ้ม ทั้งสองลำดับ (สระ/วรรณยุกต์สลับกันได้) */) { setLast('hammer', m[1]); return; }
-      if (/^(ยก|ระยะยก)/.test(l) && (m = l.match(/(\d+(?:\.\d+)?)/))) { setLast('drop', m[1]); return; }
+      if (/^(ยก|ระยะยก)/.test(l) && (m = l.match(/(\d+(?:\.\d+)?)/))) { setLast('drop', pileDropCm(m[1], l)); return; }
       if (/^Qa/i.test(l) && (m = l.match(/Qa\.?\s*[=:]?\s*(\d+(?:\.\d+)?)/i))) { setLast('qa', m[1]); return; }
       if (/^(ชื่อ)?(โ?ครงการ|ชื่องาน)/.test(l)) {
       let p = cleanProject(l); const sp = p.match(/\s(?:ต\.|ตำบล|อ\.|อำเภอ|จ\.|จังหวัด|แขวง|เขต|ถ\.|ถนน|ซ\.|ซอย)/);   // ชื่อโครงการกับที่อยู่อยู่บรรทัดเดียวกัน → แยกที่อยู่ไปช่องสถานที่
@@ -713,6 +713,21 @@ var PileParse = (function () {
 })();
 
 // ตัดคำนำหน้า "ขอรายการคำนวณ(เสาเข็ม)" ที่อยู่ก่อนคำว่า โครงการ ในบรรทัดเดียวกัน (ให้ "ขอรายการคำนวณเสาเข็ม โครงการ XXX" นับเป็นบรรทัดชื่อโครงการ)
+// จัดข้อความที่คนพิมพ์หลายสำนวนให้เป็นมาตรฐานก่อนอ่าน: เลขไทย → 0-9 • ทศนิยมจุลภาค (17,00 → 17.00) • "ไอ22 ยาว 17" → "I22x17"
+// • ตุ้ม/ยก/Qa ที่เขียนต่อท้ายบรรทัดเสา หรือหลายค่าในบรรทัดเดียว → แยกเป็นบรรทัดละค่า (ตัวอ่านรอรับทีละบรรทัด)
+function pileNorm(text) {
+  var t = String(text || '')
+    .replace(/[๐-๙]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x0e50 + 48); })
+    .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+    .replace(/([IiSsไอ])\s*-?\s*(0?\.\d{2}|\d{2})\s*ยาว\s*(?=\d)/g, '$1$2x');
+  return t.split('\n').map(function (line) {
+    return line.replace(/\s+(?=(?:น้ำหนัก\s*)?ต[ุ้]{0,2}ม\s*[:=]?\s*\d|(?:ระยะ\s*)?ยก\s*[:=]?\s*\d|Qa\s*[:=.]?\s*\d)/gi, '\n');
+  }).join('\n');
+}
+function pileDropCm(v, l) {   // "ยก 0.25 ม." = 25 ซม. (ค่าน้อยกว่า 3 ที่ไม่ได้ระบุ ซม./cm ถือเป็นเมตร)
+  var n = parseFloat(v);
+  return (n > 0 && n < 3 && !/ซม|cm/i.test(l)) ? String(Math.round(n * 100)) : String(v);
+}
 function pileLeadStrip(l) {
   return String(l).replace(/^\s*(?:ขอ|รบกวน(?:ขอ)?)?\s*รายการ\s*คำนวณ\s*(?:เสาเข็ม)?\s*[-–:：]*\s*(?=(?:ชื่อ)?(?:โ?ครงการ|ชื่องาน))/, '');
 }
@@ -801,7 +816,7 @@ function handlePileMessage(m) {
   }
   if (!m || !m.chat || String(m.chat.id) !== String(pileChat())) return;   // รับเฉพาะกลุ่มคำนวณเสาเข็ม
   if (m.from && m.from.is_bot) return;
-  var text = String(m.text || m.caption || '').trim();
+  var text = pileNorm(String(m.text || m.caption || '').trim());
   if (!text || text.charAt(0) === '/') return;
   var sender = m.from ? ((m.from.first_name || '') + ' ' + (m.from.last_name || '')).trim() || m.from.username || '' : '';
   // หลายโครงการในข้อความเดียว (มีบรรทัดขึ้นต้น "โครงการ ..." ตั้งแต่ 2 บรรทัด) → แยกเป็นงานละโครงการ ข้อความก่อนโครงการแรก (เช่น ทักทาย) ไม่นับ
