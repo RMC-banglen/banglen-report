@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // Supabase: ใช้ตาราง worktrack_users ของเว็บเดิม (ล็อกอิน) และ wedge_panel_projects (โครงการ)
 // โครงการเก็บเป็นข้อมูลฟอร์ม JSON เท่านั้น ไม่เก็บผลคำนวณ ไม่เก็บ PDF
-import { autoSplit } from "./pile-calc.js?v=20261210071827";
-import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210071827";
+import { autoSplit } from "./pile-calc.js?v=20261210072309";
+import { SUPABASE_URL, SUPABASE_KEY, TABLE_PROJECTS, PILE_NOTIFY_URL } from "./config.js?v=20261210072309";
 
 let client = null;
 export function db() {
@@ -112,7 +112,7 @@ export function notifyPileEvents(events) {
     return true;
   } catch (e) { return false; }
 }
-const evOf = (d, status, by, note) => ({ status, code: d.code || "", project: d.project || "", owner: d.owner || "", location: d.location || "", spec: reqSpecTxt(d.items), by: by || "", note: note || "" });
+const evOf = (d, status, by, note) => ({ status, code: d.code || "", project: d.project || "", owner: d.owner || "", location: d.location || "", spec: reqSpecTxt(d.items), items: d.items || [], requester: d.requester || "", by: by || "", note: note || "" });
 export async function createRequest(data, by) {
   const { data: ins, error } = await db().from(TABLE_REQUESTS).insert({ id: data.id, data, updated_at: new Date().toISOString(), updated_by: by || null }).select("id");
   if (error) throw error;

@@ -347,9 +347,7 @@ function sendPile(text, replyTo, retried) {
   } catch (e) {}
 }
 function pileLine(e) {
-  return '• <b>' + esc(e.code || 'ยังไม่มีรหัส') + '</b> ' + esc(e.project || '-')
-    + (e.owner ? '\n   เจ้าของ: ' + esc(e.owner) : '') + (e.location ? ' · ' + esc(e.location) : '')
-    + (e.spec ? '\n   เสา: ' + esc(e.spec) : '');
+  return pileBlock({ code: e.code || '', project: e.project, owner: e.owner, location: e.location, requester: e.requester, items: e.items, spec: e.spec });
 }
 function notifyPileCalc(d) {
   var evs = d.events || [];
@@ -739,7 +737,7 @@ function pileAutoSplit(L, n) {   // แบ่งความยาวเสา�
   a[n - 1] = Math.round((a[n - 1] + extra) * 100) / 100;
   return a;
 }
-function pileSpec(i) {   // บรรทัดเสาในข้อความตอบรับ: ขนาด ยาว ท่อน มาตรฐาน เหล็กเสริม ค่าตอก (เหมือนแท็บ "คำขอ" ในโปรแกรมเขียนแบบ)
+function pileShape(i) {   // รูปร่างเสาบรรทัดเดียว: ขนาด ยาว ท่อน (ระยะท่อน) มาตรฐาน จำนวนต้น
   var n = parseFloat(String(i.size).replace(/,/g, '')), cm = isNaN(n) ? '?' : Math.round(n < 1 ? n * 100 : n);
   var len = parseFloat(String(i.length).replace(/,/g, ''));
   var segN = parseInt(i.segCount, 10), segL = String(i.segLen || '');
@@ -748,9 +746,35 @@ function pileSpec(i) {   // บรรทัดเสาในข้อควา�
   else if (i.joint === 'joined') { var nPc = segN > 1 ? Math.min(3, segN) : 2; s += ' ' + nPc + ' ท่อนต่อเชื่อม' + (segL.indexOf('+') >= 0 ? ' (' + segL + ')' : (len > 0 ? ' (' + pileAutoSplit(len, nPc).join('+') + ')' : '')); }
   if (i.std === 'factory') s += ' โรงงาน';
   if (i.qty) s += ' × ' + i.qty + ' ต้น';
+  return s;
+}
+function pileBlowParts(i) {   // ค่าตอก เรียงเหมือนที่ผู้ขอพิมพ์: ตุ้ม / ยก / Qa
+  return [i.hammer ? 'ตุ้ม ' + i.hammer + ' ตัน' : '', i.drop ? 'ยก ' + i.drop + ' ซม.' : '', i.qa ? 'Qa ' + i.qa + ' ตัน' : ''].filter(function (x) { return x; });
+}
+function pileSpec(i) {   // รูปร่าง + เหล็กเสริม + ค่าตอก ในบรรทัดเดียว (ใช้ในข้อความสั้นๆ)
+  var s = pileShape(i), blow = pileBlowParts(i);
   if (String(i.dowel || '').trim()) s += ' เหล็กเสริม ' + String(i.dowel).trim();
-  var blow = [i.hammer ? 'ตุ้ม ' + i.hammer : '', i.qa ? 'Qa ' + i.qa : '', i.drop ? 'ยก ' + i.drop : ''].filter(function (x) { return x; });
   return s + (blow.length ? ' • ' + blow.join(' ') : ' • ไม่มีค่าใบ blow');
+}
+// บล็อกข้อมูลคำขอในข้อความเทเลแกรม เรียงเหมือนที่ผู้ขอพิมพ์: โครงการ / เจ้าของ / สถานที่ / ผู้ขอ แล้วเสาแต่ละต้นแยกบล็อก (รูปร่าง / เหล็กเสริม / ตุ้ม ยก Qa)
+function pileBlock(o) {
+  var r = [];
+  if (o.code !== undefined) r.push('• <b>' + esc(o.code || 'ยังไม่มีรหัส') + '</b>');
+  r.push('โครงการ: ' + esc(o.project || '-'));
+  if (o.owner) r.push('เจ้าของ: ' + esc(o.owner));
+  if (o.location) r.push('สถานที่: ' + esc(o.location));
+  if (o.requester) r.push('ผู้ขอ: ' + esc(o.requester));
+  var items = o.items || [];
+  if (items.length) {
+    items.forEach(function (i, k) {
+      var blow = pileBlowParts(i);
+      r.push('');
+      r.push((items.length > 1 ? 'เสา ' + (k + 1) + ': ' : 'เสา: ') + esc(pileShape(i)));
+      if (String(i.dowel || '').trim()) r.push('     เหล็กเสริม ' + esc(String(i.dowel).trim()));
+      r.push('     ' + (blow.length ? esc(blow.join(' • ')) : 'ไม่มีค่าใบ blow'));
+    });
+  } else if (o.spec) { r.push(''); r.push('เสา: ' + esc(o.spec)); }
+  return r.join('\n');
 }
 function pileKey(project, items) {
   return String(project || '').replace(/\s+/g, '').toLowerCase() + '|' + items.map(function (i) { return [i.section, Number(i.size), Number(i.length)].join('/'); }).join(',');
@@ -880,11 +904,7 @@ function handlePileText(m, text, sender) {
   };
   var ins = sb('post', 'pile_calc_requests', [{ id: nr.id, data: nr, updated_at: new Date().toISOString(), updated_by: sender || 'Telegram' }]);
   if (ins.getResponseCode() >= 300) { Logger.log('pile intake insert: ' + ins.getContentText()); sendPile('⚠️ บันทึกไม่ได้ (' + ins.getResponseCode() + ') ลองส่งใหม่อีกครั้ง', m.message_id); return; }
-  var L = ['🆕 <b>รับคำขอคำนวณเสาเข็มเข้าระบบแล้ว</b>', '• ' + esc(nr.project)];
-  if (nr.owner) L.push('   เจ้าของ: ' + esc(nr.owner));
-  if (nr.location) L.push('   สถานที่: ' + esc(nr.location));
-  items.forEach(function (i) { L.push('   เสา: ' + esc(pileSpec(i))); });
-  if (nr.requester) L.push('   ผู้ขอ: ' + esc(nr.requester));
+  var L = ['🆕 <b>รับคำขอคำนวณเสาเข็มเข้าระบบแล้ว</b>', pileBlock({ project: nr.project, owner: nr.owner, location: nr.location, requester: nr.requester, items: items })];
   L.push('\n' + pileDueHint());
   L.push('ถ้าอ่านผิด ส่งข้อความแก้ใหม่ในกลุ่มนี้ได้ (ระบบแก้ให้ ถ้ายังไม่เริ่มทำ)');
   L.push('<a href="' + PILE_TRACK_URL + '">👉 เปิดแท็บ คำขอ (โปรแกรมเขียนแบบ)</a>');
