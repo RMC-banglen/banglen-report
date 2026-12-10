@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210071652";
-import { pileSheet } from "./pile-draw.js?v=20261210071652";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261210071652";
-import { download } from "./pdf.js?v=20261210071652";
-import { esc } from "./draw2d.js?v=20261210071652";
-import { getSession, canEdit } from "./auth.js?v=20261210071652";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210071652";
-import { db } from "./db.js?v=20261210071652";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210071652";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210071652";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261210071827";
+import { pileSheet } from "./pile-draw.js?v=20261210071827";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261210071827";
+import { download } from "./pdf.js?v=20261210071827";
+import { esc } from "./draw2d.js?v=20261210071827";
+import { getSession, canEdit } from "./auth.js?v=20261210071827";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261210071827";
+import { db } from "./db.js?v=20261210071827";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261210071827";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261210071827";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -660,7 +660,9 @@ export function initPile() {
   setMode(m);
   lastSaved = jobSnap(); // ค่าที่เปิดมา (จากร่างในเครื่อง) ไม่ถือเป็นงานค้าง
   refreshJobs();
-  const hid = (location.hash || "").slice(1);
+  // รีเฟรชหน้า = เริ่มใหม่ (ไม่เปิดงานเดิมกลับมาจากรหัสท้ายที่อยู่เว็บ) • เปิดจากลิงก์งานที่คัดลอกไว้ ยังเปิดงานนั้นตามเดิม
+  let hid = (location.hash || "").slice(1);
+  if (/^pile-[a-z0-9]+$/.test(hid) && (() => { try { return performance.getEntriesByType("navigation")[0].type === "reload"; } catch (e) { return false; } })()) { hid = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   let draftJob = null; try { draftJob = (JSON.parse(localStorage.getItem(DKEY) || "null") || {})._job || null; } catch (e) {}
   const first = /^pile-[a-z0-9]+$/.test(hid) ? hid : draftJob;
   if (first) openJob(first).then((ok) => { if (!ok) { curJobId = null; curCode = null; curReq = null; jmsg(""); } });

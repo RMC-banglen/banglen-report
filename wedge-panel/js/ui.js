@@ -1,16 +1,16 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอ: ฟอร์ม ผลคำนวณ แท็บ บันทึกโครงการ ส่งออก — ตรรกะคำนวณอยู่ใน calc.js ทั้งหมด
-import { STD, HS, MAX_STACK, PILES } from "./standards.js?v=20261210071652";
+import { STD, HS, MAX_STACK, PILES } from "./standards.js?v=20261210071827";
 import {
   calcProject, calcDirect, allocateTables, productionPlan, nf, splitSpans, stackOptions, stackCountTxt, suggestHeights, STDH, standardSpec, fmt, f2, f3,
-} from "./calc.js?v=20261210071652";
-import { barName as NM, PIPE_NAME as PN, DEFAULT_TRUCK_KG } from "./standards.js?v=20261210071652";
-import { panelSheet, jointSvg, remark3d, shoulderRemark, esc } from "./draw2d.js?v=20261210071652";
-import { createViews } from "./view3d.js?v=20261210071652";
-import { initPile } from "./pile-ui.js?v=20261210071652";
-import { makePdf } from "./pdf.js?v=20261210071652";
-import { getSession, showLogin, logout, canUse, canEdit, syncSession } from "./auth.js?v=20261210071652";
-import { listProjects, getProject, saveProject, deleteProject } from "./db.js?v=20261210071652";
+} from "./calc.js?v=20261210071827";
+import { barName as NM, PIPE_NAME as PN, DEFAULT_TRUCK_KG } from "./standards.js?v=20261210071827";
+import { panelSheet, jointSvg, remark3d, shoulderRemark, esc } from "./draw2d.js?v=20261210071827";
+import { createViews } from "./view3d.js?v=20261210071827";
+import { initPile } from "./pile-ui.js?v=20261210071827";
+import { makePdf } from "./pdf.js?v=20261210071827";
+import { getSession, showLogin, logout, canUse, canEdit, syncSession } from "./auth.js?v=20261210071827";
+import { listProjects, getProject, saveProject, deleteProject } from "./db.js?v=20261210071827";
 
 const $ = (id) => document.getElementById(id);
 // ช่องจำนวนเต็มที่แสดงลูกน้ำคั่นหลักพัน (class "thou"): โฟกัส = ตัดลูกน้ำให้แก้ง่าย ออกจากช่อง = ใส่ลูกน้ำ
@@ -524,7 +524,8 @@ function enter(u) {
   setActions(!!STATE);
   renderSpans(); renderRows(); lastSaved = snapshot(); run();
   try { localStorage.removeItem("wp-draft"); } catch (e) {} // เข้าหน้าแผ่นกันดินทุกครั้งเริ่มใหม่ ไม่กู้งานค้าง (เปิดงานที่บันทึกไว้จากรายการโครงการ หรือลิงก์โครงการ)
-  const h0 = location.hash.slice(1);
+  let h0 = location.hash.slice(1);
+  if (/^p-[a-z0-9]+$/.test(h0) && (() => { try { return performance.getEntriesByType("navigation")[0].type === "reload"; } catch (e) { return false; } })()) { h0 = ""; try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} } // รีเฟรช = เริ่มใหม่ (ลิงก์โครงการที่คัดลอกไว้ยังเปิดตามเดิม)
   show(PANES.includes(h0) ? h0 : "view3d");
   refreshList();
   if (/^p-[a-z0-9]+$/.test(h0)) loadProject(h0);
