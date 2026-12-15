@@ -57,3 +57,13 @@ create policy "cement_year_total_all" on cement_year_total for all using (true) 
 -- ยอดนน.ปูน ม.ค.–ธ.ค. ปี 2568 = 16,460,790 กก. (ตามที่แจ้ง)
 insert into cement_year_total (year, cement_kg) values (2568, 16460790)
 on conflict (year) do update set cement_kg = excluded.cement_kg, updated_at = now();
+
+-- ============================================================
+-- ยอดปูนรวมที่ไม่ครบปี: ระบุว่าครอบคลุมเดือนไหนถึงเดือนไหน → แอปหารด้วยคิวผลิตเฉพาะเดือนเหล่านั้น
+-- ปี 2568: ยอดปูน 12,645,700 กก. เป็นของ ม.ค.–ก.ย. (9 เดือน) → เฉลี่ย ≈ 374.5 กก./m³
+-- รันซ้ำได้ ไม่ซ้อน
+-- ============================================================
+alter table cement_year_total add column if not exists month_from int;
+alter table cement_year_total add column if not exists month_to   int;
+insert into cement_year_total (year, cement_kg, month_from, month_to) values (2568, 12645700, 1, 9)
+on conflict (year) do update set cement_kg = excluded.cement_kg, month_from = excluded.month_from, month_to = excluded.month_to, updated_at = now();
