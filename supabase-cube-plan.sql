@@ -28,3 +28,14 @@ create index if not exists cube_plan_date_idx on cube_plan (plan_date desc);
 alter table cube_plan enable row level security;
 drop policy if exists "cube_plan_all" on cube_plan;
 create policy "cube_plan_all" on cube_plan for all using (true) with check (true);
+
+-- ============================================================
+-- สูตรที่ซ่อนจากปุ่มลัด "เพิ่มสูตร" (ทีม QC เห็นตรงกัน) — รันซ้ำได้
+-- ============================================================
+create table if not exists cube_formula_hidden (
+  formula    text primary key,           -- ชื่อสูตรตัวหน้า เช่น NP315
+  created_at timestamptz default now()
+);
+alter table cube_formula_hidden enable row level security;
+drop policy if exists "cube_formula_hidden_all" on cube_formula_hidden;
+create policy "cube_formula_hidden_all" on cube_formula_hidden for all using (true) with check (true);

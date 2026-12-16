@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16d';
+var APP_VERSION='2026-12-16e';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -1476,7 +1476,10 @@ function CubePlanView({me,onBack}){
   const [rows,setRows]=useState(null);     // แผนของวันที่เลือก
   const [due,setDue]=useState([]);         // แผนของเมื่อวาน = ถึงกำหนดทดสอบอายุ 1 วัน (วันนี้)
   const [res,setRes]=useState([]);         // ผลทดสอบของวันเก็บทั้งสองวัน
-  const [opts,setOpts]=useState([]);       // สูตรที่ใช้บ่อย (จากผลทดสอบย้อนหลัง)
+  const [optsAll,setOptsAll]=useState([]);    // สูตรที่ใช้บ่อย (จากผลทดสอบย้อนหลัง)
+  const [hidden,setHidden]=useState([]);      // สูตรที่ซ่อนจากปุ่มลัด (ทีมเห็นตรงกัน)
+  const [editOpts,setEditOpts]=useState(false);
+  const opts=optsAll.filter(o=>!hidden.includes(o)).slice(0,6);
   const [missing,setMissing]=useState(false);
   const [msg,setMsg]=useState('');
   const [custom,setCustom]=useState('');
@@ -1505,8 +1508,10 @@ function CubePlanView({me,onBack}){
       .then(({data})=>{
         const m={}; (data||[]).forEach(r=>{ if(/\(/.test(String(r.formula_name))) return; const k=cubeKey(r.formula_name); if(k&&!/^NP280$/.test(k)) m[k]=(m[k]||0)+1; });
         const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-        setOpts([...new Set([...Object.keys(CUBE_STD),...top])].slice(0,6));
-      }).catch(()=>setOpts(Object.keys(CUBE_STD)));
+        setOptsAll([...new Set([...Object.keys(CUBE_STD),...top])]);
+      }).catch(()=>setOptsAll(Object.keys(CUBE_STD)));
+    DB.from('cube_formula_hidden').select('formula')
+      .then(({data,error})=>{ if(!error) setHidden((data||[]).map(r=>cubeKey(r.formula))); }).catch(()=>{});
   },[]);
 
   const resFor=(date,formula)=>res.filter(r=>r.d===date&&r.k===cubeKey(formula));
@@ -1514,8 +1519,14 @@ function CubePlanView({me,onBack}){
   const fail=(e)=>{setMsg('❌ '+((e&&e.message)||e));};
   const totalSets=(rows||[]).reduce((t,r)=>t+cubeAgesOf(r).length,0);
 
+  const hideOpt=async(o)=>{
+    const {error}=await DB.from('cube_formula_hidden').insert({formula:o});
+    if(error&&!/duplicate|23505/.test(String(error.message||error.code))){fail(/relation|does not exist|404|schema cache/i.test(String(error.message))?'ยังไม่ได้สร้างตารางซ่อนสูตร — รัน supabase-cube-plan.sql (ท้ายไฟล์) ก่อน':error);return;}
+    setHidden(h=>[...new Set([...h,o])]);
+  };
   const add=async(f)=>{
     const formula=normF(f).toUpperCase(); if(!formula) return;
+    if(hidden.includes(cubeKey(formula))){ await DB.from('cube_formula_hidden').delete().eq('formula',cubeKey(formula)); setHidden(h=>h.filter(x=>x!==cubeKey(formula))); }
     if((rows||[]).some(r=>cubeKey(r.formula)===cubeKey(formula))){flash('มีสูตรนี้ในแผนวันนี้แล้ว');return;}
     const ages=cubeDefault(formula);
     if(totalSets+ages.length>CUBE_MAX_SETS){flash('เกิน '+CUBE_MAX_SETS+' ชุดต่อวัน — เหลืออีก '+(CUBE_MAX_SETS-totalSets)+' ชุด');return;}
@@ -1611,11 +1622,14 @@ function CubePlanView({me,onBack}){
                 </div>;
               })}
 
-          <div className="sec">เพิ่มสูตร</div>
+          <div className="sec" style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}><span>เพิ่มสูตร</span>
+            <button onClick={()=>setEditOpts(v=>!v)} style={{background:'none',border:'none',color:editOpts?'var(--bad)':'var(--brand)',fontWeight:800,fontSize:13,cursor:'pointer',fontFamily:'inherit'}}>{editOpts?'เสร็จ':'✎ จัดการปุ่มสูตร'}</button></div>
           <div className="card" style={{marginTop:0}}>
             <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
               {opts.map(o=>{
                 const has=rows.some(r=>cubeKey(r.formula)===o);
+                if(editOpts) return <button key={o} onClick={()=>hideOpt(o)}
+                  style={{padding:'10px 16px',borderRadius:10,fontWeight:800,cursor:'pointer',fontFamily:'inherit',border:'1.5px dashed var(--bad)',background:'var(--badbg)',color:'var(--bad)'}}>✕ {o}</button>;
                 return <button key={o} disabled={busy||has} onClick={()=>add(o)}
                   style={{padding:'10px 16px',borderRadius:10,fontWeight:800,cursor:has?'default':'pointer',fontFamily:'inherit',
                     border:'1.5px solid '+(has?'var(--line)':'var(--brand)'),background:has?'#f1f5f9':'#fff',color:has?'#94a3b8':'var(--brand)'}}>
@@ -1629,6 +1643,7 @@ function CubePlanView({me,onBack}){
               <button className="ghost" style={{width:84,padding:'10px'}} disabled={busy||!custom.trim()} onClick={()=>add(custom)}>เพิ่ม</button>
             </div>
             <button className="ghost" style={{marginTop:10}} disabled={busy} onClick={copyPrev}>📄 เหมือนเมื่อวาน</button>
+            {editOpts&&<div className="hint" style={{marginTop:8,color:'var(--bad)'}}>กดที่สูตรเพื่อซ่อนจากปุ่มลัด (ไม่กระทบแผนที่ลงไว้แล้ว) · อยากได้กลับมา พิมพ์ชื่อสูตรในช่องด้านล่างแล้วกดเพิ่ม</div>}
             <div className="hint" style={{marginTop:8,lineHeight:1.7}}>
               เพิ่มสูตรแล้วระบบใส่ชุดตั้งต้นให้ (NP325 = 1/3/5/7 วัน · PCE325, NP345 = 1/7 วัน · สูตรอื่น = 1/7 วัน) · กดเปิด/ปิดอายุ 1/3/5/7 ได้ทุกสูตร · รวมไม่เกิน {CUBE_MAX_SETS} ชุดต่อวัน
             </div>
