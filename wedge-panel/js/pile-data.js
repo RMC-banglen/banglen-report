@@ -259,10 +259,10 @@ Object.assign(PILE_SECTIONS, {
   F15: { ...FAC, key: "F15", label: "I-15", size: "0.15x0.15", maxL: 10, plate: 5, geo: { B: 150, f: 25, c: 70, dg: 50, tw: 50, cy: 20, ex: 25, wp: 35 },
     rules: [{ to: 5, w4: 3, w5: 0, wires: 3, dowel: RB9 }, { to: 5, w4: 4, w5: 0, wires: 4, dowel: RB9 }, { to: 10, w4: 4, w5: 0, wires: 4, dowel: RB9 }],
     spiral: { wire: 2.5, endLen: 0.3, endStep: 0.075, nearLen: 0.6, nearStep: 0.15, midStep: 0.3 } },
-  // I-18: บ่อตะกั่ว ลวด 1–10 ม. 4 เส้น • 11–12 ม. 6 เส้น (4 มม.) เหล็กเดือย 4-RB9×0.30 แผ่น 5 มม. ปลอก 5-Ø2.5@0.06 (0.30) / 5-Ø2.5@0.12 (0.60) / @0.30
+  // I-18: บ่อตะกั่ว ลวด 1–10 ม. 4 เส้น • 11–12 ม. 6 เส้น (4 มม.) เหล็กเดือย 4-RB9×0.30 แผ่น 5 มม. ปลอก Ø2.5 @0.05 (0.25) / @0.10 (0.80) / @0.25 (ตามแบบ I18 10m.TIS เดี่ยว 4DB12 ที่ผู้ใช้ส่ง)
   F18: { ...FAC, key: "F18", label: "I-18", size: "0.18x0.18", maxL: 12, plate: 5, geo: { B: 180, f: 35, c: 70, dg: 60, tw: 60, cy: 25, ex: 35, wp: 35 },
     rules: [{ to: 10, w4: 4, w5: 0, dowel: RB9 }, { to: 12, w4: 6, w5: 0, dowel: RB9 }],
-    spiral: { wire: 2.5, endLen: 0.3, endStep: 0.06, nearLen: 0.6, nearStep: 0.12, midStep: 0.3 } },
+    spiral: { wire: 2.5, endLen: 0.25, endStep: 0.05, nearLen: 0.8, nearStep: 0.1, midStep: 0.25 } },
   // I-22: บ่อตะกั่ว ลวด 1–11 ม. 4 มม. ×6 • 12–14 ม. 4 มม. ×4 + 5 มม. ×2 เหล็กเดือย 2-RB9×0.30 + 2-DB12×0.40 แผ่น 6 มม. ปลอก 2x7-Ø2.8@0.06 (0.40) / 4-Ø2.8@0.20 (0.80) / @0.30
   F22: { ...FAC, key: "F22", label: "I-22", size: "0.22x0.22", maxL: 14, plate: 6, geo: { B: 220, f: 47, c: 74, dg: 70, tw: 80, cy: 30, ex: 40, wp: 35 },
     rules: [{ to: 11, w4: 6, w5: 0, dowel: MIX22 }, { to: 14, w4: 4, w5: 2, dowel: MIX22 }],
