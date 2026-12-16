@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216031535";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216031535";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216031535";
+import { pilePoly, esc } from "./draw2d.js?v=20261216031940";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216031940";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216031940";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -55,7 +55,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   const offV = G.cy && !G.sq ? offF() : 0, plain = (g) => { const b = g.B / 2, m = b - g.f, h = g.c / 2, w = g.tw / 2; return [[-b, -b], [b, -b], [b, -m], [w, -h], [w, h], [b, m], [b, b], [-b, b], [-b, m], [-w, h], [-w, -h], [-b, -m]]; };
   // เลื่อนเข้ามากกว่า ~12 มม. บัวตัดมุม (10 มม.) หดหายและกลับด้านเป็นสามเหลี่ยมเล็ก → ใช้เส้นขอบไม่มีบัวแทน (มุมปลอกยังอยู่ในบัวเสมอ)
   const ringPts = G.cy && !G.sq ? insetPoly(offV <= 12 ? ioutline(G) : plain(G), offV) : ring; // มาตรฐานโรงงาน: ปลอกตามรูปหน้าตัดเลื่อนเข้า (ลวดห่างผิว cy) ไม่ใช้สูตรตายตัวของ I-22 มอก.
-  o += `<polygon points="${ringPts.map(([x, y]) => P(x, y)).join(" ")}" fill="none" stroke="${INK}" stroke-width="0.8"/>`;
+  o += "@@RING@@"; // ปลอกวาดหลังวางเหล็กเสริม (ปลอกต้องล้อมเหล็กเสริมด้วย)
   const star = (x, y, r) => [0, 60, 120].map((a) => { const t = (a * Math.PI) / 180; return L(X(x) - Math.cos(t) * r, Y(y) - Math.sin(t) * r, X(x) + Math.cos(t) * r, Y(y) + Math.sin(t) * r, 1); }).join("");
   const circ = (x, y, r, fill) => `<circle cx="${f1(X(x))}" cy="${f1(Y(y))}" r="${f1(r * s)}" fill="${fill || "#fff"}" stroke="${INK}" stroke-width="0.9"/>`;
   lay.w4.forEach(([x, y]) => { o += circ(x, y, 3, "#fff"); });
@@ -63,6 +63,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   // เหล็กเสริม DB: อยู่แนวแถวลวด PC แต่ต่ำกว่าแนวลวดเล็กน้อย 5 มม. (ขยับเข้าหาแกนหน้าตัด ตามผู้ใช้สั่ง) (ห่างผิว 35 มม.) ชิดลวด PC แต่ห้ามทับ (ต้องผูกเหล็กเข้ากับลวด) และต้องไม่ล้นกรอบปลอกแหวน (ผู้ใช้สั่งให้จำไว้เสมอ)
   const obs = [...lay.w4.map((p) => ({ x: p[0], y: p[1], r: 3 })), ...lay.w5.map((p) => ({ x: p[0], y: p[1], r: 4.5 }))], limX = G.sq ? hb - 30 : hb - 25;
   const wiresAll = obs.slice();
+  const dbs = [];
   ex.forEach((e) => {
     const r = e.d / 2, top = Math.ceil(e.n / 2), bot = e.n - top, wl = hb - (G.cy || 35), yRow = Math.min(wl, limX - r - 1) - 5, xmax = limX - r - 2;
     [[-1, top], [1, bot]].forEach(([sg, cnt]) => {
@@ -74,10 +75,19 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
         let x = null;
         for (const dr of dirs) { for (let s = 0; s <= 40 && x === null; s++) { const c = w.x + dr * (dx + s); if (free(c)) x = c; } if (x !== null) break; }
         if (x === null) { const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t)) { x = t; break; } }
-        x = x ?? 0; obs.push({ x, y, r }); o += circ(x, y, r, INK);
+        x = x ?? 0; obs.push({ x, y, r }); dbs.push({ x, y, r }); o += circ(x, y, r, INK);
       }
     });
   });
+  { // ถ้าเหล็กเสริมเกินกรอบปลอก (หน้าตัดปีกบาง) → ขยับปลอกให้ล้อมเหล็กเสริม: ห่างผิวลดลงได้ไม่ต่ำกว่า 10 มม.
+    let off = offV;
+    if (dbs.length && G.cy && !G.sq) {
+      const ol = ioutline(G), dist = (px, py) => Math.min(...ol.map((p, i) => { const q = ol[(i + 1) % ol.length], dx2 = q[0] - p[0], dy2 = q[1] - p[1], t = Math.max(0, Math.min(1, ((px - p[0]) * dx2 + (py - p[1]) * dy2) / (dx2 * dx2 + dy2 * dy2))); return Math.hypot(px - p[0] - t * dx2, py - p[1] - t * dy2); }));
+      off = Math.max(10, Math.min(offV, ...dbs.map((d) => dist(d.x, d.y) - d.r - 2.5)));
+    }
+    const rp = G.cy && !G.sq ? insetPoly(off <= 12 ? ioutline(G) : plain(G), off) : ringPts;
+    o = o.replace("@@RING@@", `<polygon points="${rp.map(([x, y]) => P(x, y)).join(" ")}" fill="none" stroke="${INK}" stroke-width="0.8"/>`);
+  }
   const x0 = X(-hb), x1 = X(hb), y0 = Y(-hb), y1 = Y(hb);
   // ขนาดแนวตั้งด้านซ้าย: 0.065 0.020 0.050 0.020 0.065 และ 0.22
   const sl = G.sq ? 0 : (G.B - 2 * G.f - G.c) / 2, dv = G.sq ? [[0, 35], [G.B - 35, G.B]] : [[0, G.f], [G.f, G.f + sl], [G.f + sl, G.f + sl + G.c], [G.f + sl + G.c, G.B - G.f], [G.B - G.f, G.B]], dx = x0 - 26, lab = G.sq ? ["0.035", "0.035"] : [cm3(G.f), cm3(sl), cm3(G.c), cm3(sl), cm3(G.f)];
