@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216042435";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216042435";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216042435";
+import { pilePoly, esc } from "./draw2d.js?v=20261216042545";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216042545";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216042545";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -73,8 +73,8 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
       for (let i = 0; i < cnt; i++) {
         // เกาะลวดริมนอกสุดก่อน (ซ้ายสุด/ขวาสุดสลับกัน) ถัดไปค่อยเกาะเส้นในๆ — ถึงเส้นในสุดเมื่อเหล็กมีมาก; วางด้านใน (หันเข้าแกน) ของลวด ห่างขอบลวด 1.5 มม.
         let x = null; // ลองที่ระดับเดิมก่อน ถ้าไม่พ้นปลอก ค่อยขยับขึ้นไปทางแนวลวด (ทีละ 1 มม.) แล้วหาตำแหน่งข้างลวดด้านใน
-        for (let off = 0; off <= 14 && x === null; off++) {
-          y = sg * Math.min(yRow + off, wl);
+        for (let off = 0; off <= 14 + Math.round(yRow) && x === null; off++) { // ขึ้นไปทางลวดก่อน (≤14 มม.) ไม่พอดี (ปีกบางมาก เช่น I-15) ค่อยลงมาวางที่เอว
+          y = sg * (off <= 14 ? Math.min(yRow + off, wl) : yRow - (off - 14));
           const w = rowW[i % rowW.length] || { x: 0, y, r: 0 }, dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2)), dirs = w.x <= 0 ? [1, -1] : [-1, 1];
           for (const dr of dirs) { for (let s = 0; s <= 40 && x === null; s++) { const c = w.x + dr * (dx + s); if (free(c)) x = c; } if (x !== null) break; }
           if (x === null && !olx) { const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t)) { x = t; break; } }
