@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216042740";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216042740";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216042740";
+import { pilePoly, esc } from "./draw2d.js?v=20261216043402";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216043402";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216043402";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -63,7 +63,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   // เหล็กเสริม DB: อยู่แนวแถวลวด PC แต่ต่ำกว่าแนวลวดเล็กน้อย 5 มม. (ขยับเข้าหาแกนหน้าตัด ตามผู้ใช้สั่ง) (ห่างผิว 35 มม.) ชิดลวด PC แต่ห้ามทับ (ต้องผูกเหล็กเข้ากับลวด) และต้องไม่ล้นกรอบปลอกแหวน (ผู้ใช้สั่งให้จำไว้เสมอ)
   const obs = [...lay.w4.map((p) => ({ x: p[0], y: p[1], r: 3 })), ...lay.w5.map((p) => ({ x: p[0], y: p[1], r: 4.5 }))], limX = G.sq ? hb - 30 : hb - 25;
   const wiresAll = obs.slice();
-  const dbs = [], MINC = 10, olx = G.cy && !G.sq ? ioutline(G) : null; // MINC = ระยะหุ้มปลอกต่ำสุดจากผิว (มม.)
+  const dbs = [], MINC = Math.min(10, offV || 10), olx = G.cy && !G.sq ? ioutline(G) : null; // MINC = ระยะหุ้มปลอกต่ำสุดจากผิว (มม.)
   const dOut = (px, py) => Math.min(...olx.map((p, i) => { const q = olx[(i + 1) % olx.length], dx2 = q[0] - p[0], dy2 = q[1] - p[1], t = Math.max(0, Math.min(1, ((px - p[0]) * dx2 + (py - p[1]) * dy2) / (dx2 * dx2 + dy2 * dy2))); return Math.hypot(px - p[0] - t * dx2, py - p[1] - t * dy2); }));
   ex.forEach((e) => {
     const r = e.d / 2, top = Math.ceil(e.n / 2), bot = e.n - top, wl = hb - (G.cy || 35), yRow = Math.min(wl, limX - r - 1) - 5, xmax = limX - r - 2;
@@ -81,11 +81,12 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
         }
         if (olx) { // มาตรฐานโรงงาน: เลือกตำแหน่งที่อยู่ในปลอกและใกล้ลวด PC ที่สุด (ไล่ระดับความสูงทั้งหมด ทั้งสองข้างของลวด)
           const w = rowW[i % rowW.length] || { x: 0, y: sg * wl, r: 0 };
-          let best = null; const yKeep = y;
-          for (let off = -Math.round(yRow); off <= 14; off++) {
+          let best = null, mirrored = false; const yKeep = y, prevs = dbs.filter((d) => Math.sign(d.y) === sg && Math.hypot(d.x - w.x, d.y - w.y) < 25), used = prevs.map((d) => Math.sign(d.x - w.x) || 1); // ลวดเส้นเดียวในแถว (เช่น I-15 ลวด 3 เส้น): เหล็กเสริมเส้นถัดไปไปอยู่อีกฝั่งของลวด ไม่ซ้อนกัน
+          if (prevs.length === 1) { y = prevs[0].y; const mx = 2 * w.x - prevs[0].x; if (free(mx)) { best = { x: mx, y, d: 0 }; mirrored = true; } } // เส้นที่สองอยู่ตรงข้ามเส้นแรก ระดับเดียวกัน (สมมาตรรอบลวด)
+          for (let off = -Math.round(yRow); !mirrored && off <= Math.max(14, Math.ceil(wl - yRow)); off++) {
             y = sg * Math.min(yRow + off, wl);
             const dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2));
-            for (const dr of [1, -1]) for (let s = 0; s <= 60; s++) { const c = w.x + dr * (dx + s); if (free(c)) { const d = Math.hypot(c - w.x, y - w.y) + (dr === (w.x <= 0 ? 1 : -1) ? 0 : 0.5); if (!best || d < best.d) best = { x: c, y, d }; break; } }
+            for (const dr of [1, -1]) if (!used.includes(dr)) for (let s = 0; s <= 60; s++) { const c = w.x + dr * (dx + s); if (free(c)) { const d = Math.hypot(c - w.x, y - w.y) + (dr === (w.x <= 0 ? 1 : -1) ? 0 : 0.5) + 0.01 * Math.abs(Math.abs(y) - wl); if (!best || d < best.d) best = { x: c, y, d }; break; } }
           }
           if (best) { x = best.x; y = best.y; } else y = yKeep;
         }

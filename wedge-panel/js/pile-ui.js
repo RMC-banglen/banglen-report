@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261216042740";
-import { pileSheet } from "./pile-draw.js?v=20261216042740";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261216042740";
-import { download } from "./pdf.js?v=20261216042740";
-import { esc } from "./draw2d.js?v=20261216042740";
-import { getSession, canEdit } from "./auth.js?v=20261216042740";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261216042740";
-import { db } from "./db.js?v=20261216042740";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261216042740";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261216042740";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261216043402";
+import { pileSheet } from "./pile-draw.js?v=20261216043402";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261216043402";
+import { download } from "./pdf.js?v=20261216043402";
+import { esc } from "./draw2d.js?v=20261216043402";
+import { getSession, canEdit } from "./auth.js?v=20261216043402";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261216043402";
+import { db } from "./db.js?v=20261216043402";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261216043402";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261216043402";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -641,7 +641,7 @@ export function initPile() {
   $("pRig2Add").onclick = () => { $("pRig2").hidden = false; $("pRig2Add").hidden = true; $("pW2").focus(); };
   $("pRig2Del").onclick = () => { $("pW2").value = ""; $("pH2").value = ""; $("pRig2").hidden = true; $("pRig2Add").hidden = false; render(); };
   $("pL").addEventListener("input", renderExtras); // ความยาวท่อนเปลี่ยน → ตัวเลือกท่อนของเหล็กเสริมอัปเดต
-  ["psh", "psec"].forEach((id) => $(id).addEventListener("change", render));
+  ["psh", "psec", "pWires"].forEach((id) => { if ($(id)) $(id).addEventListener("change", render); });
   $("pnS").addEventListener("change", () => { pnManual = true; });
   document.querySelectorAll('input[name="pt"],#pnS,#pMicro').forEach((x) => x.addEventListener("change", () => { renderExtras(); render(); }));
   $("pxAdd").onclick = () => { extras.push({ d: 16, n: 4, len: 0, pieces: pnVal() > 1 ? 1 : 0 }); renderExtras(); render(); };
