@@ -10,7 +10,7 @@ create table if not exists cube_plan (
   id           bigserial primary key,
   plan_date    date not null,            -- วันที่เก็บลูกปูน
   formula      text not null,            -- ชื่อสูตร เช่น NP325
-  ages         integer[],                -- อายุที่จะทดสอบ เช่น {1,3,5,7} = 4 ชุด (ว่าง/null = ใช้ชุดมาตรฐานของสูตร)
+  ages         integer[],                -- อายุที่จะทดสอบ เช่น {1,3,5,7} = 4 ชุด (ว่าง/null = ใช้ชุดตั้งต้นของสูตร)
   note         text default '',          -- หมายเหตุ
   collected    boolean not null default false,   -- (เลิกใช้ — เก็บไว้เฉยๆ)
   collected_by text default '',
