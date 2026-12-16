@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16o';
+var APP_VERSION='2026-12-16p';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -7923,7 +7923,8 @@ window.__dataReady.then(data => {
     if(loading)return <div style={{padding:40,textAlign:'center',color:'#888'}}>กำลังโหลด...</div>;
 
     // KPI by type data
-    const typeList=TYPES;
+    // แท็บฝ่าย: แสดงเฉพาะประเภทปัญหาของฝ่ายนั้น (สนาม = ปัญหาหน้างาน · โรงงาน = ประเภทอื่นทั้งหมด)
+    const typeList=deptF==='all'?TYPES:TYPES.filter(t=>deptOf({type:t})===deptF);
     const typeKpi=typeList.map(t=>({
       type:t,
       thisYear:yearReps.filter(r=>r.type===t).length,
