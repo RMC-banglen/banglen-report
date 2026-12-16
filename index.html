@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16d';
+var APP_VERSION='2026-12-16e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -1794,7 +1794,7 @@ window.__dataReady.then(data => {
   };
   // จัดตามฝ่ายที่รับผิดชอบ 3 ฝ่าย (ยอดเงินคิดจากสาเหตุ cause เท่าเดิม ย้ายบรรทัดไปอยู่ฝ่ายอื่นได้ที่นี่ที่เดียว)
   const DAMAGE_GROUPS = [
-    { key:'factory', label:'ฝ่ายโรงงาน', bg:'#fce5cd', hd:'#b45f06',
+    { key:'factory', label:'ฝ่ายโรงงาน', bg:'#e3eaf3', hd:'#1f3a5f',
       rows:[
         { label:'เสาเสียในสต็อค',    fn: c=> /สต็อค|สต้อค|สต๊อค/i.test(c||'') && !/นับสต/i.test(c||'') },
         { label:'เสาเข็ม Fail',              fn: c=> /fail/i.test(c||'') },
@@ -1803,7 +1803,7 @@ window.__dataReady.then(data => {
         { label:'เสาเข็มหายจากนับสต็อค',         fn: c=> /หาย.*สต|นับสต/i.test(c||'') },
         { label:'อื่นๆ',              fn: c=> /^อื่น/i.test(c||'') },
       ]},
-    { key:'site', label:'ฝ่ายสนาม', bg:'#dae8fc', hd:'#1155cc',
+    { key:'site', label:'ฝ่ายสนาม', bg:'#e2eee5', hd:'#2f5d3f',
       rows:[
         { label:'ตอกสไลด์',                  fn: c=> /สไลด์/i.test(c||'') },
         { label:'เสาเข็มหัวแตก',             fn: c=> /หัวแตก/i.test(c||'') },
@@ -1811,7 +1811,7 @@ window.__dataReady.then(data => {
         { label:'ตอกเอียง/เทสต์ไม่ผ่าน/ผิดหมุด', fn: c=> /เอียง|เทสต์|หมุด/i.test(c||'') },
         { label:'เสาเข็มบริษัทอื่น',             fn: c=> /บริษัทอื่น/i.test(c||'') },
       ]},
-    { key:'transport', label:'ฝ่ายขนส่ง', bg:'#e9d9f4', hd:'#6a3d9a',
+    { key:'transport', label:'ฝ่ายขนส่ง', bg:'#efe8dc', hd:'#6b4a1f',
       rows:[
         { label:'พนักงานบริษัท',      fn: c=> /พนักงาน/i.test(c||'') },
         { label:'เสาร้าวในกอง/ขนส่ง/ปีกแตก', fn: c=> /ร้าว|ปีกแตก/i.test(c||'') },
@@ -1820,7 +1820,7 @@ window.__dataReady.then(data => {
 
   // ---- แผ่นกันดิน ในตารางสรุปความเสียหายรายเดือน (ใช้ร่วมกันทั้งแท็บเสียหายและหน้าออฟฟิศใหญ่) ----
   // ยอดขาย = คอลัมน์ C ของชีท "ยอดขายประจำเดือน" · รายการเสียหาย = แถวที่ชื่อสินค้า/สาเหตุมีคำว่า "แผ่นกันดิน" แยกตามสาเหตุที่มีจริง
-  const PANEL_GRP = {bg:'#ccfbf1', hd:'#0f766e'};
+  const PANEL_GRP = {bg:'#f0e1e4', hd:'#7a2e3a'};
   const panelItemsAll = () => (D.panelDamageItems||[]).filter(r => !/รับคืนสินค้าใช้ได้/i.test(r.cause||''));
   function buildPanelSummary({curYear, prevYear, yoyMode, monthKeysCur, monthKeysPrev}){
     const panelSales = D.panelSales || {};
@@ -1855,9 +1855,9 @@ window.__dataReady.then(data => {
         <th className="ta-l" style={{position:'sticky',left:0,background:'#f5f5f5',zIndex:1,fontSize:SZ.head,padding:SZ.row,textAlign:'left'}}>รายการ</th>
         {cols.map((c,i)=><th key={i} colSpan={2} style={{textAlign:'center',background:(c.type==='year'||c.type==='yearAny')?'#d9ead3':c.type==='prevYear'?'#fce5cd':'#f5f5f5',color:c.type==='prevYear'?'#b45f06':'inherit',borderLeft:'1px solid #ddd',fontSize:SZ.head,padding:SZ.row}}>{c.label}</th>)}
       </tr>
-      <tr style={{background:'#e6f4ea'}}>
-        <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e6f4ea',zIndex:1,padding:'4px 8px'}}>ยอดขายแผ่นกันดิน</td>
-        {cols.map((c,i)=>{const sv=ps.colPanelSales(c);return <td key={i} colSpan={2} style={{textAlign:'center',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#e6f4ea'}}>
+      <tr style={{background:'#eef2f7'}}>
+        <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2f7',zIndex:1,padding:'4px 8px'}}>ยอดขายแผ่นกันดิน</td>
+        {cols.map((c,i)=>{const sv=ps.colPanelSales(c);return <td key={i} colSpan={2} style={{textAlign:'center',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#eef2f7'}}>
           {sv?Number(sv).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
         </td>;})}
       </tr>
@@ -4328,10 +4328,10 @@ window.__dataReady.then(data => {
             <tbody>
               {/* แถวยอดขาย — ล็อกติดด้านบน (sticky) ใต้หัวตาราง 2 แถว กันเลื่อนลงแล้วยอดขายหายไป เทียบ % กับแถวอื่นด้านล่างไม่ได้
                   top ใช้ความสูงหัวตารางที่วัดจริง (dmgHeadH.total) แทนเลขเดา กันเลื่อนเพี้ยนตอนฟอนต์/ซูมไม่ตรงกับที่ประมาณไว้ */}
-              <tr style={{background:'#e6f4ea'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,top:dmgHeadH.total,background:'#e6f4ea',zIndex:2,padding:'4px 8px'}}>ยอดขายเสาเข็ม</td>
+              <tr style={{background:'#eef2f7'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,top:dmgHeadH.total,background:'#eef2f7',zIndex:2,padding:'4px 8px'}}>ยอดขายเสาเข็ม</td>
                 {cols.map((c,i)=>{const s=colSales(c);return <React.Fragment key={i}>
-                  <td colSpan={2} style={{position:'sticky',top:dmgHeadH.total,textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#e6f4ea',zIndex:1}}>
+                  <td colSpan={2} style={{position:'sticky',top:dmgHeadH.total,textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#eef2f7',zIndex:1}}>
                     {s?Number(s).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
                   </td>
                 </React.Fragment>;})}
@@ -4344,13 +4344,13 @@ window.__dataReady.then(data => {
 <tr><td colSpan={1+cols.length*2} style={{background:grp.hd,color:'#fff',fontWeight:800,fontSize:SZ.grp+4,letterSpacing:'.4px',padding:'5px 12px',textAlign:'left'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>{grp.label}</span></td></tr>
                 {/* แถวรายการ */}
                 {grp.rows.map((row,ri)=><tr key={ri} style={{background: ri%2===0?'#fff':grp.bg+'55'}}>
-                  <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?24:18,fontSize:SZ.label,borderLeft:'8px solid '+grp.hd}}>{row.label}</td>
+                  <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?26:20,fontSize:SZ.label,boxShadow:'inset 6px 0 0 '+grp.hd}}>{row.label}</td>
                   {cols.map((c,ci)=>{const v=colAmt(row.fn,c),s=colSales(c);
                     return <React.Fragment key={ci}>{canDrillSummary ? tdNumClick(v,s,ri%2===0?'':grp.bg+'33',()=>drillSummary(row,c)) : tdNum(v,s,false,ri%2===0?'':grp.bg+'33')}</React.Fragment>;})}
                 </tr>)}
                 {/* แถวรวมกลุ่ม */}
                 <tr style={{background:grp.bg,fontWeight:700,borderTop:'2px solid '+grp.hd,borderBottom:'2px solid '+grp.hd}}>
-                  <td className="ta-l strong" style={{position:'sticky',left:0,background:grp.bg,zIndex:1,padding:'4px 8px',color:grp.hd,fontSize:SZ.label+1,borderLeft:'8px solid '+grp.hd}}>รวม{grp.label}</td>
+                  <td className="ta-l strong" style={{position:'sticky',left:0,background:grp.bg,zIndex:1,padding:'4px 8px',color:grp.hd,fontSize:SZ.label+1,boxShadow:'inset 6px 0 0 '+grp.hd}}>รวม{grp.label}</td>
                   {cols.map((c,ci)=>{const v=groupAmt(grp,c),s=colSales(c);
                     return <React.Fragment key={ci}>{tdNum(v,s,true,grp.bg)}</React.Fragment>;})}
                 </tr>
@@ -4358,10 +4358,10 @@ window.__dataReady.then(data => {
 
 
               {/* รวมทั้งหมด */}
-              <tr style={{background:'#fff2cc',borderTop:'2px solid #e6ac00'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#fff2cc',zIndex:1,padding:'5px 8px',fontSize:'13px'}}>รวมทั้งหมด</td>
+              <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'5px 8px',fontSize:'13px'}}>รวมทั้งหมด</td>
                 {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#fff2cc')}</React.Fragment>;})}
+                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
               </tr>
               <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrillSummary} onDrill={drillSummary} tdNum={tdNum} tdNumClick={tdNumClick}/>
             </tbody>
@@ -8800,10 +8800,10 @@ window.__dataReady.then(data => {
           </tr>
         </thead>
         <tbody>
-          <tr style={{background:'#e6f4ea'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,top:dmgHeadH.total,background:'#e6f4ea',zIndex:2,padding:'4px 8px'}}>ยอดขายเสาเข็ม</td>
+          <tr style={{background:'#eef2f7'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,top:dmgHeadH.total,background:'#eef2f7',zIndex:2,padding:'4px 8px'}}>ยอดขายเสาเข็ม</td>
             {cols.map((c,i)=>{const s=colSales(c);return <React.Fragment key={i}>
-              <td colSpan={2} style={{position:'sticky',top:dmgHeadH.total,textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#e6f4ea',zIndex:1}}>
+              <td colSpan={2} style={{position:'sticky',top:dmgHeadH.total,textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:700,borderLeft:'1px solid #ddd',padding:SZ.pad,background:'#eef2f7',zIndex:1}}>
                 {s?Number(s).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
               </td>
             </React.Fragment>;})}
@@ -8813,21 +8813,21 @@ window.__dataReady.then(data => {
             {grp.key!=='factory'&&<tr><td colSpan={1+cols.length*2} style={{height:12,padding:0,border:'none',background:'#fff'}}></td></tr>}
 <tr><td colSpan={1+cols.length*2} style={{background:grp.hd,color:'#fff',fontWeight:800,fontSize:SZ.grp+4,letterSpacing:'.4px',padding:'5px 12px',textAlign:'left'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>{grp.label}</span></td></tr>
             {grp.rows.map((row,ri)=><tr key={ri} style={{background: ri%2===0?'#fff':grp.bg+'55'}}>
-              <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?24:18,fontSize:SZ.label,borderLeft:'8px solid '+grp.hd}}>{row.label}</td>
+              <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?26:20,fontSize:SZ.label,boxShadow:'inset 6px 0 0 '+grp.hd}}>{row.label}</td>
               {cols.map((c,ci)=>{const v=colAmt(row.fn,c),s=colSales(c);
                 return <React.Fragment key={ci}>{canDrill ? tdNumClick(v,s,ri%2===0?'':grp.bg+'33',()=>drill(row,c)) : tdNum(v,s,false,ri%2===0?'':grp.bg+'33')}</React.Fragment>;})}
             </tr>)}
             <tr style={{background:grp.bg,fontWeight:700,borderTop:'2px solid '+grp.hd,borderBottom:'2px solid '+grp.hd}}>
-              <td className="ta-l strong" style={{position:'sticky',left:0,background:grp.bg,zIndex:1,padding:'4px 8px',color:grp.hd,fontSize:SZ.label+1,borderLeft:'8px solid '+grp.hd}}>รวม{grp.label}</td>
+              <td className="ta-l strong" style={{position:'sticky',left:0,background:grp.bg,zIndex:1,padding:'4px 8px',color:grp.hd,fontSize:SZ.label+1,boxShadow:'inset 6px 0 0 '+grp.hd}}>รวม{grp.label}</td>
               {cols.map((c,ci)=>{const v=groupAmt(grp,c),s=colSales(c);
                 return <React.Fragment key={ci}>{tdNum(v,s,true,grp.bg)}</React.Fragment>;})}
             </tr>
           </React.Fragment>)}
 
-          <tr style={{background:'#fff2cc',borderTop:'2px solid #e6ac00'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#fff2cc',zIndex:1,padding:'5px 8px',fontSize:'13px'}}>รวมทั้งหมด</td>
+          <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'5px 8px',fontSize:'13px'}}>รวมทั้งหมด</td>
             {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-              return <React.Fragment key={ci}>{tdNum(v,s,true,'#fff2cc')}</React.Fragment>;})}
+              return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
           </tr>
           <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrill} onDrill={drill} tdNum={tdNum} tdNumClick={tdNumClick}/>
         </tbody>
