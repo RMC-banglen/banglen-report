@@ -1,0 +1,1 @@
+{"name":"banglen-build","private":true,"version":"1.0.0","description":"แปลง JSX ของ index.src.html ล่วงหน้า -> index.html","dependencies":{"@babel/core":"^7.29.20","@babel/preset-env":"^7.29.20","@babel/preset-react":"^7.29.17"}}
