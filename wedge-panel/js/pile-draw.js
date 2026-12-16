@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216042545";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216042545";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216042545";
+import { pilePoly, esc } from "./draw2d.js?v=20261216042740";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216042740";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216042740";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -78,6 +78,16 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
           const w = rowW[i % rowW.length] || { x: 0, y, r: 0 }, dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2)), dirs = w.x <= 0 ? [1, -1] : [-1, 1];
           for (const dr of dirs) { for (let s = 0; s <= 40 && x === null; s++) { const c = w.x + dr * (dx + s); if (free(c)) x = c; } if (x !== null) break; }
           if (x === null && !olx) { const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t)) { x = t; break; } }
+        }
+        if (olx) { // มาตรฐานโรงงาน: เลือกตำแหน่งที่อยู่ในปลอกและใกล้ลวด PC ที่สุด (ไล่ระดับความสูงทั้งหมด ทั้งสองข้างของลวด)
+          const w = rowW[i % rowW.length] || { x: 0, y: sg * wl, r: 0 };
+          let best = null; const yKeep = y;
+          for (let off = -Math.round(yRow); off <= 14; off++) {
+            y = sg * Math.min(yRow + off, wl);
+            const dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2));
+            for (const dr of [1, -1]) for (let s = 0; s <= 60; s++) { const c = w.x + dr * (dx + s); if (free(c)) { const d = Math.hypot(c - w.x, y - w.y) + (dr === (w.x <= 0 ? 1 : -1) ? 0 : 0.5); if (!best || d < best.d) best = { x: c, y, d }; break; } }
+          }
+          if (best) { x = best.x; y = best.y; } else y = yKeep;
         }
         if (x === null) { y = sg * yRow; const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t) || s === xmax * 2) { x = t; break; } }
         x = x ?? 0; obs.push({ x, y, r }); dbs.push({ x, y, r }); o += circ(x, y, r, INK);
