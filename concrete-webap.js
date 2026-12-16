@@ -1414,6 +1414,7 @@ function testCubeAlert() { cubeCheckResults(0, 'วันนี้ (ทดสอ
 // ตั้ง Trigger 1 ตัว 08:00 (กด Run setupCubePlanAlert ครั้งเดียว):
 //   ① 📅 วันนี้เก็บลูกปูนสูตรอะไรบ้าง (ถ้าวันนี้ไม่มีแผน = เงียบ)
 //   ② 🚨 แผนที่ถึงกำหนดทดสอบเมื่อวาน แต่ยังไม่มีผลเข้าระบบ
+//   ③ ⚠️ มีผลของสูตรที่ไม่อยู่ในแผน (เฉพาะวันที่ลงแผนไว้)
 //      (มีผลตรงตามแผน = เงียบ)
 // จับคู่ด้วย "วันที่เก็บ + ชื่อสูตรตัวหน้า" (NP325 4000 นับเป็น NP325) + อายุ 1 วัน
 // เข้ากลุ่ม QC (TELEGRAM_CHAT_QC)
@@ -1449,19 +1450,37 @@ function cubePlanMorning() {
       have[String(r.sample_date).slice(0, 10) + '|' + cubeKey_(r.formula_name) + '|' + Number(r.age_days)] = true;
     });
 
-    var missing = [];
+    var missing = [], extra = [];
     CUBE_CHECK_AGES.forEach(function (a) {
       var pd = cubeYmd_(-1 - a);
+      var planned = {};
       plans.forEach(function (p) {
         if (String(p.plan_date).slice(0, 10) !== pd) return;
+        planned[cubeKey_(p.formula)] = true;
         if (!have[pd + '|' + cubeKey_(p.formula) + '|' + a]) {
           missing.push('• ' + p.formula + ' — เก็บ ' + qcThaiDate(pd) + ' · อายุ ' + a + ' วัน');
         }
       });
+      if (!Object.keys(planned).length) return;      // วันนั้นไม่ได้ลงแผนไว้ — ไม่เทียบ
+      var seen = {};
+      results.forEach(function (r) {                 // มีผลของสูตรที่ไม่อยู่ในแผน
+        var k = cubeKey_(r.formula_name);
+        if (String(r.sample_date).slice(0, 10) !== pd || Number(r.age_days) !== a || planned[k] || seen[k]) return;
+        seen[k] = true;
+        extra.push('• ' + normFormula(r.formula_name) + ' — เก็บ ' + qcThaiDate(pd) + ' · อายุ ' + a + ' วัน');
+      });
     });
-    if (!missing.length) return;       // มีผลครบตามแผน ไม่ต้องแจ้งอะไร
-    sendTelegram('🚨 <b>ยังไม่มีผลลูกปูนตามแผน</b>\nกำหนดทดสอบเมื่อวาน ' + qcThaiDate(yest) + '\n\n' +
-                 missing.join('\n') + '\n\nรบกวนตรวจว่าลืมทดสอบ/ลืมกรอกผลไหม', tgChatQC());
+    if (!missing.length && !extra.length) return;    // ตรงตามแผน ไม่ต้องแจ้งอะไร
+    var msg = '';
+    if (missing.length) {
+      msg += '🚨 <b>ยังไม่มีผลลูกปูนตามแผน</b>\nกำหนดทดสอบเมื่อวาน ' + qcThaiDate(yest) + '\n\n' + missing.join('\n') +
+             '\n\nรบกวนตรวจว่าลืมเก็บ/ลืมทดสอบ/ลืมกรอกผลไหม';
+    }
+    if (extra.length) {
+      msg += (msg ? '\n\n' : '') + '⚠️ <b>มีผลลูกปูนที่ไม่อยู่ในแผน</b>\n\n' + extra.join('\n') +
+             '\n\nเก็บนอกแผน หรือลืมลงแผนไว้หรือไม่?';
+    }
+    sendTelegram(msg, tgChatQC());
   } catch (err) {
     Logger.log('cubePlanMorning error: ' + err.message);
   }
