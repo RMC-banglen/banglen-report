@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16w';
+var APP_VERSION='2026-12-16x';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8030,7 +8030,7 @@ window.__dataReady.then(data => {
                 <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:DEPT_META[deptOf(r)].bg,color:DEPT_META[deptOf(r)].c,fontWeight:700}}>{DEPT_META[deptOf(r)].l}</span>
                 <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:TB[r.type]||'#f1f5f9',color:TC[r.type]||'#64748b',fontWeight:600}}>{r.type}{r.sub_type?<span style={{fontWeight:400,opacity:0.8}}> › {r.sub_type}</span>:null}</span>
                 {r.customer_name&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#f1f5f9',color:'#334155',fontWeight:600}}>👤 {r.customer_name}</span>}
-                {(r.branch||deptOf(r)==='site')&&<span title="เสาของสาขา (โรงงานที่ผลิต)" style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#fff7ed',color:'#9a3412',fontWeight:700}}>🏭 สาขา{r.branch||'บางเลน'}</span>}
+                {(deptOf(r)==='site'||(r.branch&&r.branch!=='บางเลน'))&&<span title="เสาของสาขา (โรงงานที่ผลิต)" style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#fff7ed',color:'#9a3412',fontWeight:700}}>🏭 สาขา{r.branch||'บางเลน'}</span>}
                 {r.department&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#eef3fc',color:'#2f5fd0',fontWeight:600}}>{r.department}</span>}
                 {r.pile_spec&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#f0fdf4',color:'#166534',fontWeight:600}}>🪵 {r.pile_spec}{r.pile_qty?` จำนวน ${r.pile_qty} ท่อน`:''}</span>}
                 <span style={{fontSize:15,color:'#94a3b8',marginLeft:2}}>{fmtDate(r.report_date)}</span>
