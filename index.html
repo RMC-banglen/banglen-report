@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16m';
+var APP_VERSION='2026-12-16n';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -7752,6 +7752,10 @@ window.__dataReady.then(data => {
     const [editId,setEditId]=useState(null);
     const [saving,setSaving]=useState(false);
     const [subTab,setSubTab]=useState('monthly');
+    const [deptF,setDeptF]=useState('all');   // กรองตามฝ่าย: all | factory | site
+    // ฝ่ายที่รับผิดชอบ: ประเภท 'ปัญหาหน้างาน' = ฝ่ายสนาม · ที่เหลือทั้งหมด = ฝ่ายโรงงาน
+    const deptOf=r=>r.type==='ปัญหาหน้างาน'?'site':'factory';
+    const DEPT_META={factory:{l:'ฝ่ายโรงงาน',c:'#1f3a5f',bg:'#e3eaf3'},site:{l:'ฝ่ายสนาม',c:'#2f5d3f',bg:'#e2eee5'}};
     const [prevSubTab,setPrevSubTab]=useState(null);
     const [prevSelYear,setPrevSelYear]=useState(null);
     const [highlightId,setHighlightId]=useState(null);
@@ -7905,7 +7909,8 @@ window.__dataReady.then(data => {
     const ceYear=selYear-543;
     const allYearReps=reports.filter(r=>new Date(r.report_date).getFullYear()===ceYear);
     const yearReps=allYearReps.filter(r=>!r.exclude_kpi);
-    const monthReps=allYearReps.filter(r=>new Date(r.report_date).getMonth()+1===selMonth).sort((a,b)=>new Date(a.report_date)-new Date(b.report_date));
+    const monthAllReps=allYearReps.filter(r=>new Date(r.report_date).getMonth()+1===selMonth).sort((a,b)=>new Date(a.report_date)-new Date(b.report_date));
+    const monthReps=deptF==='all'?monthAllReps:monthAllReps.filter(r=>deptOf(r)===deptF);
     const prevMonthReps=reports.filter(r=>{const d=new Date(r.report_date);return d.getFullYear()===ceYear-1&&d.getMonth()+1===selMonth;});
     const cntBy=(arr,st)=>st?arr.filter(r=>r.status===st).length:arr.length;
     const activeMs=new Set(yearReps.map(r=>new Date(r.report_date).getMonth()+1));
@@ -7965,6 +7970,10 @@ window.__dataReady.then(data => {
             {availMonths.map(i=><option key={i} value={i}>{THAI_M[i-1]} {selYear}</option>)}
           </select>
           <span style={{fontSize:12,color:'#94a3b8'}}>มีข้อมูล {monthReps.length} เคส</span>
+          <span style={{display:'inline-flex',gap:6,marginLeft:8,flexWrap:'wrap'}}>
+            {[['all','ทุกฝ่าย','#475569','#f1f5f9',monthAllReps.length],['factory',DEPT_META.factory.l,DEPT_META.factory.c,DEPT_META.factory.bg,monthAllReps.filter(r=>deptOf(r)==='factory').length],['site',DEPT_META.site.l,DEPT_META.site.c,DEPT_META.site.bg,monthAllReps.filter(r=>deptOf(r)==='site').length]].map(([k,l,c,bg,n])=>
+              <button key={k} onClick={()=>setDeptF(k)} style={{padding:'6px 14px',borderRadius:999,border:'2px solid '+(deptF===k?c:'transparent'),background:bg,color:c,fontSize:13,fontWeight:deptF===k?800:600,cursor:'pointer',fontFamily:'inherit'}}>{l} <span style={{fontWeight:800}}>{n}</span></button>)}
+          </span>
         </div>;
       })()}
 
@@ -8012,6 +8021,7 @@ window.__dataReady.then(data => {
           <div style={{display:'flex',flexDirection:'column'}}>
             <div style={{padding:'18px 20px'}}>
               <div style={{display:'flex',gap:6,flexWrap:'wrap',marginBottom:14,alignItems:'center'}}>
+                <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:DEPT_META[deptOf(r)].bg,color:DEPT_META[deptOf(r)].c,fontWeight:700}}>{DEPT_META[deptOf(r)].l}</span>
                 <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:TB[r.type]||'#f1f5f9',color:TC[r.type]||'#64748b',fontWeight:600}}>{r.type}{r.sub_type?<span style={{fontWeight:400,opacity:0.8}}> › {r.sub_type}</span>:null}</span>
                 {r.customer_name&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#f1f5f9',color:'#334155',fontWeight:600}}>👤 {r.customer_name}</span>}
                 {r.department&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#eef3fc',color:'#2f5fd0',fontWeight:600}}>{r.department}</span>}
