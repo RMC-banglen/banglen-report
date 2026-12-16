@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16f';
+var APP_VERSION='2026-12-16g';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -1476,6 +1476,7 @@ function CubePlanView({me,onBack}){
   const [rows,setRows]=useState(null);     // แผนของวันที่เลือก
   const [due,setDue]=useState([]);         // แผนของเมื่อวาน = ถึงกำหนดทดสอบอายุ 1 วัน (วันนี้)
   const [res,setRes]=useState([]);         // ผลทดสอบของวันเก็บทั้งสองวัน
+  const [week,setWeek]=useState([]);       // แผนของวันที่เลือก + อีก 6 วัน (ภาพรวม 7 วัน)
   const [optsAll,setOptsAll]=useState([]);    // สูตรที่ใช้บ่อย (จากผลทดสอบย้อนหลัง)
   const [hidden,setHidden]=useState([]);      // สูตรที่ซ่อนจากปุ่มลัด (ทีมเห็นตรงกัน)
   const [editOpts,setEditOpts]=useState(false);
@@ -1491,10 +1492,12 @@ function CubePlanView({me,onBack}){
     Promise.all([
       DB.from('cube_plan').select('*').in('plan_date',[d,p7]).order('formula'),
       DB.from('concrete_results').select('sample_date,formula_name,age_days,avg_ksc').in('sample_date',[d,p7]).limit(500),
-    ]).then(([p,c])=>{
+      DB.from('cube_plan').select('plan_date,formula,ages').gte('plan_date',d).lte('plan_date',isoAdd(d,6)).order('formula'),
+    ]).then(([p,c,w])=>{
       if(p.error){setMissing(true);return;}
       setMissing(false);
       const all=p.data||[];
+      setWeek((w&&w.data)||[]);
       setRows(all.filter(r=>String(r.plan_date).slice(0,10)===d));
       setDue(all.filter(r=>String(r.plan_date).slice(0,10)===p7));
       setRes((c.data||[]).map(r=>({d:String(r.sample_date).slice(0,10),k:cubeKey(r.formula_name),a:Number(r.age_days),v:Number(r.avg_ksc)})).filter(r=>r.v>0&&!/\(/.test(String(r.k))));
@@ -1648,6 +1651,23 @@ function CubePlanView({me,onBack}){
               เพิ่มสูตรแล้วระบบใส่ชุดตั้งต้นให้ (NP325 = 1/3/5/7 วัน · PCE325, NP345 = 1/7 วัน · สูตรอื่น = 1/3/5/7 วัน) · กดเปิด/ปิดอายุ 1/3/5/7 ได้ทุกสูตร · รวมไม่เกิน {CUBE_MAX_SETS} ชุดต่อวัน
             </div>
           </div>
+
+          <div className="sec">ภาพรวม 7 วัน (กดวันเพื่อไปแก้แผน)</div>
+          {Array.from({length:7},(_,i)=>isoAdd(day,i)).map(dd=>{
+            const rs=week.filter(r=>String(r.plan_date).slice(0,10)===dd).filter(r=>cubeAgesOf(r).length>0);
+            const n=rs.reduce((t,r)=>t+cubeAgesOf(r).length,0);
+            const wd=['อา','จ','อ','พ','พฤ','ศ','ส'][new Date(dd+'T00:00:00Z').getUTCDay()];
+            const sel=dd===day;
+            return <button key={dd} onClick={()=>{ if(!sel) setDay(dd); window.scrollTo({top:0,behavior:'smooth'}); }}
+              style={{width:'100%',textAlign:'left',marginBottom:6,padding:'10px 12px',borderRadius:12,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:10,
+                border:'1.5px solid '+(sel?'var(--brand)':'var(--line)'),background:sel?'#eef4ff':'#fff'}}>
+              <span style={{width:62,fontWeight:800,color:sel?'var(--brand)':'var(--ink)'}}>{wd} {dm(dd)}</span>
+              <span style={{flex:1,fontSize:14,color:rs.length?'var(--ink)':'#94a3b8'}}>
+                {rs.length?rs.map(r=>r.formula+' ×'+cubeAgesOf(r).length).join(' · '):'ยังไม่มีแผน'}
+              </span>
+              {rs.length>0&&<span style={{fontSize:13,fontWeight:700,color:n>=CUBE_MAX_SETS?'#b45309':'var(--muted)'}}>{n}/{CUBE_MAX_SETS}</span>}
+            </button>;
+          })}
 
           <div className="sec">ผลอายุ 1 วัน (เก็บเมื่อ {thaiDate(d7)})</div>
           {due.filter(r=>cubeAgesOf(r).includes(1)).length===0
