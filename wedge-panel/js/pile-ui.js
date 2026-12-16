@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261216043402";
-import { pileSheet } from "./pile-draw.js?v=20261216043402";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261216043402";
-import { download } from "./pdf.js?v=20261216043402";
-import { esc } from "./draw2d.js?v=20261216043402";
-import { getSession, canEdit } from "./auth.js?v=20261216043402";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261216043402";
-import { db } from "./db.js?v=20261216043402";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261216043402";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261216043402";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261216043756";
+import { pileSheet } from "./pile-draw.js?v=20261216043756";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261216043756";
+import { download } from "./pdf.js?v=20261216043756";
+import { esc } from "./draw2d.js?v=20261216043756";
+import { getSession, canEdit } from "./auth.js?v=20261216043756";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261216043756";
+import { db } from "./db.js?v=20261216043756";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261216043756";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261216043756";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -165,7 +165,7 @@ function loadPile(p, project) {
   const mic = p.pieces > 1 && Array.isArray(p.split) && p.split.length === p.pieces && p.split.every((v) => Math.abs(v - 1.5) < 1e-9); if ($("pMicro")) $("pMicro").checked = mic;
   pnManual = true; $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(3, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
-  splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 16, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
+  splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 12, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
   $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : "";
   $("pW").value = p.W || ""; $("pQa").value = p.Qa || ""; $("pH").value = p.H || ""; $("pW2").value = p.W2 || ""; $("pH2").value = p.H2 || ""; $("pRig2").hidden = !(p.W2 > 0 || p.H2 > 0); $("pRig2Add").hidden = !$("pRig2").hidden;
   $("ppj").value = project.pj; $("pow").value = project.ow; $("plo").value = project.lo;
@@ -644,7 +644,7 @@ export function initPile() {
   ["psh", "psec", "pWires"].forEach((id) => { if ($(id)) $(id).addEventListener("change", render); });
   $("pnS").addEventListener("change", () => { pnManual = true; });
   document.querySelectorAll('input[name="pt"],#pnS,#pMicro').forEach((x) => x.addEventListener("change", () => { renderExtras(); render(); }));
-  $("pxAdd").onclick = () => { extras.push({ d: 16, n: 4, len: 0, pieces: pnVal() > 1 ? 1 : 0 }); renderExtras(); render(); };
+  $("pxAdd").onclick = () => { extras.push({ d: 12, n: 4, len: 0, pieces: pnVal() > 1 ? 1 : 0 }); renderExtras(); render(); };
   const exp = (withBlow) => { syncActive(); return queue.some((p) => !p.errs.length && PILE_SECTIONS[p.section]) ? pdfAll(withBlow) : pdf(withBlow); };
   $("bPilePdf").onclick = () => exp(true); $("bPileDraw").onclick = () => exp(false); $("bPileBook").onclick = pdfBook; // มีรายการเสา = ส่งออกทั้งชุด ไม่มี = ส่งออกเสาในฟอร์ม
   $("preqTpl").onclick = () => { $("preq").value = TEMPLATE; $("preqMsg").textContent = "แก้ข้อความตัวอย่างนี้ แล้วกด อ่านข้อความ (หรือส่งตัวอย่างนี้ให้หน้างานกรอก)"; try { navigator.clipboard.writeText(TEMPLATE); } catch (e) {} };
