@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16b';
+var APP_VERSION='2026-12-16c';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -1432,7 +1432,7 @@ function PickForm({me,onPick}){
         style={{width:'100%',textAlign:'left',cursor:'pointer',border:'1px solid var(--line)'}}>
         <div style={{fontSize:30,marginBottom:6}}>📅</div>
         <div style={{fontSize:19,fontWeight:800,color:'var(--brand)'}}>แผนเก็บลูกปูน</div>
-        <div className="hint" style={{marginTop:3}}>ลงล่วงหน้าว่าวันไหนเก็บสูตรอะไร · ติ๊กเมื่อเก็บแล้ว · ดูว่าผลครบไหม</div>
+        <div className="hint" style={{marginTop:3}}>ลงล่วงหน้าว่าวันไหนเก็บสูตรอะไร กี่ชุด · ดูว่าผลเข้าตามแผนไหม</div>
       </button>
       <a href="concrete.html" className="card"
         style={{width:'100%',textAlign:'left',border:'1px solid var(--line)',textDecoration:'none',display:'block'}}>
@@ -1462,9 +1462,15 @@ function PickForm({me,onPick}){
   </>;
 }
 
-// แผนเก็บลูกปูน — ลงล่วงหน้าว่าวันไหนเก็บสูตรอะไร · ติ๊ก "เก็บแล้ว" · เทียบกับผลทดสอบ (concrete_results)
+// แผนเก็บลูกปูน — ลงล่วงหน้าว่าวันไหนเก็บสูตรอะไร กี่ชุด (1 ชุด = 3 ก้อน = 1 อายุ) · เทียบกับผลทดสอบ (concrete_results)
 // จับคู่ด้วยชื่อสูตรตัวหน้า: NP325 4000 นับเป็น NP325
 const cubeKey = s => normF(s).split(' ')[0].toUpperCase();
+const CUBE_STD = {NP325:[1,3,5,7], PCE325:[1,7], NP345:[1,7]};   // ชุดมาตรฐานต่อสูตร (เกินนี้ไม่ได้)
+const CUBE_AGES_ALL = [1,3,5,7];
+const CUBE_MAX_SETS = 8;                                          // รวมไม่เกิน 8 ชุดต่อวัน (24 ก้อน)
+const cubeAllowed = f => CUBE_STD[cubeKey(f)] || CUBE_AGES_ALL;
+const cubeDefault = f => CUBE_STD[cubeKey(f)] || [1,7];
+const cubeAgesOf = r => (Array.isArray(r.ages) ? r.ages.map(Number) : cubeDefault(r.formula)).sort((a,b)=>a-b);   // null = แผนรุ่นเก่า ใช้ชุดมาตรฐาน
 function CubePlanView({me,onBack}){
   const [day,setDay]=useState(todayISO());
   const [rows,setRows]=useState(null);     // แผนของวันที่เลือก
@@ -1498,28 +1504,33 @@ function CubePlanView({me,onBack}){
     DB.from('concrete_results').select('formula_name').gte('sample_date',isoAdd(todayISO(),-120)).limit(3000)
       .then(({data})=>{
         const m={}; (data||[]).forEach(r=>{ if(/\(/.test(String(r.formula_name))) return; const k=cubeKey(r.formula_name); if(k&&!/^NP280$/.test(k)) m[k]=(m[k]||0)+1; });
-        const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,6);
-        setOpts(top.length?top:['NP325','NP335','NP345']);
-      }).catch(()=>setOpts(['NP325','NP335','NP345']));
+        const top=Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+        setOpts([...new Set([...Object.keys(CUBE_STD),...top])].slice(0,6));
+      }).catch(()=>setOpts(Object.keys(CUBE_STD)));
   },[]);
 
   const resFor=(date,formula)=>res.filter(r=>r.d===date&&r.k===cubeKey(formula));
-  const flash=(t)=>{setMsg(t);setTimeout(()=>setMsg(''),3000);};
+  const flash=(t)=>{setMsg(t);setTimeout(()=>setMsg(''),3500);};
   const fail=(e)=>{setMsg('❌ '+((e&&e.message)||e));};
+  const totalSets=(rows||[]).reduce((t,r)=>t+cubeAgesOf(r).length,0);
 
   const add=async(f)=>{
     const formula=normF(f).toUpperCase(); if(!formula) return;
     if((rows||[]).some(r=>cubeKey(r.formula)===cubeKey(formula))){flash('มีสูตรนี้ในแผนวันนี้แล้ว');return;}
+    const ages=cubeDefault(formula);
+    if(totalSets+ages.length>CUBE_MAX_SETS){flash('เกิน '+CUBE_MAX_SETS+' ชุดต่อวัน — เหลืออีก '+(CUBE_MAX_SETS-totalSets)+' ชุด');return;}
     setBusy(true);
-    const {error}=await DB.from('cube_plan').insert({plan_date:day,formula,created_by:me.code});
+    const {error}=await DB.from('cube_plan').insert({plan_date:day,formula,ages,created_by:me.code});
     setBusy(false);
     if(error){fail(error);return;}
     setCustom('');load(day);
   };
-  const toggle=async(r)=>{
+  const toggleAge=async(r,a)=>{
+    const cur=cubeAgesOf(r), on=cur.includes(a);
+    if(!on&&totalSets>=CUBE_MAX_SETS){flash('ครบ '+CUBE_MAX_SETS+' ชุดต่อวันแล้ว');return;}
+    const next=(on?cur.filter(x=>x!==a):[...cur,a]).sort((x,y)=>x-y);
     setBusy(true);
-    const on=!r.collected;
-    const {error}=await DB.from('cube_plan').update({collected:on,collected_by:on?me.code:'',collected_at:on?new Date().toISOString():null}).eq('id',r.id);
+    const {error}=await DB.from('cube_plan').update({ages:next}).eq('id',r.id);
     setBusy(false);
     if(error){fail(error);return;}
     load(day);
@@ -1532,19 +1543,21 @@ function CubePlanView({me,onBack}){
   };
   const copyPrev=async()=>{
     const prev=isoAdd(day,-1);
-    const {data,error}=await DB.from('cube_plan').select('formula').eq('plan_date',prev);
+    const {data,error}=await DB.from('cube_plan').select('formula,ages').eq('plan_date',prev);
     if(error){fail(error);return;}
     const have=new Set((rows||[]).map(r=>cubeKey(r.formula)));
-    const add2=(data||[]).filter(r=>!have.has(cubeKey(r.formula))).map(r=>({plan_date:day,formula:r.formula,created_by:me.code}));
-    if(!add2.length){flash((data||[]).length?'เหมือนเมื่อวานครบแล้ว':'เมื่อวานไม่มีแผน');return;}
+    let left=CUBE_MAX_SETS-totalSets, skipped=0;
+    const add2=[];
+    (data||[]).filter(r=>!have.has(cubeKey(r.formula))).forEach(r=>{
+      const ages=cubeAgesOf(r);
+      if(ages.length>left){skipped++;return;}
+      left-=ages.length; add2.push({plan_date:day,formula:r.formula,ages,created_by:me.code});
+    });
+    if(!add2.length){flash(skipped?'เกิน '+CUBE_MAX_SETS+' ชุดต่อวัน — ดึงเพิ่มไม่ได้':((data||[]).length?'เหมือนเมื่อวานครบแล้ว':'เมื่อวานไม่มีแผน'));return;}
     const {error:e2}=await DB.from('cube_plan').insert(add2);
     if(e2){fail(e2);return;}
-    flash('ดึงจากเมื่อวาน '+add2.length+' สูตร');load(day);
+    flash('ดึงจากเมื่อวาน '+add2.length+' สูตร'+(skipped?' (ข้าม '+skipped+' สูตรที่ทำให้เกิน '+CUBE_MAX_SETS+' ชุด)':''));load(day);
   };
-
-  const timeOf=iso=>{ if(!iso) return ''; const d=new Date(iso); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
-  const nCol=(rows||[]).filter(r=>r.collected).length;
-  const isToday=day===todayISO();
 
   return <>
     <div className="topbar">
@@ -1570,28 +1583,31 @@ function CubePlanView({me,onBack}){
         </div>
       </div>
 
-      {msg&&<div style={{margin:'10px 2px',fontSize:14,color:msg.startsWith('❌')?'var(--bad)':'var(--ok)'}}>{msg}</div>}
+      {msg&&<div style={{margin:'10px 2px',fontSize:14,color:msg.startsWith('❌')?'var(--bad)':(/เกิน|ครบ/.test(msg)?'#b45309':'var(--ok)')}}>{msg}</div>}
 
       {!missing&&(rows===null
         ? <div className="card" style={{color:'#78839a'}}>กำลังโหลด…</div>
         : <>
-          <div className="sec">แผนเก็บลูกปูน{(rows||[]).length?' · เก็บแล้ว '+nCol+'/'+rows.length:''}</div>
+          <div className="sec">แผนเก็บลูกปูน · รวม {totalSets}/{CUBE_MAX_SETS} ชุด ({totalSets*3} ก้อน)</div>
           {rows.length===0
             ? <div className="card" style={{color:'#78839a',lineHeight:1.9}}>ยังไม่มีแผนของวันนี้ — เลือกสูตรด้านล่างเพื่อลงแผน</div>
             : rows.map(r=>{
-                const got=resFor(day,r.formula);
-                const ages=[...new Set(got.map(x=>x.a))].sort((a,b)=>a-b);
-                const col=r.collected;
-                return <div key={r.id} style={{display:'flex',alignItems:'center',gap:10,marginBottom:8,padding:'12px 12px',borderRadius:12,
-                    border:`1.5px solid ${col?'#a7e3d4':'#f3b8b0'}`,background:col?'var(--okbg)':'var(--badbg)'}}>
-                  <button disabled={busy} onClick={()=>toggle(r)} style={{flex:1,textAlign:'left',background:'none',border:'none',padding:0,cursor:'pointer',fontFamily:'inherit'}}>
-                    <span style={{display:'block',fontSize:18,fontWeight:800,color:col?'var(--ok)':'var(--bad)'}}>{col?'✅':'⬜'} {r.formula}</span>
-                    <span style={{display:'block',fontSize:13,color:'var(--muted)',marginTop:2}}>
-                      {col?('เก็บแล้ว'+(r.collected_at?' '+timeOf(r.collected_at)+' น.':'')):'ยังไม่ได้เก็บ — แตะเมื่อเก็บแล้ว'}
-                      {ages.length>0&&' · มีผลทดสอบ '+ages.join(', ')+' วัน'}
-                    </span>
-                  </button>
-                  <button onClick={()=>del(r)} aria-label="ลบ" style={{background:'none',border:'none',color:'var(--muted)',fontSize:20,cursor:'pointer',padding:'4px 8px'}}>✕</button>
+                const ages=cubeAgesOf(r), allowed=cubeAllowed(r.formula);
+                const got=[...new Set(resFor(day,r.formula).map(x=>x.a))].sort((a,b)=>a-b);
+                return <div key={r.id} style={{marginBottom:8,padding:'12px',borderRadius:12,border:'1.5px solid var(--line-strong)',background:'#fff'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:8}}>
+                    <span style={{flex:1,fontSize:18,fontWeight:800,color:'var(--brand)'}}>{r.formula}
+                      <span style={{fontSize:13,fontWeight:700,color:'var(--muted)',marginLeft:8}}>{ages.length} ชุด</span></span>
+                    <button onClick={()=>del(r)} aria-label="ลบ" style={{background:'none',border:'none',color:'var(--muted)',fontSize:20,cursor:'pointer',padding:'2px 8px'}}>✕</button>
+                  </div>
+                  <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:8}}>
+                    {allowed.map(a=>{ const on=ages.includes(a);
+                      return <button key={a} disabled={busy} onClick={()=>toggleAge(r,a)}
+                        style={{padding:'8px 14px',borderRadius:10,fontWeight:800,cursor:'pointer',fontFamily:'inherit',
+                          border:'1.5px solid '+(on?'var(--ok)':'var(--line-strong)'),background:on?'var(--okbg)':'#fff',color:on?'var(--ok)':'#94a3b8'}}>
+                        {on?'✓ ':''}{a} วัน</button>; })}
+                  </div>
+                  {got.length>0&&<div style={{fontSize:13,color:'var(--muted)',marginTop:8}}>มีผลทดสอบแล้ว: {got.join(', ')} วัน</div>}
                 </div>;
               })}
 
@@ -1608,30 +1624,32 @@ function CubePlanView({me,onBack}){
               })}
             </div>
             <div style={{display:'flex',gap:8,marginTop:10}}>
-              <input value={custom} onChange={e=>setCustom(e.target.value)} placeholder="สูตรอื่น เช่น PCE325"
+              <input value={custom} onChange={e=>setCustom(e.target.value)} placeholder="สูตรอื่น เช่น NP335"
                 style={{flex:1,minWidth:0,padding:'10px 12px',border:'1.5px solid var(--line-strong)',borderRadius:10}}/>
               <button className="ghost" style={{width:84,padding:'10px'}} disabled={busy||!custom.trim()} onClick={()=>add(custom)}>เพิ่ม</button>
             </div>
             <button className="ghost" style={{marginTop:10}} disabled={busy} onClick={copyPrev}>📄 เหมือนเมื่อวาน</button>
+            <div className="hint" style={{marginTop:8,lineHeight:1.7}}>
+              เพิ่มสูตรแล้วระบบใส่ชุดมาตรฐานให้ (NP325 = 1/3/5/7 วัน · PCE325, NP345 = 1/7 วัน) · วันไหนไม่ทำชุดไหน กดปิดอายุนั้นได้ · รวมไม่เกิน {CUBE_MAX_SETS} ชุดต่อวัน
+            </div>
           </div>
 
           <div className="sec">ผลอายุ 1 วัน (เก็บเมื่อ {thaiDate(d7)})</div>
-          {due.length===0
-            ? <div className="card" style={{color:'#78839a'}}>ไม่มีแผนเก็บลูกปูนของวันนั้น</div>
-            : due.map(r=>{
+          {due.filter(r=>cubeAgesOf(r).includes(1)).length===0
+            ? <div className="card" style={{color:'#78839a'}}>ไม่มีแผนเก็บลูกปูนอายุ 1 วันของวันนั้น</div>
+            : due.filter(r=>cubeAgesOf(r).includes(1)).map(r=>{
                 const got=resFor(d7,r.formula).filter(x=>x.a===1);
                 const ok=got.length>0;
                 const late=!ok&&isoDiff(todayISO(),d7)>=2;
                 return <div key={r.id} style={{marginBottom:8,padding:'12px',borderRadius:12,display:'flex',alignItems:'center',gap:10,
-                    border:`1.5px solid ${ok?'#a7e3d4':(late||!r.collected)?'#f3b8b0':'var(--line)'}`,
-                    background:ok?'var(--okbg)':(late||!r.collected)?'var(--badbg)':'#fff'}}>
-                  <span style={{fontSize:20}}>{ok?'🟢':(!r.collected?'🔴':'🟡')}</span>
+                    border:`1.5px solid ${ok?'#a7e3d4':late?'#f3b8b0':'var(--line)'}`,
+                    background:ok?'var(--okbg)':late?'var(--badbg)':'#fff'}}>
+                  <span style={{fontSize:20}}>{ok?'🟢':late?'🔴':'🟡'}</span>
                   <span style={{flex:1}}>
                     <span style={{display:'block',fontSize:16,fontWeight:800}}>{r.formula}</span>
                     <span style={{display:'block',fontSize:13,color:'var(--muted)'}}>
                       {ok?('มีผล 1 วันแล้ว · '+fmtN(mean(got.map(x=>x.v)),0)+' ksc')
-                        :!r.collected?'ไม่ได้ติ๊กว่าเก็บ — ตรวจสอบว่าลืมเก็บหรือไม่'
-                        :late?'เลยกำหนดทดสอบแล้ว แต่ยังไม่มีผล — ลืมทดสอบหรือไม่?':'เก็บแล้ว รอทดสอบ/กรอกผล'}
+                        :late?'เลยกำหนดทดสอบแล้ว แต่ยังไม่มีผล — ลืมเก็บ/ลืมทดสอบหรือไม่?':'รอทดสอบ/กรอกผล'}
                     </span>
                   </span>
                 </div>;
