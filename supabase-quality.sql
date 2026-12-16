@@ -37,3 +37,9 @@ union all select 'quality_report_images', count(*) from quality_report_images;
 --   Name: quality-images
 --   Public bucket: เปิด (toggle ON)
 -- ============================================================
+
+-- ============================================================
+-- เพิ่มช่อง "สาขา" ใช้ระบุที่มาของรายงานที่นำเข้าจากสาขาอื่น (เช่น นครชัยศรี)
+-- รายงานของบางเลนเองปล่อยว่างได้
+-- ============================================================
+ALTER TABLE quality_reports ADD COLUMN IF NOT EXISTS branch text;
