@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16j';
+var APP_VERSION='2026-12-16k';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8856,7 +8856,10 @@ window.__dataReady.then(data => {
   function useFailStore(){ const [,set]=React.useState(0);
     React.useEffect(()=>{const f=()=>set(n=>n+1);failStore.subs.add(f);failLoad();return()=>{failStore.subs.delete(f);};},[]);
     return failStore; }
-  const failCauseOf=r=>{const c=(failStore.map[failKey(r)]||{}).cause;return FAIL_CAUSES.some(x=>x.k===c)?c:'undetermined';};
+  // สาเหตุที่ระบุในชีท (คอลัมน์ 'ประเภท' เช่น 'เสาเข็ม Fail – กำลังไม่ถึงเกณฑ์') มาก่อนเสมอ · ไม่มีคำท้ายจึงใช้ค่าที่จัดในหน้าต่าง · ไม่มีทั้งคู่ = ยังระบุสาเหตุไม่ได้
+  const failSheetCause=r=>{const t=String(r.cause||'');if(!/fail/i.test(t))return null;
+    if(/กำลัง|strength/i.test(t))return 'strength';if(/หน้างาน|site/i.test(t))return 'site';if(/ไม่ระบุ|ระบุไม่ได้|undetermined/i.test(t))return 'undetermined';return null;};
+  const failCauseOf=r=>{const sc=failSheetCause(r);if(sc)return sc;const c=(failStore.map[failKey(r)]||{}).cause;return FAIL_CAUSES.some(x=>x.k===c)?c:'undetermined';};
   const failSet=async(r,cause,by)=>{ const row={key:failKey(r),cause,updated_by:by||null,updated_at:new Date().toISOString()};
     const {error}=await DB.from('damage_fail_cause').upsert([row],{onConflict:'key'});
     if(error)return error.message;
@@ -8910,13 +8913,15 @@ window.__dataReady.then(data => {
                 <td className="ta-l" style={{textAlign:'left'}}><div style={{fontWeight:600,color:'#1a2540'}}>{r.customer_name||'—'}</div><div style={{fontSize:11.5,color:'#94a3b8'}}>{r.bill_no||''}</div></td>
                 <td className="ta-l" title={r.reason||''} style={{textAlign:'left',whiteSpace:'normal',maxWidth:300,fontSize:12.5,color:'#475569'}}>{String(r.reason||'—').slice(0,120)}</td>
                 <td style={{fontFamily:'var(--num)',fontWeight:600}}>{n0(r.amount||0)}</td>
-                <td className="ta-l" style={{textAlign:'left'}}>{canEdit
+                <td className="ta-l" style={{textAlign:'left'}}>{failSheetCause(r)
+                  ?<span style={{color:fc.c,fontWeight:700}} title="ระบุไว้ในชีท (คอลัมน์ประเภท) — แก้ที่ชีทแล้วซิงก์ใหม่">{fc.l} <span style={{fontSize:11,fontWeight:500,color:'#94a3b8'}}>· จากชีท</span></span>
+                  :canEdit
                   ?<select value={c} onChange={e=>change(r,e.target.value)} style={{padding:'5px 8px',borderRadius:6,border:'1.5px solid '+fc.c,background:fc.bg,color:fc.c,fontWeight:700,fontSize:13,fontFamily:'inherit',maxWidth:230}}>{FAIL_CAUSES.map(x=><option key={x.k} value={x.k}>{x.l}</option>)}</select>
                   :<span style={{color:fc.c,fontWeight:700}}>{fc.l}</span>}</td>
               </tr>;})}</tbody>
           </table>
         </div>
-        <div style={{fontSize:12,color:'#94a3b8',marginTop:10}}>การจัดสาเหตุเก็บแยกตามเลขที่บิล — ซิงก์ชีทใหม่ไม่ทำให้หาย · ถ้า 1 บิลมีหลายรายการ Fail จะใช้สาเหตุเดียวกัน</div>
+        <div style={{fontSize:12,color:'#94a3b8',marginTop:10}}>สาเหตุที่ระบุไว้ในชีท (ประเภท "เสาเข็ม Fail – …") ใช้ตามชีท · รายการที่ยังเป็น "เสาเข็ม Fail" เฉยๆ จัดสาเหตุในหน้าต่างนี้ได้ (เก็บแยกตามเลขที่บิล ซิงก์ชีทไม่ทำให้หาย)</div>
       </div>
     </div>;
   }
