@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216031940";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216031940";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216031940";
+import { pilePoly, esc } from "./draw2d.js?v=20261216042435";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216042435";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216042435";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -63,18 +63,23 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   // เหล็กเสริม DB: อยู่แนวแถวลวด PC แต่ต่ำกว่าแนวลวดเล็กน้อย 5 มม. (ขยับเข้าหาแกนหน้าตัด ตามผู้ใช้สั่ง) (ห่างผิว 35 มม.) ชิดลวด PC แต่ห้ามทับ (ต้องผูกเหล็กเข้ากับลวด) และต้องไม่ล้นกรอบปลอกแหวน (ผู้ใช้สั่งให้จำไว้เสมอ)
   const obs = [...lay.w4.map((p) => ({ x: p[0], y: p[1], r: 3 })), ...lay.w5.map((p) => ({ x: p[0], y: p[1], r: 4.5 }))], limX = G.sq ? hb - 30 : hb - 25;
   const wiresAll = obs.slice();
-  const dbs = [];
+  const dbs = [], MINC = 10, olx = G.cy && !G.sq ? ioutline(G) : null; // MINC = ระยะหุ้มปลอกต่ำสุดจากผิว (มม.)
+  const dOut = (px, py) => Math.min(...olx.map((p, i) => { const q = olx[(i + 1) % olx.length], dx2 = q[0] - p[0], dy2 = q[1] - p[1], t = Math.max(0, Math.min(1, ((px - p[0]) * dx2 + (py - p[1]) * dy2) / (dx2 * dx2 + dy2 * dy2))); return Math.hypot(px - p[0] - t * dx2, py - p[1] - t * dy2); }));
   ex.forEach((e) => {
     const r = e.d / 2, top = Math.ceil(e.n / 2), bot = e.n - top, wl = hb - (G.cy || 35), yRow = Math.min(wl, limX - r - 1) - 5, xmax = limX - r - 2;
     [[-1, top], [1, bot]].forEach(([sg, cnt]) => {
-      const y = sg * yRow, rowW = wiresAll.filter((q) => Math.abs(q.y - sg * wl) < 5).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || (sg === -1 ? p.x - q.x : q.x - p.x)); // แถวบนเริ่มจากซ้าย แถวล่างเริ่มจากขวา → เหล็กเสริม 2 เส้นอยู่ทแยงมุมกัน (บนซ้าย/ล่างขวา) ไม่อยู่ฝั่งเดียวกัน
-      const free = (x) => x >= -xmax && x <= xmax && obs.every((q) => Math.hypot(x - q.x, y - q.y) >= r + q.r + 1);
+      let y = sg * yRow; const rowW = wiresAll.filter((q) => Math.abs(q.y - sg * wl) < 5).sort((p, q) => Math.abs(q.x) - Math.abs(p.x) || (sg === -1 ? p.x - q.x : q.x - p.x)); // แถวบนเริ่มจากซ้าย แถวล่างเริ่มจากขวา → เหล็กเสริม 2 เส้นอยู่ทแยงมุมกัน (บนซ้าย/ล่างขวา) ไม่อยู่ฝั่งเดียวกัน
+      const free = (x) => x >= -xmax && x <= xmax && (!olx || dOut(x, y) >= MINC + r + 2.5) && obs.every((q) => Math.hypot(x - q.x, y - q.y) >= r + q.r + 1);
       for (let i = 0; i < cnt; i++) {
         // เกาะลวดริมนอกสุดก่อน (ซ้ายสุด/ขวาสุดสลับกัน) ถัดไปค่อยเกาะเส้นในๆ — ถึงเส้นในสุดเมื่อเหล็กมีมาก; วางด้านใน (หันเข้าแกน) ของลวด ห่างขอบลวด 1.5 มม.
-        const w = rowW[i % rowW.length] || { x: 0, y, r: 0 }, dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2)), dirs = w.x <= 0 ? [1, -1] : [-1, 1];
-        let x = null;
-        for (const dr of dirs) { for (let s = 0; s <= 40 && x === null; s++) { const c = w.x + dr * (dx + s); if (free(c)) x = c; } if (x !== null) break; }
-        if (x === null) { const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t)) { x = t; break; } }
+        let x = null; // ลองที่ระดับเดิมก่อน ถ้าไม่พ้นปลอก ค่อยขยับขึ้นไปทางแนวลวด (ทีละ 1 มม.) แล้วหาตำแหน่งข้างลวดด้านใน
+        for (let off = 0; off <= 14 && x === null; off++) {
+          y = sg * Math.min(yRow + off, wl);
+          const w = rowW[i % rowW.length] || { x: 0, y, r: 0 }, dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2)), dirs = w.x <= 0 ? [1, -1] : [-1, 1];
+          for (const dr of dirs) { for (let s = 0; s <= 40 && x === null; s++) { const c = w.x + dr * (dx + s); if (free(c)) x = c; } if (x !== null) break; }
+          if (x === null && !olx) { const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t)) { x = t; break; } }
+        }
+        if (x === null) { y = sg * yRow; const ideal = -xmax + ((i + 0.5) * 2 * xmax) / cnt; for (let s = 0; s <= xmax * 2 && x === null; s++) for (const t of [ideal + s, ideal - s]) if (free(t) || s === xmax * 2) { x = t; break; } }
         x = x ?? 0; obs.push({ x, y, r }); dbs.push({ x, y, r }); o += circ(x, y, r, INK);
       }
     });
@@ -83,7 +88,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
     let off = offV;
     if (dbs.length && G.cy && !G.sq) {
       const ol = ioutline(G), dist = (px, py) => Math.min(...ol.map((p, i) => { const q = ol[(i + 1) % ol.length], dx2 = q[0] - p[0], dy2 = q[1] - p[1], t = Math.max(0, Math.min(1, ((px - p[0]) * dx2 + (py - p[1]) * dy2) / (dx2 * dx2 + dy2 * dy2))); return Math.hypot(px - p[0] - t * dx2, py - p[1] - t * dy2); }));
-      off = Math.max(10, Math.min(offV, ...dbs.map((d) => dist(d.x, d.y) - d.r - 2.5)));
+      off = Math.max(MINC, Math.min(offV, ...dbs.map((d) => dist(d.x, d.y) - d.r - 2.5)));
     }
     const rp = G.cy && !G.sq ? insetPoly(off <= 12 ? ioutline(G) : plain(G), off) : ringPts;
     o = o.replace("@@RING@@", `<polygon points="${rp.map(([x, y]) => P(x, y)).join(" ")}" fill="none" stroke="${INK}" stroke-width="0.8"/>`);
