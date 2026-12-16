@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261216044420";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261216044420";
-import { m2, wireLayout } from "./pile-calc.js?v=20261216044420";
+import { pilePoly, esc } from "./draw2d.js?v=20261216044816";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261216044816";
+import { m2, wireLayout } from "./pile-calc.js?v=20261216044816";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -472,14 +472,14 @@ export function elevation(plan, piece, y0, opts) {
   const sy = yTop + sh + 18;
   let lbl = ""; // ป้ายปลอกวาดทีหลัง (ทับเส้นชี้บ่า) พร้อมขอบขาว ให้อ่านออกเสมอ
   const sf = (v) => String(Math.round(v * 10000) / 10000).padEnd(4, "0"), cdW = `CD.Ø${sp.wire.toFixed(1)}mm.`;
-  lbl += T(X0 + 48, sy, "2-" + cdW, { size: 13, halo: true }) + T(X0 + 48, sy + 15, `@${sf(sp.endStep)}m.`, { size: 13, halo: true });
+  lbl += T(X0 + 48, sy, (sp.no2 ? "" : "2-") + cdW, { size: 13, halo: true }) + T(X0 + 48, sy + 15, `@${sf(sp.endStep)}m.`, { size: 13, halo: true });
   // ป้ายโซน 0.66 ซ้าย: ถ้าวงบ่าอยู่ทับป้าย ให้เลื่อนป้ายไปทางขวาของวง (วงและเส้นชี้บ่าไม่บังตัวหนังสือ)
   let l2 = X0 + a + b / 2 + 14;
   if (plan.shoulder && opts.first && !piece.full) { const xsh = F(Math.min(plan.shoulder.at, piece.len)); if (Math.abs(xsh - l2) < 62) l2 = xsh + 100; }
   if (nz) lbl += T(l2, sy, cdW, { size: 13, halo: true }) + T(l2, sy + 15, `@${sf(sp.nearStep)}m.`, { size: 13, halo: true });
   lbl += T(cx, sy, cdW, { size: 13, halo: true }) + T(cx, sy + 15, `@${sf(sp.midStep)}m.`, { size: 13, halo: true });
   if (nz) lbl += T(xs[3] + b / 2 - 14, sy, cdW, { size: 13, halo: true }) + T(xs[3] + b / 2 - 14, sy + 15, `@${sf(sp.nearStep)}m.`, { size: 13, halo: true }); // ไมโครไพล์: @ ใกล้ปลายไม่มี มีแต่ป้ายกลางอันเดียว
-  lbl += T(X0 + TW - 48, sy, "2-" + cdW, { size: 13, halo: true }) + T(X0 + TW - 48, sy + 15, `@${sf(sp.endStep)}m.`, { size: 13, halo: true });
+  lbl += T(X0 + TW - 48, sy, (sp.no2 ? "" : "2-") + cdW, { size: 13, halo: true }) + T(X0 + TW - 48, sy + 15, `@${sf(sp.endStep)}m.`, { size: 13, halo: true });
   const hasSh = !!(plan.shoulder && opts.first && !piece.full);
   let yy = sy + 30 + (hasSh ? 38 + (ex.length ? 22 : 0) : 0); // ระยะบ่าอยู่ใต้ป้ายปลอกทันที
   // ไม่มีป้ายชี้หัวต่อในรูปด้านท่อนเสา (ประหยัดพื้นที่) รายละเอียดอยู่ในแบบขยายแผ่นเหล็กหัวต่อด้านล่าง
