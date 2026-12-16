@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16g';
+var APP_VERSION='2026-12-16h';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -1653,21 +1653,38 @@ function CubePlanView({me,onBack}){
           </div>
 
           <div className="sec">ภาพรวม 7 วัน (กดวันเพื่อไปแก้แผน)</div>
-          {Array.from({length:7},(_,i)=>isoAdd(day,i)).map(dd=>{
-            const rs=week.filter(r=>String(r.plan_date).slice(0,10)===dd).filter(r=>cubeAgesOf(r).length>0);
-            const n=rs.reduce((t,r)=>t+cubeAgesOf(r).length,0);
-            const wd=['อา','จ','อ','พ','พฤ','ศ','ส'][new Date(dd+'T00:00:00Z').getUTCDay()];
-            const sel=dd===day;
-            return <button key={dd} onClick={()=>{ if(!sel) setDay(dd); window.scrollTo({top:0,behavior:'smooth'}); }}
-              style={{width:'100%',textAlign:'left',marginBottom:6,padding:'10px 12px',borderRadius:12,cursor:'pointer',fontFamily:'inherit',display:'flex',alignItems:'center',gap:10,
-                border:'1.5px solid '+(sel?'var(--brand)':'var(--line)'),background:sel?'#eef4ff':'#fff'}}>
-              <span style={{width:62,fontWeight:800,color:sel?'var(--brand)':'var(--ink)'}}>{wd} {dm(dd)}</span>
-              <span style={{flex:1,fontSize:14,color:rs.length?'var(--ink)':'#94a3b8'}}>
-                {rs.length?rs.map(r=>r.formula+' ×'+cubeAgesOf(r).length).join(' · '):'ยังไม่มีแผน'}
-              </span>
-              {rs.length>0&&<span style={{fontSize:13,fontWeight:700,color:n>=CUBE_MAX_SETS?'#b45309':'var(--muted)'}}>{n}/{CUBE_MAX_SETS}</span>}
-            </button>;
-          })}
+          {(()=>{
+            const wrows=week.filter(r=>cubeAgesOf(r).length>0);
+            const keys=[...new Set(wrows.map(r=>cubeKey(r.formula)))].sort((x,y)=>{const ix=Object.keys(CUBE_STD).indexOf(x),iy=Object.keys(CUBE_STD).indexOf(y);return (ix<0?99:ix)-(iy<0?99:iy)||x.localeCompare(y);});
+            const grid={display:'grid',gridTemplateColumns:'62px '+(keys.length?'repeat('+keys.length+',minmax(0,1fr))':'1fr')+' 50px',alignItems:'center',columnGap:4};
+            return <div className="card" style={{marginTop:0,padding:'8px 8px'}}>
+              <div style={{...grid,padding:'4px 6px',fontSize:12,fontWeight:800,color:'var(--muted)',borderBottom:'1px solid var(--line)'}}>
+                <span>วัน</span>
+                {keys.map(k=><span key={k} style={{textAlign:'center'}}>{k}</span>)}
+                {!keys.length&&<span/>}
+                <span style={{textAlign:'right'}}>รวม</span>
+              </div>
+              {Array.from({length:7},(_,i)=>isoAdd(day,i)).map(dd=>{
+                const rs=wrows.filter(r=>String(r.plan_date).slice(0,10)===dd);
+                const n=rs.reduce((t,r)=>t+cubeAgesOf(r).length,0);
+                const wd=['อา','จ','อ','พ','พฤ','ศ','ส'][new Date(dd+'T00:00:00Z').getUTCDay()];
+                const sel=dd===day;
+                return <button key={dd} onClick={()=>{ if(!sel) setDay(dd); window.scrollTo({top:0,behavior:'smooth'}); }}
+                  style={{...grid,width:'100%',textAlign:'left',padding:'10px 6px',cursor:'pointer',fontFamily:'inherit',border:'none',
+                    borderBottom:'1px solid var(--line)',background:sel?'#eef4ff':'#fff',borderRadius:sel?8:0}}>
+                  <span style={{fontWeight:800,fontSize:15,color:sel?'var(--brand)':'var(--ink)'}}>{wd} {dm(dd)}</span>
+                  {rs.length===0
+                    ? <span style={{gridColumn:'2 / -1',fontSize:13,color:'#94a3b8'}}>ยังไม่มีแผน</span>
+                    : <>
+                      {keys.map(k=>{ const r=rs.find(x=>cubeKey(x.formula)===k); const c=r?cubeAgesOf(r).length:0;
+                        return <span key={k} style={{textAlign:'center',fontSize:16,fontWeight:800,color:c?'var(--ok)':'#cbd5e1'}}>{c||'–'}</span>; })}
+                      <span style={{textAlign:'right',fontSize:14,fontWeight:800,color:n>=CUBE_MAX_SETS?'#b45309':'var(--ink)'}}>{n}/{CUBE_MAX_SETS}</span>
+                    </>}
+                </button>;
+              })}
+              <div className="hint" style={{padding:'8px 6px 2px'}}>ตัวเลขในช่อง = จำนวนชุดของสูตรนั้น · รวมสูงสุด {CUBE_MAX_SETS} ชุดต่อวัน</div>
+            </div>;
+          })()}
 
           <div className="sec">ผลอายุ 1 วัน (เก็บเมื่อ {thaiDate(d7)})</div>
           {due.filter(r=>cubeAgesOf(r).includes(1)).length===0
