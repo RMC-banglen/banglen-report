@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16r';
+var APP_VERSION='2026-12-16s';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -7791,7 +7791,8 @@ window.__dataReady.then(data => {
       (r2.data||[]).forEach(img=>{if(!map[img.report_id])map[img.report_id]=[];map[img.report_id].push(img.image_url);});
       setImgMap(map);
       if(reps.length>0){
-        const d=new Date(reps[0].report_date);
+        const first=reps.find(r=>deptOf(r)==='factory')||reps[0];   // เริ่มที่เดือนล่าสุดที่มีข้อมูลของฝ่ายโรงงาน
+        const d=new Date(first.report_date);
         setSelMonth(d.getMonth()+1);
         setSelYear(d.getFullYear()+543);
       } else {
@@ -7953,7 +7954,7 @@ window.__dataReady.then(data => {
       <div style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:16}}>
         {[['factory',DEPT_META.factory.l,DEPT_META.factory.c,DEPT_META.factory.bg,'factory'],['site',DEPT_META.site.l,DEPT_META.site.c,DEPT_META.site.bg,'site']].map(([k,l,c,bg,d])=>{
           const n=allReports.filter(r=>new Date(r.report_date).getFullYear()===selYear-543&&(!d||deptOf(r)===d)).length;
-          return<button key={k} onClick={()=>setDeptF(k)} style={{padding:'10px 26px',borderRadius:12,border:'2px solid '+(deptF===k?c:'transparent'),background:deptF===k?c:bg,color:deptF===k?'#fff':c,fontSize:16,fontWeight:800,cursor:'pointer',fontFamily:'inherit'}}>{l} <span style={{fontWeight:600,opacity:0.85,fontSize:14}}>· {n} เคส (ปี {selYear})</span></button>;
+          return<button key={k} onClick={()=>{setDeptF(k);const rs=allReports.filter(r=>deptOf(r)===d);if(rs.length){const lt=rs.reduce((a,b)=>String(a.report_date)>=String(b.report_date)?a:b);const ld=new Date(lt.report_date);setSelYear(ld.getFullYear()+543);setSelMonth(ld.getMonth()+1);}}} style={{padding:'10px 26px',borderRadius:12,border:'2px solid '+(deptF===k?c:'transparent'),background:deptF===k?c:bg,color:deptF===k?'#fff':c,fontSize:16,fontWeight:800,cursor:'pointer',fontFamily:'inherit'}}>{l} <span style={{fontWeight:600,opacity:0.85,fontSize:14}}>· {n} เคส (ปี {selYear})</span></button>;
         })}
       </div>
       <div style={{display:'flex',flexWrap:'wrap',gap:0,marginBottom:20,borderBottom:'2px solid #e2e8f0'}}>
