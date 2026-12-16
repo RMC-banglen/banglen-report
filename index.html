@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16k';
+var APP_VERSION='2026-12-16l';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8846,6 +8846,7 @@ window.__dataReady.then(data => {
     {k:'site',l:'สภาพหน้างาน/ขั้นตอนการตอก',s:'หน้างาน',c:'#2f5d3f',bg:'#e2eee5',note:'Site Condition · ส่วนฝ่ายสนาม'},
     {k:'undetermined',l:'ยังระบุสาเหตุไม่ได้',s:'ไม่ระบุ',c:'#4b5563',bg:'#eceff3',note:'Undetermined · รอสรุป ไม่นับฝ่ายใด'},
   ];
+  const FAIL_EDIT_IN_APP=false;   // จัดสาเหตุ Fail ที่ชีท (คอลัมน์ประเภท) อย่างเดียว · ตั้งเป็น true ถ้าอยากเปิดเมนูเลือกในหน้าต่างอีกครั้ง
   const failKey=r=>r.bill_no?String(r.bill_no):[r.year,r.month,r.customer_name||'',r.amount].join('|');
   const failStore={map:{},loaded:false,loading:false,missing:false,subs:new Set()};
   const failNotify=()=>failStore.subs.forEach(f=>f());
@@ -8878,6 +8879,7 @@ window.__dataReady.then(data => {
   // หน้าต่างเสาเข็ม Fail: สรุป 3 สาเหตุ + รายการทีละบิล เลือกสาเหตุได้ (admin)
   function FailCauseModal({items,scope,canEdit,by,onClose}){
     const st=useFailStore();
+    canEdit=canEdit&&FAIL_EDIT_IN_APP;
     const [msg,setMsg]=React.useState('');
     React.useEffect(()=>{const onKey=e=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);},[]);
     const list=[...items].sort((a,b)=>(b.year-a.year)||(b.month-a.month)||((b.amount||0)-(a.amount||0)));
@@ -8890,7 +8892,7 @@ window.__dataReady.then(data => {
       <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:900,background:'#fff',borderRadius:14,boxShadow:'0 20px 60px rgba(0,0,0,.25)',padding:'20px 22px'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,marginBottom:14}}>
           <div><div style={{fontSize:20,fontWeight:800,color:'#1a2540'}}>เสาเข็ม Fail — แยกตามสาเหตุ</div>
-            <div style={{fontSize:13,color:'#64748b',marginTop:2}}>{scope} · {list.length} รายการ · รวม {n0(tot)} บาท{canEdit?'':' · (ดูอย่างเดียว — จัดสาเหตุได้เฉพาะผู้ดูแลระบบ)'}</div></div>
+            <div style={{fontSize:13,color:'#64748b',marginTop:2}}>{scope} · {list.length} รายการ · รวม {n0(tot)} บาท{canEdit?'':' · จัดสาเหตุที่ชีท (คอลัมน์ ประเภท) แล้วกด Sync Dashboard'}</div></div>
           <button onClick={onClose} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'6px 14px',cursor:'pointer',fontSize:14}}>ปิด</button>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10,marginBottom:16}}>
@@ -8921,7 +8923,7 @@ window.__dataReady.then(data => {
               </tr>;})}</tbody>
           </table>
         </div>
-        <div style={{fontSize:12,color:'#94a3b8',marginTop:10}}>สาเหตุที่ระบุไว้ในชีท (ประเภท "เสาเข็ม Fail – …") ใช้ตามชีท · รายการที่ยังเป็น "เสาเข็ม Fail" เฉยๆ จัดสาเหตุในหน้าต่างนี้ได้ (เก็บแยกตามเลขที่บิล ซิงก์ชีทไม่ทำให้หาย)</div>
+        <div style={{fontSize:12,color:'#94a3b8',marginTop:10}}>สาเหตุอ่านจากชีท (ประเภท "เสาเข็ม Fail – …") · รายการที่ยังเป็น "เสาเข็ม Fail" เฉยๆ นับเป็น "ยังระบุสาเหตุไม่ได้" จนกว่าจะเปลี่ยนที่ชีทแล้ว Sync</div>
       </div>
     </div>;
   }
