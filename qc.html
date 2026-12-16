@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16a';
+var APP_VERSION='2026-12-16b';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -1468,17 +1468,17 @@ const cubeKey = s => normF(s).split(' ')[0].toUpperCase();
 function CubePlanView({me,onBack}){
   const [day,setDay]=useState(todayISO());
   const [rows,setRows]=useState(null);     // แผนของวันที่เลือก
-  const [due,setDue]=useState([]);         // แผนเมื่อ 7 วันก่อน = ถึงกำหนดทดสอบ 7 วัน
+  const [due,setDue]=useState([]);         // แผนของเมื่อวาน = ถึงกำหนดทดสอบอายุ 1 วัน (วันนี้)
   const [res,setRes]=useState([]);         // ผลทดสอบของวันเก็บทั้งสองวัน
   const [opts,setOpts]=useState([]);       // สูตรที่ใช้บ่อย (จากผลทดสอบย้อนหลัง)
   const [missing,setMissing]=useState(false);
   const [msg,setMsg]=useState('');
   const [custom,setCustom]=useState('');
   const [busy,setBusy]=useState(false);
-  const d7=isoAdd(day,-7);
+  const d7=isoAdd(day,-1);
 
   const load=(d)=>{
-    const p7=isoAdd(d,-7);
+    const p7=isoAdd(d,-1);
     Promise.all([
       DB.from('cube_plan').select('*').in('plan_date',[d,p7]).order('formula'),
       DB.from('concrete_results').select('sample_date,formula_name,age_days,avg_ksc').in('sample_date',[d,p7]).limit(500),
@@ -1615,13 +1615,13 @@ function CubePlanView({me,onBack}){
             <button className="ghost" style={{marginTop:10}} disabled={busy} onClick={copyPrev}>📄 เหมือนเมื่อวาน</button>
           </div>
 
-          <div className="sec">ถึงกำหนดทดสอบ 7 วัน (เก็บเมื่อ {thaiDate(d7)})</div>
+          <div className="sec">ผลอายุ 1 วัน (เก็บเมื่อ {thaiDate(d7)})</div>
           {due.length===0
             ? <div className="card" style={{color:'#78839a'}}>ไม่มีแผนเก็บลูกปูนของวันนั้น</div>
             : due.map(r=>{
-                const got=resFor(d7,r.formula).filter(x=>x.a===7);
+                const got=resFor(d7,r.formula).filter(x=>x.a===1);
                 const ok=got.length>0;
-                const late=!ok&&isoDiff(todayISO(),d7)>=7;
+                const late=!ok&&isoDiff(todayISO(),d7)>=2;
                 return <div key={r.id} style={{marginBottom:8,padding:'12px',borderRadius:12,display:'flex',alignItems:'center',gap:10,
                     border:`1.5px solid ${ok?'#a7e3d4':(late||!r.collected)?'#f3b8b0':'var(--line)'}`,
                     background:ok?'var(--okbg)':(late||!r.collected)?'var(--badbg)':'#fff'}}>
@@ -1629,9 +1629,9 @@ function CubePlanView({me,onBack}){
                   <span style={{flex:1}}>
                     <span style={{display:'block',fontSize:16,fontWeight:800}}>{r.formula}</span>
                     <span style={{display:'block',fontSize:13,color:'var(--muted)'}}>
-                      {ok?('มีผล 7 วันแล้ว · '+fmtN(mean(got.map(x=>x.v)),0)+' ksc')
+                      {ok?('มีผล 1 วันแล้ว · '+fmtN(mean(got.map(x=>x.v)),0)+' ksc')
                         :!r.collected?'ไม่ได้ติ๊กว่าเก็บ — ตรวจสอบว่าลืมเก็บหรือไม่'
-                        :late?'ครบ 7 วันแล้ว แต่ยังไม่มีผล — ลืมทดสอบหรือไม่?':'เก็บแล้ว รอทดสอบ'}
+                        :late?'เลยกำหนดทดสอบแล้ว แต่ยังไม่มีผล — ลืมทดสอบหรือไม่?':'เก็บแล้ว รอทดสอบ/กรอกผล'}
                     </span>
                   </span>
                 </div>;
