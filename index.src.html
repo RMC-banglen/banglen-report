@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-16t';
+var APP_VERSION='2026-12-16u';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -7839,12 +7839,12 @@ window.__dataReady.then(data => {
         let repId=editId;
         if(!editId){
           const finalSubType=form.sub_type==='อื่นๆ'?(form.sub_type_other||'อื่นๆ'):form.sub_type||null;
-          const {data,error}=await db.from('quality_reports').insert({title:form.title,customer_name:form.customer_name||null,department:form.department||null,report_date:form.report_date,type:form.type,sub_type:finalSubType,description:form.description,root_cause:form.root_cause||null,status:form.status,fix_note:form.fix_note,exclude_kpi:form.exclude_kpi,pile_spec:form.pile_spec||null,pile_qty:form.pile_qty?Number(form.pile_qty):null}).select().single();
+          const {data,error}=await db.from('quality_reports').insert({title:form.title,customer_name:form.customer_name||null,department:form.department||null,branch:form.branch||'บางเลน',report_date:form.report_date,type:form.type,sub_type:finalSubType,description:form.description,root_cause:form.root_cause||null,status:form.status,fix_note:form.fix_note,exclude_kpi:form.exclude_kpi,pile_spec:form.pile_spec||null,pile_qty:form.pile_qty?Number(form.pile_qty):null}).select().single();
           if(error)throw error;
           repId=data.id;
         } else {
           const finalSubType=form.sub_type==='อื่นๆ'?(form.sub_type_other||'อื่นๆ'):form.sub_type||null;
-          const {error}=await db.from('quality_reports').update({title:form.title,customer_name:form.customer_name||null,department:form.department||null,report_date:form.report_date,type:form.type,sub_type:finalSubType,description:form.description,root_cause:form.root_cause||null,status:form.status,fix_note:form.fix_note,exclude_kpi:form.exclude_kpi,pile_spec:form.pile_spec||null,pile_qty:form.pile_qty?Number(form.pile_qty):null}).eq('id',editId);
+          const {error}=await db.from('quality_reports').update({title:form.title,customer_name:form.customer_name||null,department:form.department||null,branch:form.branch||'บางเลน',report_date:form.report_date,type:form.type,sub_type:finalSubType,description:form.description,root_cause:form.root_cause||null,status:form.status,fix_note:form.fix_note,exclude_kpi:form.exclude_kpi,pile_spec:form.pile_spec||null,pile_qty:form.pile_qty?Number(form.pile_qty):null}).eq('id',editId);
           if(error)throw error;
         }
         for(const file of pendingFiles){
@@ -7894,7 +7894,7 @@ window.__dataReady.then(data => {
     function openAdd(){
       setEditId(null);
       const n=new Date();
-      setForm({title:'',customer_name:'',department:'',report_date:n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),type:'คุณภาพผลิตภัณฑ์',sub_type:'',sub_type_other:'',description:'',root_cause:'',status:'open',fix_note:'',exclude_kpi:false,pile_spec:'',pile_qty:''});
+      setForm({title:'',customer_name:'',department:'',branch:'บางเลน',report_date:n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0'),type:'คุณภาพผลิตภัณฑ์',sub_type:'',sub_type_other:'',description:'',root_cause:'',status:'open',fix_note:'',exclude_kpi:false,pile_spec:'',pile_qty:''});
       setPendingFiles([]); setPreviewUrls([]); setShowForm(true);
     }
 
@@ -7903,7 +7903,7 @@ window.__dataReady.then(data => {
       const storedSub=r.sub_type||'';
       const knownSubs=SUB_TYPES[r.type]||[];
       const isKnown=knownSubs.includes(storedSub)||storedSub==='';
-      setForm({title:r.title,customer_name:r.customer_name||'',department:r.department||'',report_date:String(r.report_date).slice(0,10),type:r.type,sub_type:isKnown?storedSub:'อื่นๆ',sub_type_other:isKnown?'':storedSub,description:r.description||'',root_cause:r.root_cause||'',status:r.status,fix_note:r.fix_note||'',exclude_kpi:r.exclude_kpi||false,pile_spec:r.pile_spec||'',pile_qty:r.pile_qty||''});
+      setForm({title:r.title,customer_name:r.customer_name||'',department:r.department||'',branch:r.branch||'บางเลน',report_date:String(r.report_date).slice(0,10),type:r.type,sub_type:isKnown?storedSub:'อื่นๆ',sub_type_other:isKnown?'':storedSub,description:r.description||'',root_cause:r.root_cause||'',status:r.status,fix_note:r.fix_note||'',exclude_kpi:r.exclude_kpi||false,pile_spec:r.pile_spec||'',pile_qty:r.pile_qty||''});
       setPendingFiles([]); setPreviewUrls([]); setShowForm(true);
     }
 
@@ -8030,7 +8030,7 @@ window.__dataReady.then(data => {
                 <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:DEPT_META[deptOf(r)].bg,color:DEPT_META[deptOf(r)].c,fontWeight:700}}>{DEPT_META[deptOf(r)].l}</span>
                 <span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:TB[r.type]||'#f1f5f9',color:TC[r.type]||'#64748b',fontWeight:600}}>{r.type}{r.sub_type?<span style={{fontWeight:400,opacity:0.8}}> › {r.sub_type}</span>:null}</span>
                 {r.customer_name&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#f1f5f9',color:'#334155',fontWeight:600}}>👤 {r.customer_name}</span>}
-                {r.branch&&<span title="ข้อมูลที่นำเข้าจากสาขานี้" style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#fff7ed',color:'#9a3412',fontWeight:700}}>🏭 สาขา{r.branch}</span>}
+                {(r.branch||deptOf(r)==='site')&&<span title="เสาของสาขา (โรงงานที่ผลิต)" style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#fff7ed',color:'#9a3412',fontWeight:700}}>🏭 สาขา{r.branch||'บางเลน'}</span>}
                 {r.department&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#eef3fc',color:'#2f5fd0',fontWeight:600}}>{r.department}</span>}
                 {r.pile_spec&&<span style={{fontSize:15,padding:'4px 12px',borderRadius:6,background:'#f0fdf4',color:'#166534',fontWeight:600}}>🪵 {r.pile_spec}{r.pile_qty?` จำนวน ${r.pile_qty} ท่อน`:''}</span>}
                 <span style={{fontSize:15,color:'#94a3b8',marginLeft:2}}>{fmtDate(r.report_date)}</span>
@@ -8468,6 +8468,12 @@ window.__dataReady.then(data => {
               <input type={type} value={form[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} style={{width:'100%',padding:'8px 12px',border:'1px solid #e2e8f0',borderRadius:8,fontSize:14,outline:'none',fontFamily:'inherit'}}/>
             </div>
           ))}
+          <div style={{marginBottom:12}}>
+            <div style={{fontSize:12,color:'#64748b',marginBottom:4}}>เสาของสาขา (โรงงานที่ผลิต)</div>
+            <div style={{display:'flex',gap:8}}>
+              {['บางเลน','นครชัยศรี'].map(b=><button type="button" key={b} onClick={()=>setForm(f=>({...f,branch:b}))} style={{flex:1,padding:'8px 12px',borderRadius:8,border:'2px solid '+(form.branch===b?'#9a3412':'#e2e8f0'),background:form.branch===b?'#fff7ed':'#fff',color:form.branch===b?'#9a3412':'#64748b',fontSize:14,fontWeight:form.branch===b?700:500,cursor:'pointer',fontFamily:'inherit'}}>🏭 {b}</button>)}
+            </div>
+          </div>
           <div style={{marginBottom:12,display:'flex',gap:8}}>
             <div style={{flex:2}}>
               <div style={{fontSize:12,color:'#64748b',marginBottom:4}}>รายการเสาเข็ม</div>
