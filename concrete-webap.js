@@ -1408,3 +1408,73 @@ function setupCubeAlert() {
 
 // ทดสอบ: ตรวจวันนี้ทันที (ถ้าวันนี้ยังไม่มีผลเข้าจะส่งข้อความเข้ากลุ่ม)
 function testCubeAlert() { cubeCheckResults(0, 'วันนี้ (ทดสอบ)'); }
+
+// ============================================================
+// แจ้งเตือนตาม "แผนเก็บลูกปูน" (ลงแผนในแอป QC → ตาราง cube_plan)
+// ตั้ง Trigger 1 ตัว 08:00 (กด Run setupCubePlanAlert ครั้งเดียว):
+//   ① 📅 วันนี้เก็บลูกปูนสูตรอะไรบ้าง (ถ้าวันนี้ไม่มีแผน = เงียบ)
+//   ② 🚨 แผนที่ถึงกำหนดทดสอบเมื่อวาน แต่ยังไม่มีผลเข้าระบบ
+//      (มีผลตรงตามแผน = เงียบ)
+// จับคู่ด้วย "วันที่เก็บ + ชื่อสูตรตัวหน้า" (NP325 4000 นับเป็น NP325) + อายุที่ตรวจ
+// เข้ากลุ่ม QC (TELEGRAM_CHAT_QC)
+// ============================================================
+var CUBE_CHECK_AGES = [1, 7];   // อายุที่ QC ทดสอบทุกสูตรจริง (อายุ 3, 5 ทำไม่ครบทุกสูตร เลยไม่เช็ก — ใส่เพิ่มได้ เช่น [1, 3, 5, 7])
+
+function cubeKey_(s) { return normFormula(s).split(' ')[0].toUpperCase(); }
+
+function cubeYmd_(offsetDays) {
+  return Utilities.formatDate(new Date(Date.now() + (offsetDays || 0) * 86400000), 'Asia/Bangkok', 'yyyy-MM-dd');
+}
+
+function cubePlanMorning() {
+  try {
+    var today = cubeYmd_(0);
+
+    // ① แผนวันนี้
+    var plan = qcGet('cube_plan?select=formula&plan_date=eq.' + today + '&order=formula');
+    if (plan && plan.length) {
+      sendTelegram('📅 <b>วันนี้เก็บลูกปูน</b> ' + qcThaiDate(today) + '\n' +
+                   plan.map(function (p) { return '• ' + p.formula; }).join('\n'), tgChatQC());
+    }
+
+    // ② แผนที่ครบกำหนดทดสอบเมื่อวาน (วันเก็บ = เมื่อวาน − อายุ) แต่ยังไม่มีผล
+    var yest = cubeYmd_(-1);
+    var dates = CUBE_CHECK_AGES.map(function (a) { return cubeYmd_(-1 - a); });
+    var plans = qcGet('cube_plan?select=plan_date,formula&plan_date=in.(' + dates.join(',') + ')');
+    if (plans === null || !plans.length) return;
+    var results = qcGet('concrete_results?select=sample_date,formula_name,age_days&sample_date=in.(' + dates.join(',') + ')&limit=2000');
+    if (results === null) return;     // อ่านฐานข้อมูลไม่ได้ — ไม่เดาว่า "ไม่มีผล" จะได้ไม่เตือนผิด
+    var have = {};
+    results.forEach(function (r) {
+      have[String(r.sample_date).slice(0, 10) + '|' + cubeKey_(r.formula_name) + '|' + Number(r.age_days)] = true;
+    });
+
+    var missing = [];
+    CUBE_CHECK_AGES.forEach(function (a) {
+      var pd = cubeYmd_(-1 - a);
+      plans.forEach(function (p) {
+        if (String(p.plan_date).slice(0, 10) !== pd) return;
+        if (!have[pd + '|' + cubeKey_(p.formula) + '|' + a]) {
+          missing.push('• ' + p.formula + ' — เก็บ ' + qcThaiDate(pd) + ' · อายุ ' + a + ' วัน');
+        }
+      });
+    });
+    if (!missing.length) return;       // มีผลครบตามแผน ไม่ต้องแจ้งอะไร
+    sendTelegram('🚨 <b>ยังไม่มีผลลูกปูนตามแผน</b>\nกำหนดทดสอบเมื่อวาน ' + qcThaiDate(yest) + '\n\n' +
+                 missing.join('\n') + '\n\nรบกวนตรวจว่าลืมทดสอบ/ลืมกรอกผลไหม', tgChatQC());
+  } catch (err) {
+    Logger.log('cubePlanMorning error: ' + err.message);
+  }
+}
+
+// ติดตั้ง Trigger 08:00 ให้เอง — กด Run ครั้งเดียว (รันซ้ำได้ ไม่ซ้อน)
+function setupCubePlanAlert() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'cubePlanMorning') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('cubePlanMorning').timeBased().atHour(8).everyDays(1).inTimezone('Asia/Bangkok').create();
+  sendTelegram('✅ ตั้งแจ้งเตือนแผนเก็บลูกปูนแล้ว — 08:00 ทุกเช้า: บอกสูตรที่ต้องเก็บวันนี้ + เตือนถ้าผลตามแผนยังไม่เข้า', tgChatQC());
+}
+
+// ทดสอบ: รันเหมือน 08:00 ทันที (ถ้ามีแผนวันนี้ / มีผลขาด จะส่งเข้ากลุ่ม QC จริง)
+function testCubePlanAlert() { cubePlanMorning(); }
