@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217073152";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217073425";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -64,6 +64,10 @@ function sqLayout(w4, w5, B, pat) {
   if (pp) { // ตำแหน่งตามแบบ AutoCAD (ผู้ใช้ส่ง 7 พ.ย. 2569): แถวล่างตามรายการ L n = นับจากมุมซ้าย n×35 มม., R n = จากมุมขวา; แถวบนหมุน 180°; extra = แถวที่สอง (เข้ามา 35 มม.)
     const X = (t) => (t === "C" ? 0 : t[0] === "L" ? -yw + 35 * +t.slice(1) : yw - 35 * +t.slice(1)), bot = pp.row.map((t) => [X(t), yw]).concat((pp.extra || []).map(([t, r]) => [X(t), yw - 35 * r]));
     const all = bot.concat(bot.map(([x, y]) => [-x, -y])).sort((p, q) => Math.abs(q[0]) + Math.abs(q[1]) - Math.abs(p[0]) - Math.abs(p[1]));
+    if (pp.f4 && w4 === pp.f4.length * 2) { // ระบุตำแหน่งลวด 4 มม. ในแถวล่าง (แถวบนหมุน 180°): 4 มม. อยู่กลางระหว่าง 5 มม. สองข้าง
+      const f4 = pp.f4.map((t) => [X(t), yw]), f4all = f4.concat(f4.map(([x, y]) => [-x, -y])), is4 = (p) => f4all.some((q) => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(q[1] - p[1]) < 1e-6);
+      return { w4: all.filter(is4), w5: all.filter((p) => !is4(p)), n4: w4, n5: w5, std: false, per: 0 };
+    }
     return { ...(outerFive(all, w4, w5) || balanceSplit(all, w4, w5)), n4: w4, n5: w5, std: false, per: 0 };
   }
   const e = Math.max(0, N - 4), cnt = [0, 0, 0, 0]; // บน ล่าง ซ้าย ขวา
