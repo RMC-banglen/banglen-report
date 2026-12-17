@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261216045256";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217072320";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -63,6 +63,8 @@ function sqLayout(w4, w5, B, pat) {
   const pts = [[-yw, -yw], [yw, yw], [yw, -yw], [-yw, yw]]; // มุม: ซ้ายบน ขวาล่าง ขวาบน ซ้ายล่าง (กระจายแนวทแยง)
   along(cnt[0]).forEach((x) => pts.push([x, -yw])); along(cnt[1]).forEach((x) => pts.push([x, yw]));
   along(cnt[2]).forEach((y) => pts.push([-yw, y])); along(cnt[3]).forEach((y) => pts.push([yw, y]));
+  // เสาสี่เหลี่ยม 8 เส้น (4 มม. 4 + 5 มม. 4) อยู่แถวเดียวกันรอบเสา: 5 มม. ที่มุม (ด้านนอก) 4 มม. กลางด้าน (ด้านใน) สมมาตรสมดุล (ผู้ใช้สั่ง S22)
+  if (w4 === 4 && w5 === 4 && cnt.every((v) => v === 1)) return { w4: pts.slice(4), w5: pts.slice(0, 4), n4: 4, n5: 4, std: false, per: 0 };
   return { ...balanceSplit(pts, w4, w5), n4: w4, n5: w5, std: false, per: 0 };
 }
 export function wireLayout(w4, w5, B = 220, sq = false, wl, pat, p4, fo) {
