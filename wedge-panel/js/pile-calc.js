@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217072320";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217072420";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -48,6 +48,15 @@ function twoRow(w4, w5, B) {
   return { ...balanceSplit(all, w4, w5), n4: w4, n5: w5, std: false, per: k, bl: bl1, br: m1 - bl1, two: true };
 }
 // เสาสี่เหลี่ยม: ลวดรอบวงปลอก ห่างผิว 35 มม. — 4 มุมก่อน ที่เหลือแบ่งเท่าๆ กันตามด้านบน/ล่าง/ซ้าย/ขวา (ลวด 4 มม. ใช้ที่มุมก่อน) ตำแหน่งจริงในแบบไม่มีระบุ จึงเป็นการจัดเอง
+function outerFive(all, w4, w5) {
+  if (!(w4 > 0 && w5 > 0) || w5 % 2 || all.length !== w4 + w5) return null;
+  const used = new Set(), pairs = [];
+  all.forEach((p, i) => { if (used.has(i)) return; const j = all.findIndex((q, k) => k !== i && !used.has(k) && Math.abs(q[0] + p[0]) < 1e-6 && Math.abs(q[1] + p[1]) < 1e-6); if (j < 0) return; used.add(i); used.add(j); pairs.push([p, all[j]]); });
+  if (pairs.length * 2 !== all.length) return null;
+  pairs.sort((a, b) => Math.hypot(b[0][0], b[0][1]) - Math.hypot(a[0][0], a[0][1]));
+  const five = pairs.slice(0, w5 / 2).flat(), four = pairs.slice(w5 / 2).flat();
+  return { w4: four, w5: five };
+}
 function sqLayout(w4, w5, B, pat) {
   if (pat === "two") return twoRow(w4, w5, B);
   const N = w4 + w5, yw = B / 2 - 35;
@@ -55,7 +64,7 @@ function sqLayout(w4, w5, B, pat) {
   if (pp) { // ตำแหน่งตามแบบ AutoCAD (ผู้ใช้ส่ง 7 พ.ย. 2569): แถวล่างตามรายการ L n = นับจากมุมซ้าย n×35 มม., R n = จากมุมขวา; แถวบนหมุน 180°; extra = แถวที่สอง (เข้ามา 35 มม.)
     const X = (t) => (t[0] === "L" ? -yw + 35 * +t.slice(1) : yw - 35 * +t.slice(1)), bot = pp.row.map((t) => [X(t), yw]).concat((pp.extra || []).map(([t, r]) => [X(t), yw - 35 * r]));
     const all = bot.concat(bot.map(([x, y]) => [-x, -y])).sort((p, q) => Math.abs(q[0]) + Math.abs(q[1]) - Math.abs(p[0]) - Math.abs(p[1]));
-    return { ...balanceSplit(all, w4, w5), n4: w4, n5: w5, std: false, per: 0 };
+    return { ...(outerFive(all, w4, w5) || balanceSplit(all, w4, w5)), n4: w4, n5: w5, std: false, per: 0 };
   }
   const e = Math.max(0, N - 4), cnt = [0, 0, 0, 0]; // บน ล่าง ซ้าย ขวา
   for (let i = 0; i < e; i++) cnt[i % 4]++;
@@ -64,8 +73,7 @@ function sqLayout(w4, w5, B, pat) {
   along(cnt[0]).forEach((x) => pts.push([x, -yw])); along(cnt[1]).forEach((x) => pts.push([x, yw]));
   along(cnt[2]).forEach((y) => pts.push([-yw, y])); along(cnt[3]).forEach((y) => pts.push([yw, y]));
   // เสาสี่เหลี่ยม 8 เส้น (4 มม. 4 + 5 มม. 4) อยู่แถวเดียวกันรอบเสา: 5 มม. ที่มุม (ด้านนอก) 4 มม. กลางด้าน (ด้านใน) สมมาตรสมดุล (ผู้ใช้สั่ง S22)
-  if (w4 === 4 && w5 === 4 && cnt.every((v) => v === 1)) return { w4: pts.slice(4), w5: pts.slice(0, 4), n4: 4, n5: 4, std: false, per: 0 };
-  return { ...balanceSplit(pts, w4, w5), n4: w4, n5: w5, std: false, per: 0 };
+  return { ...(outerFive(pts, w4, w5) || balanceSplit(pts, w4, w5)), n4: w4, n5: w5, std: false, per: 0 };
 }
 export function wireLayout(w4, w5, B = 220, sq = false, wl, pat, p4, fo) {
   if (sq) return sqLayout(w4, w5, B, pat);
