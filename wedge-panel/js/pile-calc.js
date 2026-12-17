@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217073425";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217073817";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -89,15 +89,17 @@ export function wireLayout(w4, w5, B = 220, sq = false, wl, pat, p4, fo) {
   if (!fo && w4 === 2 && w5 === 2) return { w4: [[-yw, -yw], [yw, yw]], w5: [[yw, -yw], [-yw, yw]], n4: 2, n5: 2, std: false, per: 2 }; // I-18: ลวด 4 มม. กับ 5 มม. อย่างละ 1 เส้นต่อแถว (สลับแนวทแยง — ยังไม่ยืนยันจากแบบ)
   // แถวล่าง: ซ้าย bl เส้น (นับจากขอบซ้ายทีละ 35 มม.) ขวา br เส้น (นับจากขอบขวา) • แถวบนหมุน 180° (ซ้ายบน = br, ขวาบน = bl)
   // bl ตามแบบ DXF (เส้นบอกระยะ 3.5 ซม. ในภาพ DETAIL OF PC.WIRES: I-18=1, I-26=3, I-30=3, I-35=2) ถ้าไม่ระบุใช้ครึ่งปัดขึ้น (I-22 ตามแบบ AutoCAD)
-  const k = Math.max(1, Math.round((w4 + w5) / 2)), p = k === 4 && p4 ? p4 : ppv, bl = k === 4 && p4 ? 2 : k === 3 ? 1 : k > 1 ? Math.min(k - 1, Math.max(1, wl ?? Math.ceil(k / 2))) : k, br = k - bl; // ต้องมีลวดทุกมุม (ซ้ายและขวาของแต่ละแถวอย่างน้อยด้านละ 1 เส้น) — ผู้ใช้สั่ง
-  const bot = [...Array(bl)].map((_, i) => -hb + exv + p * i).concat([...Array(br)].map((_, j) => hb - exv - p * j)).sort((p, q) => p - q);
+  const k = Math.max(1, Math.round((w4 + w5) / 2)), p = k === 4 && p4 ? p4 : ppv, bl = k === 4 && p4 ? 2 : k === 3 ? 1 : !fo && k >= 5 ? Math.ceil(k / 2) : k > 1 ? Math.min(k - 1, Math.max(1, wl ?? Math.ceil(k / 2))) : k, br = k - bl; // ต้องมีลวดทุกมุม (ซ้ายและขวาของแต่ละแถวอย่างน้อยด้านละ 1 เส้น) — ผู้ใช้สั่ง
+  // หน้าตัดมอก. 5 เส้นขึ้นไปต่อแถว: แบ่งสองฝั่งให้สมดุล (คู่ = ฝั่งละเท่ากัน • คี่ = 3 กับ 2) ฝั่งที่มีน้อยกว่า วางห่างกันให้ช่วงกว้างเท่าฝั่งมาก (3 เส้นห่าง 3.5 ซม. = 2 เส้นห่าง 7 ซม.)
+  const ps = !fo && br >= 2 && br < bl ? (p * (bl - 1)) / (br - 1) : p;
+  const bot = [...Array(bl)].map((_, i) => -hb + exv + p * i).concat([...Array(br)].map((_, j) => hb - exv - ps * j)).sort((p, q) => p - q);
   const top = bot.map((x) => -x).sort((p, q) => p - q);
   const all = top.map((x) => [x, -yw]).concat(bot.map((x) => [x, yw]));
   if (w4 > 0 && w5 > 0) { // ลวดสองขนาด: 4 มม. อยู่ที่มุม/ริมนอกสุดก่อน ที่เหลือเป็น 5 มม. (ตำแหน่งจริงในแบบไม่ระบุ — จัดเอง)
     const ord = all.map((p, i) => [p, i]).sort((p, q) => Math.abs(q[0][0]) - Math.abs(p[0][0]) || p[0][1] - q[0][1] || p[1] - q[1]).map((t) => t[0]);
-    return { ...balanceSplit(all, w4, w5), n4: w4, n5: w5, std: false, per: k, bl, br, pitch: p, cyv, exv };
+    return { ...balanceSplit(all, w4, w5), n4: w4, n5: w5, std: false, per: k, bl, br, pitch: p, pitchS: ps, cyv, exv };
   }
-  return { w4: w4 ? all : [], w5: w5 ? all : [], n4: w4, n5: w5, std: false, per: k, bl, br, pitch: p, cyv, exv };
+  return { w4: w4 ? all : [], w5: w5 ? all : [], n4: w4, n5: w5, std: false, per: k, bl, br, pitch: p, pitchS: ps, cyv, exv };
 }
 
 // แบ่งเป็น n ท่อนอัตโนมัติ: เมตรเต็มเท่ากัน เศษไปเพิ่มท่อนท้าย (17 ม. 2 ท่อน → 8+9, 19 → 9+10, 28 ม. 3 ท่อน → 9+9+10)
