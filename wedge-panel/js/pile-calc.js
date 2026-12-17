@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217073817";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261217074331";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -61,6 +61,19 @@ function sqLayout(w4, w5, B, pat) {
   if (pat === "two") return twoRow(w4, w5, B);
   const N = w4 + w5, yw = B / 2 - 35;
   const pp = pat && pat[N];
+  // เกณฑ์เดียวกับเสา I: ลวดอยู่แถวบน/ล่างแถวละ N/2 เส้น แบ่งสองฝั่งสมดุล (คู่ = ฝั่งละเท่ากัน • คี่ = 3+2 ฝั่งน้อยห่างกว้างให้ช่วงเท่าฝั่งมาก เช่น 3 เส้นห่าง 3.5 ซม. = 2 เส้นห่าง 7 ซม.) แถวบนหมุน 180° • ลวด 4 มม. อยู่กลางแถวระหว่าง 5 มม.
+  rowBlock: if (N >= 6 && N % 2 === 0 && !(pp && pp.extra)) {
+    const n = N / 2, nl = Math.ceil(n / 2), nr = n - nl, ps = nr >= 2 && nr < nl ? (35 * (nl - 1)) / (nr - 1) : 35;
+    const xs = [...Array(nl)].map((_, i) => -yw + 35 * i).concat([...Array(nr)].map((_, j) => yw - ps * j)).sort((p, q) => p - q);
+    if (xs.some((x, i) => i > 0 && x - xs[i - 1] < 30)) break rowBlock; // แถวแน่นเกิน (ลวดชิด < 3 ซม.) → ใช้การกระจายรอบเสาแบบเดิม
+    const mixed = w4 > 0 && w5 > 0 && w4 % 2 === 0, c = mixed ? w4 / 2 : 0, st = Math.floor((n - c) / 2);
+    const bot = xs.map((x) => [x, yw]), top = bot.map(([x, y]) => [-x, -y]).sort((p, q) => p[0] - q[0]);
+    const f4b = bot.filter((_, i) => mixed && i >= st && i < st + c), f4t = top.filter((p) => f4b.some((q) => Math.abs(q[0] + p[0]) < 1e-6));
+    const all = top.concat(bot);
+    if (!mixed) return { w4: w4 ? all : [], w5: w5 ? all : [], n4: w4, n5: w5, std: false, per: 0 };
+    const f4 = f4b.concat(f4t), is4 = (p) => f4.some((q) => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(q[1] - p[1]) < 1e-6);
+    return { w4: all.filter(is4), w5: all.filter((p) => !is4(p)), n4: w4, n5: w5, std: false, per: 0 };
+  }
   if (pp) { // ตำแหน่งตามแบบ AutoCAD (ผู้ใช้ส่ง 7 พ.ย. 2569): แถวล่างตามรายการ L n = นับจากมุมซ้าย n×35 มม., R n = จากมุมขวา; แถวบนหมุน 180°; extra = แถวที่สอง (เข้ามา 35 มม.)
     const X = (t) => (t === "C" ? 0 : t[0] === "L" ? -yw + 35 * +t.slice(1) : yw - 35 * +t.slice(1)), bot = pp.row.map((t) => [X(t), yw]).concat((pp.extra || []).map(([t, r]) => [X(t), yw - 35 * r]));
     const all = bot.concat(bot.map(([x, y]) => [-x, -y])).sort((p, q) => Math.abs(q[0]) + Math.abs(q[1]) - Math.abs(p[0]) - Math.abs(p[1]));
