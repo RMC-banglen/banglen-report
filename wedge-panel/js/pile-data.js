@@ -265,7 +265,7 @@ Object.assign(PILE_SECTIONS, {
     spiral: { wire: 2.5, endLen: 0.25, endStep: 0.05, nearLen: 0.8, nearStep: 0.1, midStep: 0.25, no2: true } },
   // I-22: บ่อตะกั่ว ลวด 1–11 ม. 4 มม. ×6 • 12–14 ม. 4 มม. ×4 + 5 มม. ×2 เหล็กเดือย 2-RB9×0.30 + 2-DB12×0.40 แผ่น 6 มม. ปลอก 2x7-Ø2.8@0.06 (0.40) / 4-Ø2.8@0.20 (0.80) / @0.30
   F22: { ...FAC, key: "F22", label: "I-22", size: "0.22x0.22", maxL: 14, plate: 6, geo: { B: 220, f: 47, c: 74, dg: 70, tw: 80, cy: 30, ex: 40, wp: 35 },
-    rules: [{ to: 11, w4: 6, w5: 0, dowel: MIX22 }, { to: 14, w4: 4, w5: 2, dowel: MIX22 }],
+    rules: [{ to: 11, w4: 6, w5: 0, dowel: MIX22 }, { to: 7, w4: 4, w5: 0, wires: 4, dowel: MIX22 }, { to: 14, w4: 4, w5: 2, dowel: MIX22 }],
     spiral: { wire: 2.8, endLen: 0.4, endStep: 0.06, nearLen: 0.8, nearStep: 0.2, midStep: 0.3 } },
   // I-26: บ่อตะกั่ว ลวด 1–12 ม. 4 มม. ×8 • 13–14 ม. 4 มม. ×6 + 5 มม. ×2 เหล็กเดือย 4-DB12×0.40 แผ่น 6 มม. ปลอก 2x7-Ø2.8@0.06 (0.40) / 6-Ø2.8@0.135 (0.80) / @0.30
   F26: { ...FAC, key: "F26", label: "I-26", size: "0.26x0.26", maxL: 14, plate: 6, geo: { B: 260, f: 55, c: 90, dg: 90, tw: 80, cy: 35, ex: 45, wp: 40 },
