@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261218071700";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261218071700";
-import { m2, wireLayout } from "./pile-calc.js?v=20261218071700";
+import { pilePoly, esc } from "./draw2d.js?v=20261218072130";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261218072130";
+import { m2, wireLayout } from "./pile-calc.js?v=20261218072130";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -82,7 +82,11 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
         if (olx) { // มาตรฐานโรงงาน: เลือกตำแหน่งที่อยู่ในปลอกและใกล้ลวด PC ที่สุด (ไล่ระดับความสูงทั้งหมด ทั้งสองข้างของลวด)
           const w = rowW[i % rowW.length] || { x: 0, y: sg * wl, r: 0 };
           let best = null, mirrored = false; const yKeep = y, prevs = dbs.filter((d) => Math.sign(d.y) === sg && Math.hypot(d.x - w.x, d.y - w.y) < 25), used = prevs.map((d) => Math.sign(d.x - w.x) || 1); // ลวดเส้นเดียวในแถว (เช่น I-15 ลวด 3 เส้น): เหล็กเสริมเส้นถัดไปไปอยู่อีกฝั่งของลวด ไม่ซ้อนกัน
-          if (prevs.length === 1) { y = prevs[0].y; const mx = 2 * w.x - prevs[0].x; if (free(mx)) { best = { x: mx, y, d: 0 }; mirrored = true; } } // เส้นที่สองอยู่ตรงข้ามเส้นแรก ระดับเดียวกัน (สมมาตรรอบลวด)
+          { // แถวล่างมีลวดน้อยกว่าเหล็กเสริม (เช่น I-15 ลวด 3 เส้น: ล่างมีเส้นเดียว) → วางเหล็กเสริมตำแหน่งเดียวกับแถวบน (สะท้อนกลับ) ไม่ไปกองรอบลวดเส้นเดียว
+            const tops = dbs.filter((d) => d.y < 0).sort((p, q) => p.x - q.x), tg = tops[i];
+            if (sg === 1 && rowW.length < cnt && tg) { y = -tg.y; if (free(tg.x)) { best = { x: tg.x, y, d: 0 }; mirrored = true; } }
+          }
+          if (!mirrored && prevs.length === 1) { y = prevs[0].y; const mx = 2 * w.x - prevs[0].x; if (free(mx)) { best = { x: mx, y, d: 0 }; mirrored = true; } } // เส้นที่สองอยู่ตรงข้ามเส้นแรก ระดับเดียวกัน (สมมาตรรอบลวด)
           for (let off = -Math.round(yRow); !mirrored && off <= Math.max(14, Math.ceil(wl - yRow)); off++) {
             y = sg * Math.min(yRow + off, wl);
             const dx = Math.sqrt(Math.max(0, (r + w.r + 1.5) ** 2 - (y - w.y) ** 2));
