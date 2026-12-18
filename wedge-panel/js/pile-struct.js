@@ -1,9 +1,9 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // รายการคำนวณเสาเข็มคอนกรีตอัดแรง (สูตรจากไฟล์ Excel บริษัท "691107-01 ... I-0.35_TIS.xlsx" ชีต I-35มอก) + หน้าปก/หน้าคั่น
 // ใช้ได้ทุกหน้าตัด: เปลี่ยนค่าตามหน้าตัด (พื้นที่/โมเมนต์) ลวด PC เหล็กเดือย และเกลียว จากข้อมูลหน้าตัดใน pile-data.js
-import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261218073849";
-import { ruleFor, autoSplit, planPile } from "./pile-calc.js?v=20261218073849";
-import { esc } from "./draw2d.js?v=20261218073849";
+import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261218074134";
+import { ruleFor, autoSplit, planPile } from "./pile-calc.js?v=20261218074134";
+import { esc } from "./draw2d.js?v=20261218074134";
 
 export const FC = 350, FCI = 250, RH = 75, ES_MOD = 2000000; // ksc
 const AREA_RB = { 6: 0.283, 9: 0.636, 12: 1.131 }; // เหล็กเส้นกลม RB (SR24, fy 2400) ตร.ซม.
@@ -41,7 +41,7 @@ export function structCalc({ secKey, pieceLens, Qa, wires, opts = {} }) {
   const sec = PILE_SECTIONS[secKey], pr = sectionProps(sec);
   // ความยาวตรวจแรงยก = ท่อนที่ยาวที่สุด ส่วนลวด/เหล็กเดือย = ตารางของท่อนที่ให้แรงอัดรวม (Pi) น้อยที่สุด (ตามใบคำนวณเดิม: I-18 10+11 ใช้ลวด 2/2, I-35 11+12 ใช้ลวด 2/8)
   const Lmax = opts.Lmax || Math.max(...pieceLens), puF = sec.fac ? 1 : 1.05, pi = (r) => r.w4 * puF * 2274 * 0.75 + r.w5 * puF * 3538 * 0.75;
-  const cand = pieceLens.map((l) => ruleFor(sec, l, wires || (pieceLens.length > 1 && pieceLens.every((v) => Math.abs(v - 1.5) < 1e-9) && sec.microWires)) || sec.rules[sec.rules.length - 1]);
+  const cand = pieceLens.map((l) => ruleFor(sec, l, wires || (pieceLens.length > 1 && sec.microWires)) || sec.rules[sec.rules.length - 1]);
   const rule = cand.reduce((m, r) => (pi(r) < pi(m) ? r : m), cand[0]);
   const w4 = opts.w4 ?? rule.w4, w5 = opts.w5 ?? rule.w5, dowel = rule.dowel;
   const w = (pr.Ac * 2400) / 100 / 100;
