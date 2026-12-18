@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18d';
+var APP_VERSION='2026-12-18e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4338,18 +4338,6 @@ window.__dataReady.then(data => {
                 </React.Fragment>;})}
               </tr>
 
-              {/* ยอดรวมเฉพาะส่วนโรงงาน = เสียจากการผลิต + เสียจากการจัดส่ง (ไม่รวมการตอก) */}
-              <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
-                {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
-                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
-              </tr>
-              {/* ยอดรวมทั้งหมด */}
-              <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมทั้งหมด</td>
-                {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
-              </tr>
 
               {/* กลุ่ม */}
               {DAMAGE_GROUPS.map(grp=><React.Fragment key={grp.key}>
@@ -4371,6 +4359,18 @@ window.__dataReady.then(data => {
               </React.Fragment>)}
 
 
+              {/* ยอดรวมเฉพาะส่วนโรงงาน = เสียจากการผลิต + เสียจากการจัดส่ง (ไม่รวมการตอก) */}
+              <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
+                {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
+                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
+              </tr>
+              {/* ยอดรวมทั้งหมด */}
+              <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมเสียหาย</td>
+                {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
+                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
+              </tr>
               <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrillSummary} onDrill={drillSummary} tdNum={tdNum} tdNumClick={tdNumClick}/>
             </tbody>
           </table>
@@ -8842,17 +8842,6 @@ window.__dataReady.then(data => {
             </React.Fragment>;})}
           </tr>
 
-          <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
-            {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
-              return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
-          </tr>
-          <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมทั้งหมด</td>
-            {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-              return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
-          </tr>
-
           {DAMAGE_GROUPS.map(grp=><React.Fragment key={grp.key}>
             {grp.key!=='factory'&&<tr><td colSpan={1+cols.length*2} style={{height:5,padding:0,border:'none',background:'#fff'}}></td></tr>}
 <tr><td colSpan={1+cols.length*2} style={{background:grp.hd,color:'#fff',fontWeight:800,fontSize:SZ.grp+3,letterSpacing:'.4px',padding:'2px 12px',textAlign:'left'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>{grp.label}</span></td></tr>
@@ -8867,6 +8856,17 @@ window.__dataReady.then(data => {
                 return <React.Fragment key={ci}>{tdNum(v,s,true,grp.bg)}</React.Fragment>;})}
             </tr>
           </React.Fragment>)}
+
+          <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
+            {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
+              return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
+          </tr>
+          <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมเสียหาย</td>
+            {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
+              return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
+          </tr>
 
           <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrill} onDrill={drill} tdNum={tdNum} tdNumClick={tdNumClick}/>
         </tbody>
