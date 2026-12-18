@@ -272,7 +272,7 @@ Object.assign(PILE_SECTIONS, {
     rules: [{ to: 12, w4: 8, w5: 0, dowel: DB12x4L }, { to: 14, w4: 6, w5: 2, dowel: DB12x4L }],
     spiral: { wire: 2.8, endLen: 0.4, endStep: 0.06, nearLen: 0.8, nearStep: 0.135, midStep: 0.3 } },
   // I-30, I-35: แบบโรงงาน.dxf (ปลอก CD3.0 @0.05 / 0.15 / 0.25) I-35 โซนปลาย/ใกล้ยังไม่พบในแบบ ใช้ 0.50/1.00 เท่า I-30 (รอยืนยัน)
-  F30: { ...FAC, key: "F30", label: "I-30", size: "0.30x0.30", maxL: 14, plate: 8, geo: { B: 300, f: 55, c: 110, dg: 105, tw: 90, cy: 35, ex: 35, wp: 25 },
+  F30: { ...FAC, key: "F30", label: "I-30", size: "0.30x0.30", maxL: 14, plate: 8, geo: { B: 300, f: 55, c: 110, dg: 105, tw: 90, cy: 35, ex: 35, wp: 60 },
     rules: [{ to: 12, w4: 4, w5: 4, dowel: DB12x5 }, { to: 14, w4: 2, w5: 6, dowel: DB12x5 }],
     spiral: { wire: 2.8, endLen: 0.45, endStep: 0.05, nearLen: 0.9, nearStep: 0.15, midStep: 0.25 } },
   F35: { ...FAC, key: "F35", label: "I-35", size: "0.35x0.35", maxL: 14, plate: 8, geo: { B: 350, f: 70, c: 140, dg: 120, tw: 110, cy: 35, ex: 35, wp: 35 },
