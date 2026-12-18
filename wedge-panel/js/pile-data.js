@@ -258,7 +258,7 @@ Object.assign(PILE_SECTIONS, {
   // I-15: บ่อตะกั่ว ยาว 1–5 ม. ลวด 3 เส้น • 6–10 ม. ลวด 4 เส้น (คำขอจะระบุจำนวนลวด 3 หรือ 4 เส้น) ปลอก 4-Ø2.5@0.075 / 4-Ø2.5@0.15
   F15: { ...FAC, key: "F15", label: "I-15", size: "0.15x0.15", maxL: 10, plate: 5, geo: { B: 150, f: 32.5, c: 55, dg: 50, tw: 50, cy: 20, ex: 25, wp: 35 },
     rules: [{ to: 5, w4: 3, w5: 0, wires: 3, dowel: RB9 }, { to: 5, w4: 4, w5: 0, wires: 4, dowel: RB9 }, { to: 10, w4: 4, w5: 0, wires: 4, dowel: RB9 }],
-    spiral: { wire: 2.5, endLen: 0.3, endStep: 0.075, nearLen: 0.6, nearStep: 0.15, midStep: 0.3 } },
+    spiral: { wire: 2.5, endLen: 0.3, endStep: 0.075, nearLen: 0.6, nearStep: 0.15, midStep: 0.25, no2: true } },
   // I-18: บ่อตะกั่ว ลวด 1–10 ม. 4 เส้น • 11–12 ม. 6 เส้น (4 มม.) เหล็กเดือย 4-RB9×0.30 แผ่น 5 มม. ปลอก Ø2.5 @0.05 (0.25) / @0.10 (0.80) / @0.25 (ตามแบบ I18 10m.TIS เดี่ยว 4DB12 ที่ผู้ใช้ส่ง)
   F18: { ...FAC, key: "F18", label: "I-18", size: "0.18x0.18", maxL: 12, plate: 5, geo: { B: 180, f: 35, c: 70, dg: 60, tw: 60, cy: 25, ex: 35, wp: 35 },
     rules: [{ to: 10, w4: 4, w5: 0, dowel: RB9 }, { to: 12, w4: 6, w5: 0, dowel: RB9 }],
