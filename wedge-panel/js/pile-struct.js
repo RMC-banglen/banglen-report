@@ -1,9 +1,9 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // รายการคำนวณเสาเข็มคอนกรีตอัดแรง (สูตรจากไฟล์ Excel บริษัท "691107-01 ... I-0.35_TIS.xlsx" ชีต I-35มอก) + หน้าปก/หน้าคั่น
 // ใช้ได้ทุกหน้าตัด: เปลี่ยนค่าตามหน้าตัด (พื้นที่/โมเมนต์) ลวด PC เหล็กเดือย และเกลียว จากข้อมูลหน้าตัดใน pile-data.js
-import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261218081240";
-import { ruleFor, autoSplit, planPile } from "./pile-calc.js?v=20261218081240";
-import { esc } from "./draw2d.js?v=20261218081240";
+import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261218081940";
+import { ruleFor, autoSplit, planPile } from "./pile-calc.js?v=20261218081940";
+import { esc } from "./draw2d.js?v=20261218081940";
 
 export const FC = 350, FCI = 250, RH = 75, ES_MOD = 2000000; // ksc
 const AREA_RB = { 6: 0.283, 9: 0.636, 12: 1.131 }; // เหล็กเส้นกลม RB (SR24, fy 2400) ตร.ซม.
@@ -233,7 +233,7 @@ export function calcPage2(p, project, c, logoSrc = "assets/logo.png") {
 ${two(cell("Used stirrups diameter", f(st.d, 1), "mm."), cell("Length of stirrups per loop", f(st.loopLen), "m."))}
 ${two(cell("", "", ""), cell("Volume of stirrups per loop", f(st.vol), "cm^3"))}
 ${two(cell("Range a & e at length 1.5B require volume of stirrups 0.50% of concrete volume", "", ""), cell("Require volume of stirrups", f(st.reqA), "cm^3"))}
-${two(cell("Require number of stirrups", f(st.nA), "loops"), cell(`Used stirrups 2-CD${f(st.d, 1)}mm.@${sf(st.endStep)} at ${sf(st.endLen)} m.`, f(st.usedA), "loops"))}
+${two(cell("Require number of stirrups", f(st.nA), "loops"), cell(`Used stirrups ${c.sec.fac ? "" : "2-"}CD${f(st.d, 1)}mm.@${sf(st.endStep)} at ${sf(st.endLen)} m.`, f(st.usedA), "loops"))}
 ${two(cell("Range b & d at length 3.0B require volume of stirrups 0.20% of concrete volume", "", ""), cell("Require volume of stirrups", f(st.reqB), "cm^3"))}
 ${two(cell("Require number of stirrups", f(st.nB), "loops"), cell(`Used stirrups CD${f(st.d, 1)}mm.@${sf(st.nearStep)} at ${sf(st.nearLen)} m.`, f(st.usedB), "loops"))}
 ${two(cell("Range c at midle span require volume of stirrups 0.08% of concrete volume", "", ""), cell("Require volume of stirrups", f(st.reqC), "cm^3/m."))}
