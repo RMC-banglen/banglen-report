@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18g';
+var APP_VERSION='2026-12-18h';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4266,13 +4266,13 @@ window.__dataReady.then(data => {
         const nCols=cols.length;
         // ขนาดเท่ากันทุกโหมด และกระชับให้เห็นทั้งตารางในจอเดียว (เหมือนตารางในหน้าประชุมสำนักงานใหญ่)
         const SZ = {num:16,pct:13,label:15,head:13,sub:12,grp:13,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
-        const tdNum = (v,sale,bold,bg) => {
+        const tdNum = (v,sale,bold,bg,fg,big) => {
           const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
           return <>
-            <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:bold?700:400,background:bg||'',padding:SZ.pad,whiteSpace:'nowrap'}}>
+            <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num+(big?2:0),fontWeight:bold?700:400,background:bg||'',color:fg||'',padding:SZ.pad,whiteSpace:'nowrap'}}>
               {v?Number(v).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
             </td>
-            <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.pct,color:'var(--muted-text)',background:bg||'',padding:SZ.padSm,whiteSpace:'nowrap'}}>
+            <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.pct+(big?1:0),color:fg?'rgba(255,255,255,.85)':'var(--muted-text)',background:bg||'',padding:SZ.padSm,whiteSpace:'nowrap'}}>
               {sale>0&&v>0?pct:''}
             </td>
           </>;
@@ -4359,17 +4359,18 @@ window.__dataReady.then(data => {
               </React.Fragment>)}
 
 
+              <tr><td colSpan={1+cols.length*2} style={{height:10,padding:0,border:'none',background:'#fff'}}></td></tr>
               {/* ยอดรวมเฉพาะส่วนโรงงาน = เสียจากการผลิต + เสียจากการจัดส่ง (ไม่รวมการตอก) */}
-              <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:SZ.label,color:'#3b4a22',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
+              <tr style={{background:'#4d6a2a',color:'#fff'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#4d6a2a',zIndex:1,padding:'6px 8px',fontSize:SZ.label+1,color:'#fff',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
                 {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
-                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
+                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#4d6a2a','#fff',1)}</React.Fragment>;})}
               </tr>
               {/* ยอดรวมทั้งหมด */}
-              <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:SZ.label}}>ยอดรวมเสียหาย</td>
+              <tr style={{background:'#1e293b',color:'#fff'}}>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหาย</td>
                 {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
+                  return <React.Fragment key={ci}>{tdNum(v,s,true,'#1e293b','#fff',1)}</React.Fragment>;})}
               </tr>
               <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrillSummary} onDrill={drillSummary} tdNum={tdNum} tdNumClick={tdNumClick}/>
             </tbody>
@@ -8708,13 +8709,13 @@ window.__dataReady.then(data => {
     const nCols=cols.length;
     // ขนาดตัวอักษรเท่ากันทุกโหมด (เดือนเดียว/หลายเดือน/เทียบปี) — กระชับให้เห็นทั้งตารางในจอเดียว
     const SZ = {num:16,pct:13,label:15,head:13,sub:12,grp:13,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
-    const tdNum = (v,sale,bold,bg) => {
+    const tdNum = (v,sale,bold,bg,fg,big) => {
       const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
       return <>
-        <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num,fontWeight:bold?700:400,background:bg||'',padding:SZ.pad,whiteSpace:'nowrap'}}>
+        <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.num+(big?2:0),fontWeight:bold?700:400,background:bg||'',color:fg||'',padding:SZ.pad,whiteSpace:'nowrap'}}>
           {v?Number(v).toLocaleString('th-TH',{maximumFractionDigits:0}):'–'}
         </td>
-        <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.pct,color:'var(--muted-text)',background:bg||'',padding:SZ.padSm,whiteSpace:'nowrap'}}>
+        <td style={{textAlign:'right',fontFamily:'var(--num)',fontSize:SZ.pct+(big?1:0),color:fg?'rgba(255,255,255,.85)':'var(--muted-text)',background:bg||'',padding:SZ.padSm,whiteSpace:'nowrap'}}>
           {sale>0&&v>0?pct:''}
         </td>
       </>;
@@ -8857,15 +8858,16 @@ window.__dataReady.then(data => {
             </tr>
           </React.Fragment>)}
 
-          <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:SZ.label,color:'#3b4a22',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
+          <tr><td colSpan={1+cols.length*2} style={{height:10,padding:0,border:'none',background:'#fff'}}></td></tr>
+          <tr style={{background:'#4d6a2a',color:'#fff'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#4d6a2a',zIndex:1,padding:'6px 8px',fontSize:SZ.label+1,color:'#fff',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
             {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
-              return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
+              return <React.Fragment key={ci}>{tdNum(v,s,true,'#4d6a2a','#fff',1)}</React.Fragment>;})}
           </tr>
-          <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:SZ.label}}>ยอดรวมเสียหาย</td>
+          <tr style={{background:'#1e293b',color:'#fff'}}>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหาย</td>
             {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
-              return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
+              return <React.Fragment key={ci}>{tdNum(v,s,true,'#1e293b','#fff',1)}</React.Fragment>;})}
           </tr>
 
           <PanelSummaryRows ps={ps} cols={cols} SZ={SZ} nCols={nCols} canDrill={canDrill} onDrill={drill} tdNum={tdNum} tdNumClick={tdNumClick}/>
