@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18c';
+var APP_VERSION='2026-12-18d';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4311,7 +4311,8 @@ window.__dataReady.then(data => {
             })()}
           </div>
           <div className="table-wrap" style={{overflowX:'auto'}}>
-          <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?'100%':'auto',borderCollapse:'collapse'}}>
+          <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(270+nCols*250)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
+          {nCols<=3&&<colgroup><col style={{width:270}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:84}}/></React.Fragment>)}</colgroup>}
             <thead ref={dmgTheadRef}>
               <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
                 <th className="ta-l" style={{minWidth:'180px',position:'sticky',left:0,top:0,background:'#f5f5f5',zIndex:3}}>รายการ</th>
@@ -8816,7 +8817,8 @@ window.__dataReady.then(data => {
         </>}
       </div>
       <div className="table-wrap" style={{overflowX:'auto'}}>
-      <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?'100%':'auto',borderCollapse:'collapse'}}>
+      <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(270+nCols*250)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
+          {nCols<=3&&<colgroup><col style={{width:270}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:84}}/></React.Fragment>)}</colgroup>}
         <thead ref={dmgTheadRef}>
           <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
             <th className="ta-l" style={{minWidth:'180px',position:'sticky',left:0,top:0,background:'#f5f5f5',zIndex:3}}>รายการ</th>
