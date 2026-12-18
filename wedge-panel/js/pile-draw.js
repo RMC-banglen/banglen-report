@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261218072130";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261218072130";
-import { m2, wireLayout } from "./pile-calc.js?v=20261218072130";
+import { pilePoly, esc } from "./draw2d.js?v=20261218072547";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261218072547";
+import { m2, wireLayout } from "./pile-calc.js?v=20261218072547";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -35,7 +35,7 @@ let NO_COLLAR = false; // มาตรฐานโรงงานไม่มี
 let PLATE_T = 9; // ความหนาแผ่นเหล็กหัวต่อ (มม.) ตามหน้าตัด
 let PILE22 = { B: 220, f: 65, c: 50, dg: 70, tw: 80 }; // หน้าตัดปัจจุบัน (ตั้งค่าใน pileSheet จาก plan.sec.geo)
 const HB = () => PILE22.B / 2;
-const cm3 = (v) => (v / 1000).toFixed(3), c2 = (v) => (v / 1000).toFixed(2); // 0.065 / 0.08
+const cm3 = (v) => { const t = (v / 1000).toFixed(4); return t.endsWith("0") ? t.slice(0, -1) : t; }, /* 0.0325 ได้ */ c2 = (v) => (v / 1000).toFixed(2); // 0.065 / 0.08
 
 // ตำแหน่งลวด PC (มม. จากศูนย์กลาง): ลวด 4 มม. มุม ๆ และลวด 5 มม. ตรงข้ามกัน (ตามแบบ I-22)
 const WIRE4 = [[-75, -75], [75, -75], [-75, 75], [75, 75]];
