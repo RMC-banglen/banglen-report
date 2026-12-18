@@ -270,24 +270,24 @@ Object.assign(PILE_SECTIONS, {
   // I-26: บ่อตะกั่ว ลวด 1–12 ม. 4 มม. ×8 • 13–14 ม. 4 มม. ×6 + 5 มม. ×2 เหล็กเดือย 4-DB12×0.40 แผ่น 6 มม. ปลอก 2x7-Ø2.8@0.06 (0.40) / 6-Ø2.8@0.135 (0.80) / @0.30
   F26: { ...FAC, key: "F26", label: "I-26", size: "0.26x0.26", maxL: 14, plate: 6, geo: { B: 260, f: 55, c: 90, dg: 90, tw: 80, cy: 35, ex: 45, wp: 40 },
     rules: [{ to: 12, w4: 8, w5: 0, dowel: DB12x4L }, { to: 14, w4: 6, w5: 2, dowel: DB12x4L }],
-    spiral: { wire: 2.8, endLen: 0.4, endStep: 0.06, nearLen: 0.8, nearStep: 0.135, midStep: 0.3 } },
+    spiral: { wire: 2.8, endLen: 0.4, endStep: 0.06, nearLen: 0.8, nearStep: 0.135, midStep: 0.3, no2: true } },
   // I-30, I-35: แบบโรงงาน.dxf (ปลอก CD3.0 @0.05 / 0.15 / 0.25) I-35 โซนปลาย/ใกล้ยังไม่พบในแบบ ใช้ 0.50/1.00 เท่า I-30 (รอยืนยัน)
   F30: { ...FAC, key: "F30", label: "I-30", size: "0.30x0.30", maxL: 14, plate: 8, geo: { B: 300, f: 55, c: 110, dg: 105, tw: 90, cy: 35, ex: 35, wp: 35 },
     rules: [{ to: 12, w4: 4, w5: 4, dowel: DB12x5 }, { to: 14, w4: 2, w5: 6, dowel: DB12x5 }],
-    spiral: { wire: 3, endLen: 0.5, endStep: 0.05, nearLen: 1, nearStep: 0.15, midStep: 0.25 } },
+    spiral: { wire: 3, endLen: 0.5, endStep: 0.05, nearLen: 1, nearStep: 0.15, midStep: 0.25, no2: true } },
   F35: { ...FAC, key: "F35", label: "I-35", size: "0.35x0.35", maxL: 14, plate: 8, geo: { B: 350, f: 70, c: 140, dg: 120, tw: 110, cy: 35, ex: 35, wp: 35 },
     rules: [{ to: 11, w4: 0, w5: 8, dowel: DB16x5 }, { to: 14, w4: 4, w5: 6, dowel: DB16x5 }],
-    spiral: { wire: 3, endLen: 0.5, endStep: 0.05, nearLen: 1, nearStep: 0.15, midStep: 0.25 } },
+    spiral: { wire: 3, endLen: 0.5, endStep: 0.05, nearLen: 1, nearStep: 0.15, midStep: 0.25, no2: true } },
   // เสาสี่เหลี่ยมโรงงาน (แบบโรงงาน.dxf) พื้นที่ B² ไม่หักบัว • มุมตัด 20 มม. และความยาวโซนปลอก (1.5B / 3B) ยังไม่ได้ยืนยัน
   Q22: { ...FAC, shoulder: false, key: "Q22", label: "[ ]", menu: "S-22", size: "0.22x0.22", maxL: 14, plate: 6, geo: { sq: true, B: 220, ch: 20, dIn: 50, pat: { 6: { row: ["L0","L1","R0"] }, 8: { row: ["L0","L1","R1","R0"] } } },
     rules: [{ to: 12, w4: 0, w5: 6, dowel: { n: 4, d: 12, len: 0.3 } }, { to: 14, w4: 4, w5: 4, dowel: { n: 4, d: 12, len: 0.3 } }],
-    spiral: { wire: 3, endLen: 0.33, endStep: 0.04, nearLen: 0.66, nearStep: 0.1, midStep: 0.25 } },
+    spiral: { wire: 3, endLen: 0.33, endStep: 0.04, nearLen: 0.66, nearStep: 0.1, midStep: 0.25, no2: true } },
   Q26: { ...FAC, shoulder: false, key: "Q26", label: "[ ]", menu: "S-26", size: "0.26x0.26", maxL: 14, plate: 9, geo: { sq: true, B: 260, ch: 20, dIn: 50, pat: { 8: { row: ["L0","L1","R1","R0"] } } },
     rules: [{ to: 14, w4: 2, w5: 6, dowel: { n: 5, d: 12, len: 0.3 } }],
-    spiral: { wire: 4, endLen: 0.39, endStep: 0.06, nearLen: 0.78, nearStep: 0.1, midStep: 0.25 } },
+    spiral: { wire: 4, endLen: 0.39, endStep: 0.06, nearLen: 0.78, nearStep: 0.1, midStep: 0.25, no2: true } },
   Q30: { ...FAC, shoulder: false, key: "Q30", label: "[ ]", menu: "S-30", size: "0.30x0.30", maxL: 14, plate: 9, geo: { sq: true, B: 300, ch: 20, dIn: 55, pat: { 10: { row: ["L0","L1","L2","R2","R0"] } } },
     rules: [{ to: 14, w4: 0, w5: 10, dowel: { n: 4, d: 16, len: 0.4 } }],
-    spiral: { wire: 4, endLen: 0.45, endStep: 0.05, nearLen: 0.9, nearStep: 0.1, midStep: 0.25 } },
+    spiral: { wire: 4, endLen: 0.45, endStep: 0.05, nearLen: 0.9, nearStep: 0.1, midStep: 0.25, no2: true } },
 });
 
 // ชื่อผู้ออกแบบ/เขียนแบบ/อนุมัติ ในตารางชื่อแบบ (คงเดิมทุกแบบ)
