@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261218073510";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261218073644";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -152,7 +152,7 @@ export function planPile(input) {
     micro = np > 1 && lens.every((v) => Math.abs(v - MICRO_LEN) < 1e-9); // ไมโครไพล์ = ทุกท่อนยาว 1.50 ม. (ท่อนต่อกันตั้งแต่ 2 ท่อน)
     if (micro) lens = [...new Set(lens)]; // ไมโครไพล์: วาดเฉพาะท่อนตัวอย่าง (ท่อนยาวเท่ากันรวมเป็นแบบเดียว)
     pieces = lens.map((len) => {
-      const rule = ruleFor(sec, len, input.wires);
+      const rule = ruleFor(sec, len, input.wires || (micro && sec.microWires));
       if (len < sec.minL || len > sec.maxL) warn.push(`ท่อนยาว ${m2(len)} ม. อยู่นอกช่วง ${m2(sec.minL)}–${m2(sec.maxL)} ม. ของตารางลวด`);
       const s = micro ? microSpiral(sec.spiral, len) : sec.spiral, ends = 2 * (s.endLen + s.nearLen);
       if (len <= ends) warn.push(`ท่อนยาว ${m2(len)} ม. สั้นเกินกว่าจะมีส่วนกลาง @${m2(s.midStep)}`);
