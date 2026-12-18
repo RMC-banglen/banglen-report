@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261218074708";
-import { pileSheet } from "./pile-draw.js?v=20261218074708";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261218074708";
-import { download } from "./pdf.js?v=20261218074708";
-import { esc } from "./draw2d.js?v=20261218074708";
-import { getSession, canEdit } from "./auth.js?v=20261218074708";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261218074708";
-import { db } from "./db.js?v=20261218074708";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261218074708";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261218074708";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261218080836";
+import { pileSheet } from "./pile-draw.js?v=20261218080836";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261218080836";
+import { download } from "./pdf.js?v=20261218080836";
+import { esc } from "./draw2d.js?v=20261218080836";
+import { getSession, canEdit } from "./auth.js?v=20261218080836";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261218080836";
+import { db } from "./db.js?v=20261218080836";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261218080836";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261218080836";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -21,7 +21,7 @@ const isMicro = () => !!($("pMicro") && $("pMicro").checked && radio("pt") !== "
 const microN = () => Math.max(2, Math.min(30, Math.round(num("pL") / 1.5))); // ไมโครไพล์: จำนวนท่อน = ความยาวรวม ÷ 1.5
 // จำนวนท่อนเริ่มต้นตามความยาวเสา: เกิน 14 ม. = 2 ท่อนต่อเชื่อม • 14 ม. ลงมา = ท่อนเดี่ยว (ยกเว้นผู้ใช้เลือกจำนวนท่อนเองแล้ว หรือเป็นไมโครไพล์)
 let pnManual = false;
-const autoPieces = () => { if (pnManual || isMicro() || radio("pt") === "full") return; const L = parseFloat($("pL").value) || 0, want = L > 14 ? "2" : "1"; if ($("pnS").value !== want) $("pnS").value = want; };
+const autoPieces = () => { if (pnManual || isMicro() || radio("pt") === "full") return; const L = parseFloat($("pL").value) || 0, mx = (PILE_SECTIONS[$("psec").value] || {}).maxL || 14, want = String(Math.min(3, Math.max(1, Math.ceil(L / mx - 1e-9)))); if ($("pnS").value !== want) $("pnS").value = want; };
 const pnVal = () => (isMicro() ? microN() : Math.min(3, Math.max(1, +$("pnS").value || 1)));
 const radio = (n) => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
 
@@ -637,6 +637,7 @@ export function initPile() {
   try { localStorage.removeItem(DKEY); } catch (e) {}
   renderExtras();
   $("pL").addEventListener("input", autoPieces); // ต้องมาก่อน renderExtras/sched ของช่องความยาว
+  $("psec").addEventListener("change", autoPieces); // เปลี่ยนหน้าตัด: ยาวเกินท่อนเดียว → แบ่งท่อนให้อัตโนมัติ
   ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH", "pW2", "pH2"].forEach((id) => $(id).addEventListener("input", sched));
   $("pRig2Add").onclick = () => { $("pRig2").hidden = false; $("pRig2Add").hidden = true; $("pW2").focus(); };
   $("pRig2Del").onclick = () => { $("pW2").value = ""; $("pH2").value = ""; $("pRig2").hidden = true; $("pRig2Add").hidden = false; render(); };
