@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18e';
+var APP_VERSION='2026-12-18f';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4265,7 +4265,7 @@ window.__dataReady.then(data => {
         // คอลัมน์น้อย (เลือกเดือนเดียว) เหลือที่ว่างเยอะ → ขยายตัวเลขและ % ให้อ่านง่าย
         const nCols=cols.length;
         // ขนาดเท่ากันทุกโหมด และกระชับให้เห็นทั้งตารางในจอเดียว (เหมือนตารางในหน้าประชุมสำนักงานใหญ่)
-        const SZ = {num:14,pct:12,label:13,head:12,sub:11,grp:12,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
+        const SZ = {num:16,pct:13,label:15,head:13,sub:12,grp:13,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
         const tdNum = (v,sale,bold,bg) => {
           const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
           return <>
@@ -4311,8 +4311,8 @@ window.__dataReady.then(data => {
             })()}
           </div>
           <div className="table-wrap" style={{overflowX:'auto'}}>
-          <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(270+nCols*250)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
-          {nCols<=3&&<colgroup><col style={{width:270}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:84}}/></React.Fragment>)}</colgroup>}
+          <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(360+nCols*310)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
+          {nCols<=3&&<colgroup><col style={{width:360}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:96}}/></React.Fragment>)}</colgroup>}
             <thead ref={dmgTheadRef}>
               <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
                 <th className="ta-l" style={{minWidth:'180px',position:'sticky',left:0,top:0,background:'#f5f5f5',zIndex:3}}>รายการ</th>
@@ -4361,13 +4361,13 @@ window.__dataReady.then(data => {
 
               {/* ยอดรวมเฉพาะส่วนโรงงาน = เสียจากการผลิต + เสียจากการจัดส่ง (ไม่รวมการตอก) */}
               <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:SZ.label,color:'#3b4a22',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
                 {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
                   return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
               </tr>
               {/* ยอดรวมทั้งหมด */}
               <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมเสียหาย</td>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:SZ.label}}>ยอดรวมเสียหาย</td>
                 {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
                   return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
               </tr>
@@ -8707,7 +8707,7 @@ window.__dataReady.then(data => {
     // คอลัมน์น้อย (เช่นเลือกเดือนล่าสุดเดือนเดียว) เหลือพื้นที่ว่างเยอะ → ขยายตัวเลขให้อ่านง่ายขึ้น
     const nCols=cols.length;
     // ขนาดตัวอักษรเท่ากันทุกโหมด (เดือนเดียว/หลายเดือน/เทียบปี) — กระชับให้เห็นทั้งตารางในจอเดียว
-    const SZ = {num:14,pct:12,label:13,head:12,sub:11,grp:12,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
+    const SZ = {num:16,pct:13,label:15,head:13,sub:12,grp:13,pad:'1px 12px',padSm:'1px 10px',row:'1px 10px'};
     const tdNum = (v,sale,bold,bg) => {
       const pct = sale>0?(v/sale*100).toFixed(2)+'%':'–';
       return <>
@@ -8817,8 +8817,8 @@ window.__dataReady.then(data => {
         </>}
       </div>
       <div className="table-wrap" style={{overflowX:'auto'}}>
-      <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(270+nCols*250)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
-          {nCols<=3&&<colgroup><col style={{width:270}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:84}}/></React.Fragment>)}</colgroup>}
+      <table className="dt" style={{fontSize:SZ.label,lineHeight:1.25,minWidth:nCols<=3?'auto':'800px',width:nCols<=3?(360+nCols*310)+'px':'auto',maxWidth:'100%',borderCollapse:'collapse',tableLayout:nCols<=3?'fixed':'auto'}}>
+          {nCols<=3&&<colgroup><col style={{width:360}}/>{cols.map((c,i)=><React.Fragment key={i}><col/><col style={{width:96}}/></React.Fragment>)}</colgroup>}
         <thead ref={dmgTheadRef}>
           <tr ref={dmgRow1Ref} style={{background:'#f5f5f5'}}>
             <th className="ta-l" style={{minWidth:'180px',position:'sticky',left:0,top:0,background:'#f5f5f5',zIndex:3}}>รายการ</th>
@@ -8858,12 +8858,12 @@ window.__dataReady.then(data => {
           </React.Fragment>)}
 
           <tr style={{background:'#eef2e6',borderTop:'2px solid #4b5d2f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:'13px',color:'#3b4a22'}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:11}}>(ผลิต+จัดส่ง)</span></td>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#eef2e6',zIndex:1,padding:'3px 8px',fontSize:SZ.label,color:'#3b4a22',whiteSpace:'normal',lineHeight:1.15}}>ยอดรวมเสียหายเฉพาะส่วนโรงงาน <span style={{fontWeight:500,fontSize:12,display:'block'}}>(ผลิต+จัดส่ง)</span></td>
             {cols.map((c,ci)=>{const v=DAMAGE_GROUPS.filter(g=>g.key!=='site').reduce((a,g)=>a+groupAmt(g,c),0),s=colSales(c);
               return <React.Fragment key={ci}>{tdNum(v,s,true,'#eef2e6')}</React.Fragment>;})}
           </tr>
           <tr style={{background:'#e9edf3',borderTop:'2px solid #1f3a5f'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:'13px'}}>ยอดรวมเสียหาย</td>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#e9edf3',zIndex:1,padding:'3px 8px',fontSize:SZ.label}}>ยอดรวมเสียหาย</td>
             {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
               return <React.Fragment key={ci}>{tdNum(v,s,true,'#e9edf3')}</React.Fragment>;})}
           </tr>
