@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18i';
+var APP_VERSION='2026-12-18j';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4368,7 +4368,7 @@ window.__dataReady.then(data => {
               </tr>
               {/* ยอดรวมทั้งหมด */}
               <tr style={{background:'#1e293b',color:'#fff'}}>
-                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหาย</td>
+                <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหายทั้งหมด</td>
                 {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
                   return <React.Fragment key={ci}>{tdNum(v,s,true,'#1e293b','#fff',1)}</React.Fragment>;})}
               </tr>
@@ -8865,7 +8865,7 @@ window.__dataReady.then(data => {
               return <React.Fragment key={ci}>{tdNum(v,s,true,'#4d6a2a','#fff',1)}</React.Fragment>;})}
           </tr>
           <tr style={{background:'#1e293b',color:'#fff'}}>
-            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหาย</td>
+            <td className="ta-l strong" style={{position:'sticky',left:0,background:'#1e293b',zIndex:1,padding:'8px 8px',fontSize:SZ.label+3,color:'#fff'}}>ยอดรวมเสียหายทั้งหมด</td>
             {cols.map((c,ci)=>{const v=totalAmt(c),s=colSales(c);
               return <React.Fragment key={ci}>{tdNum(v,s,true,'#1e293b','#fff',1)}</React.Fragment>;})}
           </tr>
