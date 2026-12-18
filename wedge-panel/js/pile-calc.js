@@ -1,13 +1,13 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261218074134";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261218074708";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
 
 // กฎลวดตามความยาวท่อน: ช่วงแรกที่ L ≤ to
 export function ruleFor(sec, len, wires) {
-  const hit = sec.rules.filter((r) => len <= r.to + 1e-9), pick = wires ? hit.find((r) => (r.wires === +wires || r.mic === (wires === "mic"))) : null;
+  const hit = sec.rules.filter((r) => len <= r.to + 1e-9 && !(wires === "mic" && r.solo)), pick = wires ? hit.find((r) => (r.wires === +wires || r.mic === (wires === "mic"))) : null;
   return pick || hit[0] || null;
 }
 
