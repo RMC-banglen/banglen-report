@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261219064922";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261219064922";
-import { m2, wireLayout } from "./pile-calc.js?v=20261219064922";
+import { pilePoly, esc } from "./draw2d.js?v=20261219065721";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261219065721";
+import { m2, wireLayout } from "./pile-calc.js?v=20261219065721";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -44,6 +44,13 @@ const dbRow = (k, y) => { const q = PILE22.B / 220; return (k === 1 ? [[0, y]] :
 const barRow = (k, y) => (k === 1 ? [[0, y]] : k === 2 ? [[-75, y], [75, y]] : k === 3 ? [[-75, y], [0, y], [75, y]] : [[-75, y], [-25, y], [25, y], [75, y]].slice(0, Math.min(4, k)));
 
 // หน้าตัด A-A ตามแบบ AutoCAD: ปลอกเกลียวด้านใน, ลวด 4 มม. (วงกลม) และ 5 มม. (ดอกจัน), ป้ายชี้แบบเส้นใต้ตัวหนังสือ + ลูกศรทึบ
+// ขีดตัด A อยู่ในช่วงปลอกไหน: เหล็กเสริมยาวถึงช่วงกลาง = ช่วงกลาง • ถึงแค่ช่วงปลอกถี่รอบสอง = ช่วงนั้น (@ ของช่วงนั้น) • สั้นกว่านั้น = ช่วงปลาย
+export function cutZone(sp, ex, pieceLen, full) {
+  if (!ex || !ex.length || full || !pieceLen) return { zone: "mid", step: sp.midStep };
+  const bl = Math.min(pieceLen, Math.max(...ex.map((e) => e.len || pieceLen)));
+  if (bl - (sp.endLen + sp.nearLen + 0.05) > 0.4 || !(sp.nearLen > 0)) return bl - sp.endLen > 0.4 || !(sp.nearLen > 0) ? { zone: "mid", step: sp.midStep } : { zone: "end", step: sp.endStep };
+  return bl - sp.endLen > 0.35 ? { zone: "near", step: sp.nearStep } : { zone: "end", step: sp.endStep };
+}
 export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame = false, lay = wireLayout(4, 2)) {
   const X = (x) => cx + x * s, Y = (y) => cy + y * s, P = (x, y) => `${f1(X(x))},${f1(Y(y))}`;
   let o = `<polygon points="${secPts(PILE22, cx, cy, s)}" fill="none" stroke="${INK}" stroke-width="1.3"/>`;
@@ -146,9 +153,9 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   legend.forEach(([sym, t], i) => { const yy = sy1(i); if (sym) o += sym(yy); o += T(lx + (sym ? 28 : 0), yy, t, { size: 15, anchor: "start" }); });
   // ปลอก: เส้นนอนชี้เข้าที่เส้นปลอกด้านข้างเอว
   const xCD = x1 + 36;
-  const spr = plan.sec.spiral, wTxt = spr.wire.toFixed(1), stpf = (v) => String(Math.round(v * 10000) / 10000);
+  const spr = plan.sec.spiral, pcs = plan.pieces || [], pcx = pcs.find((q) => q.cfg === letter) || pcs[0], cutStepOf = cutZone(pcx && pcx.spiral ? pcx.spiral : spr, ex, pcx && pcx.len, plan.full).step, wTxt = spr.wire.toFixed(1), stpf = (v) => String(Math.round(v * 10000) / 10000);
   const xTip = G.sq ? hb - 30 : G.cy ? ringPts[4][0] : G.tw / 2 - 22; // ปลายลูกศรชี้ที่เส้นปลอกด้านเอว
-  o += L(X(xTip) + 4, cy, xCD + 150, cy, 0.9) + tri(X(xTip), cy, 180, 5) + T(xCD, cy + 17, `CDØ${wTxt}mm.@${stpf(spr.midStep).padEnd(4, "0")}m.`, { size: 15, anchor: "start" }); // ปลายลูกศรชี้กลางเอว (กึ่งกลางความสูงเสา) เส้นอยู่ต่ำกว่าตัวหนังสือเล็กน้อย
+  o += L(X(xTip) + 4, cy, xCD + 150, cy, 0.9) + tri(X(xTip), cy, 180, 5) + T(xCD, cy + 17, `CDØ${wTxt}mm.@${stpf(cutStepOf).padEnd(4, "0")}m.`, { size: 15, anchor: "start" }); // ปลายลูกศรชี้กลางเอว (กึ่งกลางความสูงเสา) เส้นอยู่ต่ำกว่าตัวหนังสือเล็กน้อย
   return o;
 }
 
@@ -464,7 +471,8 @@ export function elevation(plan, piece, y0, opts) {
   let xm = cx + 60;
   if (ex.length) { // ขีดตัดต้องอยู่บนเส้นเหล็ก และอยู่ในช่วงปลอก @0.17 (หลัง 0.99 ม. จากปลาย) เพราะแบบขยายระบุ CD@0.17
     const bl = Math.max(...ex.map((e) => (e.len || piece.len) || 0)), zs = F(Math.min(sp.endLen + sp.nearLen + 0.05, piece.len)), ze = barEnd(bl);
-    xm = ze - zs > 40 ? (zs + ze) / 2 : Math.max(X0 + 10, ze - 8);
+    const cz = cutZone(sp, ex, piece.len, piece.full).zone;
+    xm = cz === "near" && nz ? (xs[1] + Math.min(ze, xs[2])) / 2 : cz === "end" ? (X0 + Math.min(ze, xs[1])) / 2 : ze - zs > 40 ? (zs + ze) / 2 : Math.max(X0 + 10, ze - 8);
     if (plan.shoulder && opts.first && !piece.full) { const xsh = F(Math.min(plan.shoulder.at, piece.len)); if (Math.abs(xm - xsh) < 38) xm = xsh + 40 <= ze ? xsh + 40 : xsh - 38; }
     if (Math.abs(xm - cx) < 30) xm = cx + 34 <= ze ? cx + 34 : cx - 34; // ไม่ทับรอยหักกลางและตัวเลขระยะกลาง
     for (let t = 0; t < 6 && xs.some((q) => Math.abs(q - xm) < 14); t++) xm += 20;
