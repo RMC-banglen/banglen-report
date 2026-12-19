@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261219070029";
-import { pileSheet } from "./pile-draw.js?v=20261219070029";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261219070029";
-import { download } from "./pdf.js?v=20261219070029";
-import { esc } from "./draw2d.js?v=20261219070029";
-import { getSession, canEdit } from "./auth.js?v=20261219070029";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261219070029";
-import { db } from "./db.js?v=20261219070029";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261219070029";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261219070029";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261219070526";
+import { pileSheet } from "./pile-draw.js?v=20261219070526";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261219070526";
+import { download } from "./pdf.js?v=20261219070526";
+import { esc } from "./draw2d.js?v=20261219070526";
+import { getSession, canEdit } from "./auth.js?v=20261219070526";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261219070526";
+import { db } from "./db.js?v=20261219070526";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261219070526";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261219070526";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -632,7 +632,11 @@ document.addEventListener("wheel", (e) => { const t = e.target; if (t && t.tagNa
 
 export function initPile() {
   if (started) return; started = true;
-  $("psec").innerHTML = '<option value="">— เลือกหน้าตัดเสา —</option>' + Object.values(PILE_SECTIONS).filter((s) => !s.draft || /[?&]draft/.test(location.search)).sort((a, b) => (a.fac ? 1 : 0) - (b.fac ? 1 : 0) || (a.geo.sq ? 1 : 0) - (b.geo.sq ? 1 : 0) || a.geo.B - b.geo.B).map((s) => `<option value="${s.key}">${s.menu || s.label} ${s.fac ? "โรงงาน" : "มอก."} (${s.size} ม.)</option>`).join("");
+  { // แยกกลุ่มชัดเจน: มอก. / โรงงาน × เสา I / เสาสี่เหลี่ยม (S)
+    const all = Object.values(PILE_SECTIONS).filter((x) => !x.draft || /[?&]draft/.test(location.search)).sort((a, b) => a.geo.B - b.geo.B);
+    const grp = (fac, sq, title) => { const list = all.filter((x) => !!x.fac === fac && !!x.geo.sq === sq); return list.length ? `<optgroup label="${title}">` + list.map((x) => `<option value="${x.key}">${x.menu || x.label} ${fac ? "โรงงาน" : "มอก."} (${x.size} ม.)</option>`).join("") + "</optgroup>" : ""; };
+    $("psec").innerHTML = '<option value="">— เลือกหน้าตัดเสา —</option>' + grp(false, false, "━━ มอก. • เสา I ━━") + grp(false, true, "━━ มอก. • เสาสี่เหลี่ยม (S) ━━") + grp(true, false, "━━ โรงงาน • เสา I ━━") + grp(true, true, "━━ โรงงาน • เสาสี่เหลี่ยม (S) ━━");
+  }
   // เข้าหน้าเขียนแบบเสาเข็มทุกครั้ง เริ่มใหม่ ไม่กู้งานค้างจากครั้งก่อน (เปิดงานที่บันทึกไว้ได้จากรายการงาน หรือลิงก์ #pile-… เท่านั้น)
   try { localStorage.removeItem(DKEY); } catch (e) {}
   renderExtras();

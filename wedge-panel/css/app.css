@@ -254,3 +254,4 @@ button,.modes button{-webkit-user-select:none;user-select:none}
 .pileblow .blz{width:794px;transform-origin:top left}
 /* คำสั่งซ่อน (hidden) ต้องชนะสไตล์ display ของคลาสเสมอ (กันหน้าต่าง/แท็บที่ควรซ่อนโผล่ค้าง) */
 [hidden]{display:none !important}
+select optgroup{font-weight:700;color:var(--muted);font-style:normal}
