@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261219065721";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261219065721";
-import { m2, wireLayout } from "./pile-calc.js?v=20261219065721";
+import { pilePoly, esc } from "./draw2d.js?v=20261219070029";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261219070029";
+import { m2, wireLayout } from "./pile-calc.js?v=20261219070029";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -476,6 +476,10 @@ export function elevation(plan, piece, y0, opts) {
     if (plan.shoulder && opts.first && !piece.full) { const xsh = F(Math.min(plan.shoulder.at, piece.len)); if (Math.abs(xm - xsh) < 38) xm = xsh + 40 <= ze ? xsh + 40 : xsh - 38; }
     if (Math.abs(xm - cx) < 30) xm = cx + 34 <= ze ? cx + 34 : cx - 34; // ไม่ทับรอยหักกลางและตัวเลขระยะกลาง
     for (let t = 0; t < 6 && xs.some((q) => Math.abs(q - xm) < 14); t++) xm += 20;
+    { // วงกลม A ต้องไม่ทับตัวเลขระยะบอกช่วง (อยู่กึ่งกลางแต่ละช่วง): ขยับไปซ้าย/ขวาให้พ้นตัวเลข แต่ยังอยู่บนเหล็กเสริม
+      const cs = xs.slice(0, -1).map((v, i) => (v + xs[i + 1]) / 2).filter((c, i) => xs[i + 1] - xs[i] > 0), hit = (v) => cs.some((c) => Math.abs(v - c) < 28), lo = X0 + 12, hi = Math.max(lo, ze - 6);
+      if (hit(xm)) { let best = null; for (let t = lo; t <= hi; t += 2) if (!hit(t) && xs.every((q) => Math.abs(q - t) >= 12) && (best === null || Math.abs(t - xm) < Math.abs(best - xm))) best = t; if (best !== null) xm = best; }
+    }
   }
   const letter = piece.cfg || "A";
   o += `<circle cx="${f1(xm)}" cy="${yTop - 12}" r="8" fill="#fff" stroke="${INK}" stroke-width="1"/>` + T(xm, yTop - 8, letter, { size: 13 }) + L(xm, yTop - 4, xm, yTop + sh, 0.9);
