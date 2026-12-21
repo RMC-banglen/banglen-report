@@ -1728,6 +1728,7 @@ function mergeTypeByBill() {
 }
 
 function mergeTypeByBill_(sh) {
+  var ctx = { sh: sh, filter: null, saved: null };
   try {
     var last = sh.getLastRow();
     if (last < 3) return;
@@ -1741,16 +1742,44 @@ function mergeTypeByBill_(sh) {
     for (var k = 0; k < bills.length; k++) {
       var b = bills[k], n = b.getNumRows();
       if (n < 2) continue;
-      if (typeCol  > 0) mergeColumnLikeBill_(sh, b.getRow(), n, typeCol, true);    // ประเภท: เลือกสาเหตุเฉพาะแทน "เสาเข็ม Fail" เฉยๆ
-      if (monthCol > 0) mergeColumnLikeBill_(sh, b.getRow(), n, monthCol, false);  // เดือน/ปี
+      if (typeCol  > 0) mergeColumnLikeBill_(ctx, b.getRow(), n, typeCol, true);    // ประเภท: เลือกสาเหตุเฉพาะแทน "เสาเข็ม Fail" เฉยๆ
+      if (monthCol > 0) mergeColumnLikeBill_(ctx, b.getRow(), n, monthCol, false);  // เดือน/ปี
     }
   } catch (err) {
     Logger.log('mergeTypeByBill_: ' + err.message);
+  } finally {
+    restoreFilter_(ctx);
   }
 }
 
+// Google Sheets รวมเซลล์ไม่ได้ตอนเปิดตัวกรองอยู่ → ปิดตัวกรองชั่วคราว (จำเงื่อนไขไว้) แล้วคืนให้หลังรวมเสร็จ · ทำเฉพาะเมื่อมีอะไรต้องรวมจริง
+function suspendFilter_(ctx) {
+  if (ctx.saved) return;
+  var f = ctx.sh.getFilter();
+  if (!f) return;
+  var fr = f.getRange(), crit = {};
+  for (var c = fr.getColumn(); c < fr.getColumn() + fr.getNumColumns(); c++) {
+    var cr = f.getColumnFilterCriteria(c);
+    if (cr) crit[c] = cr;
+  }
+  ctx.saved = { a1: fr.getA1Notation(), crit: crit };
+  f.remove();
+}
+
+function restoreFilter_(ctx) {
+  if (!ctx.saved) return;
+  try {
+    var nf = ctx.sh.getRange(ctx.saved.a1).createFilter();
+    Object.keys(ctx.saved.crit).forEach(function (c) { nf.setColumnFilterCriteria(Number(c), ctx.saved.crit[c]); });
+  } catch (err) {
+    Logger.log('คืนตัวกรองไม่ได้ (ตั้งตัวกรองใหม่เองที่ ' + ctx.saved.a1 + '): ' + err.message);
+  }
+  ctx.saved = null;
+}
+
 // รวมเซลล์ในคอลัมน์ col ช่วงแถว row..row+n-1 ให้เป็นช่องเดียว (ถ้าค่าในช่วงขัดกัน ไม่รวม เพื่อไม่ให้ค่าหาย)
-function mergeColumnLikeBill_(sh, row, n, col, isType) {
+function mergeColumnLikeBill_(ctx, row, n, col, isType) {
+  var sh = ctx.sh;
   var rng = sh.getRange(row, col, n, 1);
   var ex = rng.getMergedRanges();
   if (ex.length > 0) return;                                  // รวมไว้แล้ว (หรือรวมแบบอื่นอยู่) ไม่แตะ
@@ -1766,9 +1795,10 @@ function mergeColumnLikeBill_(sh, row, n, col, isType) {
   if (nDist > 1) { Logger.log('ข้ามรวมแถว ' + row + ' คอลัมน์ ' + col + ': ค่าในบิลต่างกัน'); return; }
   var pick = nDist === 1 ? distinct[Object.keys(distinct)[0]] : firstVal;
 
+  suspendFilter_(ctx);
+  var rules = isType ? rng.getDataValidations() : null;
   var top = sh.getRange(row, col);
-  if (isType) {
-    var rules = rng.getDataValidations();
+  if (rules) {
     for (var j = 0; j < rules.length; j++) { if (rules[j][0]) { top.setDataValidation(rules[j][0]); break; } }
   }
   top.setValue(pick);
