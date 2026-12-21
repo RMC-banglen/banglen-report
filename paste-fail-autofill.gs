@@ -51,7 +51,7 @@ function autoFillBillFailCause_(e) {
 }
 
 // ============================================================
-// เลขที่บิลที่รวมเซลล์ไว้ (หลายแถว) → รวมช่อง "ประเภท" ให้เองให้ตรงกัน
+// เลขที่บิลที่รวมเซลล์ไว้ (หลายแถว) → รวมช่อง "ประเภท" และ "เดือน/ปี" ให้เองให้ตรงกัน
 // - ถ้าแถวในบิลมีสาเหตุเฉพาะต่างกัน (เช่น หน้างาน กับ กำลัง) ไม่รวมให้ เพื่อไม่ให้ค่าหาย
 // - เรียกอัตโนมัติหลังแก้ไขชีทนี้ หรือสั่งเองได้ที่ mergeTypeByBill()
 // ============================================================
@@ -65,37 +65,45 @@ function mergeTypeByBill_(sh) {
     var last = sh.getLastRow();
     if (last < 3) return;
     var headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
-    var typeCol = headers.indexOf('ประเภท') + 1;
-    var billCol = headers.indexOf('เลขที่ใบรับคืน') + 1;
-    if (typeCol < 1 || billCol < 1) return;
+    var typeCol  = headers.indexOf('ประเภท') + 1;
+    var billCol  = headers.indexOf('เลขที่ใบรับคืน') + 1;
+    var monthCol = headers.indexOf('เดือน/ปี') + 1;
+    if (billCol < 1) return;
 
     var bills = sh.getRange(2, billCol, last - 1, 1).getMergedRanges();
     for (var k = 0; k < bills.length; k++) {
       var b = bills[k], n = b.getNumRows();
       if (n < 2) continue;
-      var rng = sh.getRange(b.getRow(), typeCol, n, 1);
-      var ex = rng.getMergedRanges();
-      if (ex.length === 1 && ex[0].getNumRows() === n) continue;      // รวมไว้แล้ว
-      if (ex.length > 0) continue;                                     // มีการรวมแบบอื่นอยู่ ไม่แตะ
-
-      var vals = rng.getValues(), specific = {}, nSpec = 0, any = '';
-      for (var i = 0; i < n; i++) {
-        var t = String(vals[i][0] || '').trim();
-        if (!t) continue;
-        if (!any) any = t;
-        if (!/^เสาเข็ม\s*fail\s*$/i.test(t) && !specific[t]) { specific[t] = true; nSpec++; }
-      }
-      if (nSpec > 1) { Logger.log('ข้ามรวมบิลแถว ' + b.getRow() + ': สาเหตุในบิลต่างกัน'); continue; }
-      var pick = nSpec === 1 ? Object.keys(specific)[0] : any;
-
-      var rules = rng.getDataValidations(), rule = null;
-      for (var j = 0; j < rules.length; j++) { if (rules[j][0]) { rule = rules[j][0]; break; } }
-      var top = sh.getRange(b.getRow(), typeCol);
-      if (rule) top.setDataValidation(rule);
-      top.setValue(pick);
-      rng.merge();
+      if (typeCol  > 0) mergeColumnLikeBill_(sh, b.getRow(), n, typeCol, true);    // ประเภท: เลือกสาเหตุเฉพาะแทน "เสาเข็ม Fail" เฉยๆ
+      if (monthCol > 0) mergeColumnLikeBill_(sh, b.getRow(), n, monthCol, false);  // เดือน/ปี
     }
   } catch (err) {
     Logger.log('mergeTypeByBill_: ' + err.message);
   }
+}
+
+// รวมเซลล์ในคอลัมน์ col ช่วงแถว row..row+n-1 ให้เป็นช่องเดียว (ถ้าค่าในช่วงขัดกัน ไม่รวม เพื่อไม่ให้ค่าหาย)
+function mergeColumnLikeBill_(sh, row, n, col, isType) {
+  var rng = sh.getRange(row, col, n, 1);
+  var ex = rng.getMergedRanges();
+  if (ex.length > 0) return;                                  // รวมไว้แล้ว (หรือรวมแบบอื่นอยู่) ไม่แตะ
+
+  var vals = rng.getValues(), distinct = {}, nDist = 0, firstVal = '', firstTxt = '';
+  for (var i = 0; i < n; i++) {
+    var v = vals[i][0], t = String(v === null || v === undefined ? '' : v).trim();
+    if (!t) continue;
+    if (firstTxt === '') { firstTxt = t; firstVal = v; }
+    if (isType && /^เสาเข็ม\s*fail\s*$/i.test(t)) continue;   // "เสาเข็ม Fail" เฉยๆ ไม่นับเป็นสาเหตุเฉพาะ
+    if (!distinct[t]) { distinct[t] = v; nDist++; }
+  }
+  if (nDist > 1) { Logger.log('ข้ามรวมแถว ' + row + ' คอลัมน์ ' + col + ': ค่าในบิลต่างกัน'); return; }
+  var pick = nDist === 1 ? distinct[Object.keys(distinct)[0]] : firstVal;
+
+  var top = sh.getRange(row, col);
+  if (isType) {
+    var rules = rng.getDataValidations();
+    for (var j = 0; j < rules.length; j++) { if (rules[j][0]) { top.setDataValidation(rules[j][0]); break; } }
+  }
+  top.setValue(pick);
+  rng.merge();
 }
