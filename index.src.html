@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-18n';
+var APP_VERSION='2026-12-21a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8900,7 +8900,10 @@ window.__dataReady.then(data => {
   // สาเหตุที่ระบุในชีท (คอลัมน์ 'ประเภท' เช่น 'เสาเข็ม Fail – กำลังไม่ถึงเกณฑ์') มาก่อนเสมอ · ไม่มีคำท้ายจึงใช้ค่าที่จัดในหน้าต่าง · ไม่มีทั้งคู่ = ยังระบุสาเหตุไม่ได้
   const failSheetCause=r=>{const t=String(r.cause||'');if(!/fail/i.test(t))return null;
     if(/กำลัง|strength/i.test(t))return 'strength';if(/หน้างาน|site/i.test(t))return 'site';if(/ไม่ระบุ|ระบุไม่ได้|undetermined/i.test(t))return 'undetermined';return null;};
-  const failCauseOf=r=>{const sc=failSheetCause(r);if(sc)return sc;const c=(failStore.map[failKey(r)]||{}).cause;return FAIL_CAUSES.some(x=>x.k===c)?c:'undetermined';};
+  // เลขที่บิลเดียวกันหลายแถว: ระบุสาเหตุที่แถวใดแถวหนึ่งในชีทก็พอ แถวที่ยังเป็น 'เสาเข็ม Fail' เฉยๆ รับสาเหตุของบิลเดียวกันไปเอง (แถวที่ระบุไว้เองใช้ของตัวเอง)
+  const failBillMap=items=>{const m={};(items||[]).forEach(r=>{const sc=failSheetCause(r);if(!sc||!r.bill_no)return;const k=String(r.bill_no);if(!m[k]||(m[k]==='undetermined'&&sc!=='undetermined'))m[k]=sc;});return m;};
+  const failInherited=(r,bm)=>!failSheetCause(r)&&bm&&r.bill_no?bm[String(r.bill_no)]||null:null;
+  const failCauseOf=(r,bm)=>{const sc=failSheetCause(r)||failInherited(r,bm);if(sc)return sc;const c=(failStore.map[failKey(r)]||{}).cause;return FAIL_CAUSES.some(x=>x.k===c)?c:'undetermined';};
   const failSet=async(r,cause,by)=>{ const row={key:failKey(r),cause,updated_by:by||null,updated_at:new Date().toISOString()};
     const {error}=await DB.from('damage_fail_cause').upsert([row],{onConflict:'key'});
     if(error)return error.message;
@@ -8908,8 +8911,8 @@ window.__dataReady.then(data => {
   // ใต้ชื่อแถว 'เสาเข็ม Fail' ในตาราง: สัดส่วนตามสาเหตุ (ปีปัจจุบัน)
   function FailShare({items,sale}){
     const st=useFailStore();
-    const sum={strength:0,site:0,undetermined:0};let tot=0;
-    items.forEach(r=>{const a=Number(r.amount)||0;sum[failCauseOf(r)]+=a;tot+=a;});
+    const sum={strength:0,site:0,undetermined:0};let tot=0;const bm=failBillMap(items);
+    items.forEach(r=>{const a=Number(r.amount)||0;sum[failCauseOf(r,bm)]+=a;tot+=a;});
     if(!(tot>0))return null;
     // % เทียบยอดขายของปีนั้น (หน่วยเดียวกับตัวเลข % ในตาราง รวม 3 สาเหตุ = % ของแถว) · ไม่มียอดขายให้เทียบ (โหมดเทียบปีต่อปี) ใช้สัดส่วนของ Fail แทน
     const pc=a=>sale>0?(a/sale*100).toFixed(2)+'%':Math.round(a/tot*100)+'%';
@@ -8927,7 +8930,8 @@ window.__dataReady.then(data => {
     const list=[...items].sort((a,b)=>(b.year-a.year)||(b.month-a.month)||((b.amount||0)-(a.amount||0)));
     const tot=list.reduce((a,r)=>a+(Number(r.amount)||0),0);
     const sum={},cnt={};FAIL_CAUSES.forEach(c=>{sum[c.k]=0;cnt[c.k]=0;});
-    list.forEach(r=>{const c=failCauseOf(r);sum[c]+=Number(r.amount)||0;cnt[c]++;});
+    const bm=failBillMap(list);
+    list.forEach(r=>{const c=failCauseOf(r,bm);sum[c]+=Number(r.amount)||0;cnt[c]++;});
     const n0=v=>Math.round(v).toLocaleString('th-TH');
     const change=async(r,c)=>{setMsg('');const e=await failSet(r,c,by);if(e)setMsg('❌ บันทึกไม่ได้: '+e+(failStore.missing||/damage_fail_cause/.test(e)?' — ให้รันไฟล์ supabase-damage-fail-cause.sql ใน Supabase ก่อน':''));};
     return <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(15,23,42,.55)',zIndex:300,display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'40px 16px',overflowY:'auto'}}>
@@ -8951,14 +8955,14 @@ window.__dataReady.then(data => {
           <table className="dt" style={{width:'100%',fontSize:13,borderCollapse:'collapse'}}>
             <thead><tr style={{background:'#f1f5f9'}}>
               <th className="ta-l" style={{textAlign:'left'}}>เดือน</th><th className="ta-l" style={{textAlign:'left'}}>ลูกค้า / เลขที่บิล</th><th className="ta-l" style={{textAlign:'left'}}>เหตุผล</th><th>ยอด (บาท)</th><th className="ta-l" style={{textAlign:'left',minWidth:210}}>สาเหตุ</th></tr></thead>
-            <tbody>{list.map((r,i)=>{const c=failCauseOf(r),fc=FAIL_CAUSES.find(x=>x.k===c);
+            <tbody>{list.map((r,i)=>{const c=failCauseOf(r,bm),fc=FAIL_CAUSES.find(x=>x.k===c);
               return <tr key={i} style={{background:i%2?'#fafbfc':'#fff'}}>
                 <td className="ta-l" style={{textAlign:'left',whiteSpace:'nowrap'}}>{r.month}/{String(r.year).slice(-2)}</td>
                 <td className="ta-l" style={{textAlign:'left'}}><div style={{fontWeight:600,color:'#1a2540'}}>{r.customer_name||'—'}</div><div style={{fontSize:11.5,color:'#94a3b8'}}>{r.bill_no||''}</div></td>
                 <td className="ta-l" title={r.reason||''} style={{textAlign:'left',whiteSpace:'normal',maxWidth:300,fontSize:12.5,color:'#475569'}}>{String(r.reason||'—').slice(0,120)}</td>
                 <td style={{fontFamily:'var(--num)',fontWeight:600}}>{n0(r.amount||0)}</td>
-                <td className="ta-l" style={{textAlign:'left'}}>{failSheetCause(r)
-                  ?<span style={{color:fc.c,fontWeight:700}} title="ระบุไว้ในชีท (คอลัมน์ประเภท) — แก้ที่ชีทแล้วซิงก์ใหม่">{fc.l} <span style={{fontSize:11,fontWeight:500,color:'#94a3b8'}}>· จากชีท</span></span>
+                <td className="ta-l" style={{textAlign:'left'}}>{failSheetCause(r)||failInherited(r,bm)
+                  ?<span style={{color:fc.c,fontWeight:700}} title="ระบุไว้ในชีท (คอลัมน์ประเภท) — แก้ที่ชีทแล้วซิงก์ใหม่">{fc.l} <span style={{fontSize:11,fontWeight:500,color:'#94a3b8'}}>· {failSheetCause(r)?'จากชีท':'ตามบิลเดียวกัน'}</span></span>
                   :canEdit
                   ?<select value={c} onChange={e=>change(r,e.target.value)} style={{padding:'5px 8px',borderRadius:6,border:'1.5px solid '+fc.c,background:fc.bg,color:fc.c,fontWeight:700,fontSize:13,fontFamily:'inherit',maxWidth:230}}>{FAIL_CAUSES.map(x=><option key={x.k} value={x.k}>{x.l}</option>)}</select>
                   :<span style={{color:fc.c,fontWeight:700}}>{fc.l}</span>}</td>
