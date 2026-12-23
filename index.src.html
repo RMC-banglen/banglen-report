@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24b';
+var APP_VERSION='2026-12-24c';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9075,7 +9075,7 @@ window.__dataReady.then(data => {
       if(c.cause)rows.push(['สาเหตุ',c.cause,ORANGE]);
       if(c.action)rows.push(['แก้ไข',c.action,ORANGE]);
       if(c.result)rows.push(['ผล',c.result,GREEN]);
-      const pvL=(c.prevention||[]).filter(x=>x&&x.text).map(x=>(x.done?'✔ ':'• ')+cut(x.text,110)+(x.owner||x.due?'  ('+[x.owner,x.due?'กำหนด '+fd(x.due):''].filter(Boolean).join(' · ')+')':''));
+      const pvL=(c.prevention||[]).filter(x=>x&&x.text).map(x=>(x.done?'✔ ':'• ')+String(x.text).trim()+(x.owner||x.due?'  ('+[x.owner,x.due?'กำหนด '+fd(x.due):''].filter(Boolean).join(' · ')+')':''));
       if(pvL.length)rows.push(['ป้องกัน',pvL.join('\n'),GREEN]);}
       const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
       if(money)rows.push(['ผลกระทบ',money,RED]);
