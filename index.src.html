@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23o';
+var APP_VERSION='2026-12-23p';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9199,7 +9199,7 @@ window.__dataReady.then(data => {
       setOpenId(null);load();};
     const exportPptx=async cases=>{
       if(!cases.length){alert('ยังไม่มีเรื่องให้ส่งออก');return;}
-      try{setExp('กำลังเตรียมไฟล์ …');const c23=cases.filter(c=>c.seq===2||c.seq===3);const p=await csBuildDeck(cases,setExp,{compareIds:(cmpSel.length>=2?cmpSel:(c23.length===2?c23.map(c=>c.id):[]))});setExp('กำลังบันทึกไฟล์ …');
+      try{setExp('กำลังเตรียมไฟล์ …');const c24=cases.filter(c=>c.seq===2||c.seq===4);const p=await csBuildDeck(cases,setExp,{compareIds:(cmpSel.length>=2?cmpSel:(c24.length===2?c24.map(c=>c.id):[]))});setExp('กำลังบันทึกไฟล์ …');
         await p.writeFile({fileName:'CaseStudy_งานตอกเสาเข็ม_'+new Date().toISOString().slice(0,10)+(cases.length===1?'_'+cases[0].title.slice(0,20):'')+'.pptx'});
       }catch(e){alert('ส่งออก PowerPoint ไม่สำเร็จ: '+e.message);}
       setExp('');};
