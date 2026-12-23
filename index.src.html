@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23y';
+var APP_VERSION='2026-12-23z';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9071,8 +9071,8 @@ window.__dataReady.then(data => {
       customRows.forEach(r=>rows.push([r.k,r.v,/^ปัญหา/.test(r.k)?RED:/^(ผล|คำตอบ)/.test(r.k)?GREEN:ORANGE]));
       if(!customRows.length&&c.problem)rows.push(['ปัญหา',c.problem,RED]);
       const why=(c.whys||[]).filter(Boolean).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w);
-      const cause=[...why,c.cause].filter(Boolean).join('\n');
-      if(!customRows.length){if(cause)rows.push(['สาเหตุ',cause,ORANGE]);
+      if(!customRows.length){if(why.length)rows.push(['ถามทำไม',why.join('\n'),ORANGE]);
+      if(c.cause)rows.push(['สาเหตุ',c.cause,ORANGE]);
       if(c.action)rows.push(['แก้ไข',c.action,ORANGE]);
       if(c.result)rows.push(['ผล',c.result,GREEN]);}
       const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
@@ -9448,7 +9448,7 @@ window.__dataReady.then(data => {
           </div></div>;})}
       </div>}
       {cmpOpen&&(()=>{const sel=cmpSel.map(id=>list.find(x=>x.id===id)).filter(Boolean);
-        const rows=[['กลุ่มปัญหา',c=>c.category],['งาน / ลูกค้า',c=>[c.customer,c.site].filter(Boolean).join(' · ')],['ช่วงเวลา',c=>c.period||fmtDate(c.case_date)],['ปัญหา',c=>c.problem],['วิเคราะห์ / สาเหตุ',c=>[...(c.whys||[]).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w),c.cause].filter(Boolean).join('\n')],['การแก้ไข',c=>c.action],['ผลลัพธ์',c=>c.result],['ความเสียหาย',c=>c.damage_amount!=null?n0(c.damage_amount)+' บาท':''],['บทเรียน',c=>c.lesson]];
+        const rows=[['กลุ่มปัญหา',c=>c.category],['งาน / ลูกค้า',c=>[c.customer,c.site].filter(Boolean).join(' · ')],['ช่วงเวลา',c=>c.period||fmtDate(c.case_date)],['ปัญหา',c=>c.problem],['ถามทำไม',c=>(c.whys||[]).filter(Boolean).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w).join('\n')],['วิเคราะห์ / สาเหตุ',c=>c.cause],['การแก้ไข',c=>c.action],['ผลลัพธ์',c=>c.result],['ความเสียหาย',c=>c.damage_amount!=null?n0(c.damage_amount)+' บาท':''],['บทเรียน',c=>c.lesson]];
         const isBoss=sel.length===2&&sel.map(c=>c.seq).sort().join()==='2,4';
         const kick='เทียบเคส '+sel.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส ');
         const hdTh={background:'#23282d',color:'#fff',padding:'12px 14px',textAlign:'center',fontSize:20,fontWeight:800,border:'1px solid #e8eaed'};
