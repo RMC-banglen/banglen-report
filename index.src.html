@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23l';
+var APP_VERSION='2026-12-23m';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9315,7 +9315,8 @@ window.__dataReady.then(data => {
                 <div style={{fontSize:15,color:'#1e293b',lineHeight:1.55,whiteSpace:'pre-wrap'}}>{t.text}</div>
               </div>)}
             </div></div>}
-          {(whys.length>0||cur.cause)&&blk('🔎 หาสาเหตุ — ถามทำไมต่อเนื่อง','#92400e','#fffbeb',<div>
+          {(whys.length===0&&cur.cause)&&blk('🔎 วิเคราะห์ / สาเหตุ','#92400e','#fffbeb',txt(cur.cause))}
+          {(whys.length>0)&&blk('🔎 หาสาเหตุ — ถามทำไมต่อเนื่อง','#92400e','#fffbeb',<div>
             {whys.map((t,i)=><div key={i} style={{display:'flex',gap:10,marginBottom:6,fontSize:15,lineHeight:1.55}}><b style={{color:'#92400e',flex:'none',width:64}}>ทำไมที่ {i+1}</b><span style={{color:'#1e293b'}}>{t}</span></div>)}
             {cur.cause&&<div style={{marginTop:whys.length?10:0,padding:'10px 14px',background:'#fef2f2',borderRadius:8,borderLeft:'4px solid #b91c1c'}}><div style={{fontSize:13,fontWeight:800,color:'#b91c1c',marginBottom:2}}>ต้นเหตุจริงๆ</div>{txt(cur.cause)}</div>}</div>)}
           {cur.action&&blk('🛠️ การแก้ไขเฉพาะหน้า','#1d4ed8','#eff6ff',txt(cur.action))}
