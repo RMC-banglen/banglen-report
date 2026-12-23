@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23w';
+var APP_VERSION='2026-12-23x';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9201,6 +9201,7 @@ window.__dataReady.then(data => {
       }
       setForm(f=>({...f,images:[...(f.images||[]),...out]}));
     };
+    const nextSeq=()=>list.reduce((m,x)=>Math.max(m,Number(x.seq)||0),0)+1;
     const setPage=(i,patch)=>setForm(f=>({...f,pages:(f.pages||[]).map((x,j)=>j===i?{...x,...patch}:x)}));
     const addPageImage=async(i,file)=>{if(!file)return;
       const blob=await compress(file,2200);const path='casestudy/page_'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
@@ -9211,8 +9212,16 @@ window.__dataReady.then(data => {
     const save=async()=>{
       if(!form.title.trim()){alert('กรุณาใส่ชื่อเรื่อง');return;}
       setSaving(true);
+      // กันเลขเคสซ้ำ: ตรวจกับฐานข้อมูลตอนบันทึก (เผื่อมีคนเพิ่มพร้อมกัน)
+      let seqVal=form.seq===''||form.seq==null?null:Number(form.seq);
+      {const {data:ex}=await db.from('case_studies').select('id,seq,title');const others=(ex||[]).filter(x=>x.id!==form.id);
+        const mx=others.reduce((m,x)=>Math.max(m,Number(x.seq)||0),0);
+        if(seqVal==null&&!form.id)seqVal=mx+1;
+        else if(seqVal!=null){const dup=others.find(x=>Number(x.seq)===seqVal);
+          if(dup){if(form.id){alert('เลขเคส '+seqVal+' ถูกใช้แล้วโดย "'+dup.title+'"\nกรุณาใช้เลขอื่น (ถัดไปคือ '+(mx+1)+')');setSaving(false);return;}
+            if(confirm('เลขเคส '+seqVal+' ถูกใช้แล้วโดย "'+dup.title+'"\nใช้เลข '+(mx+1)+' แทนไหม?'))seqVal=mx+1;else{setSaving(false);return;}}}}
       const caps={};(form.images||[]).forEach(u=>{if((form.captions||{})[u])caps[u]=form.captions[u];});
-      const row={title:form.title.trim(),pages:(form.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map(pg=>({title:(pg.title||'').trim(),bar:(pg.bar||'').trim(),image:pg.image||''})),...(form.brief?{brief:form.brief}:{}),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
+      const row={title:form.title.trim(),pages:(form.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map(pg=>({title:(pg.title||'').trim(),bar:(pg.bar||'').trim(),image:pg.image||''})),...(form.brief?{brief:form.brief}:{}),seq:seqVal,period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
         damage_amount:num(form.damage_amount),fix_cost:num(form.fix_cost),lost_days:num(form.lost_days),status:form.status||null,
         summary:form.summary||null,problem:form.problem||null,cause:form.cause||null,action:form.action||null,lesson:form.lesson||null,
         whys:(form.whys||[]).map(x=>String(x||'').trim()).filter(Boolean),
@@ -9402,7 +9411,7 @@ window.__dataReady.then(data => {
           {shown.length>1&&<button onClick={()=>{if(cmpMode){setCmpMode(false);setCmpSel([]);return;}setCmpMode(true);const a2=list.find(x=>x.seq===2),a4=list.find(x=>x.seq===4);if(a2&&a4){setCmpSel([a2.id,a4.id]);setCmpOpen(true);}else setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
           {cmpMode&&cmpSel.length>=2&&<button onClick={()=>setCmpOpen(true)} style={{border:'none',background:'#c2410c',color:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>ดูตารางเทียบ ({cmpSel.length})</button>}
           {shown.length>0&&<ExpBtn cases={shown} label={'ส่งออก PowerPoint รวม '+shown.length+' เรื่อง'}/>}
-          {canEdit&&!missing&&<button onClick={()=>setForm({...EMPTY})} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:10,padding:'10px 20px',cursor:'pointer',fontSize:15,fontWeight:700}}>+ เพิ่ม Case Study</button>}
+          {canEdit&&!missing&&<button onClick={()=>setForm({...EMPTY,seq:nextSeq()})} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:10,padding:'10px 20px',cursor:'pointer',fontSize:15,fontWeight:700}}>+ เพิ่ม Case Study</button>}
         </div>
       </div>
       {missing&&<div style={{padding:'14px 18px',background:'#fffbeb',color:'#92400e',borderRadius:10,fontSize:14,marginBottom:14}}>⚠ ยังไม่ได้สร้างตารางเก็บ Case Study — รันไฟล์ supabase-case-studies.sql ใน Supabase (SQL Editor) หนึ่งครั้งก่อน แล้วรีเฟรชหน้านี้</div>}
