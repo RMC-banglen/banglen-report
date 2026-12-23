@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23a';
+var APP_VERSION='2026-12-23b';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -8846,7 +8846,7 @@ window.__dataReady.then(data => {
             {grp.key!=='factory'&&<tr><td colSpan={1+cols.length*2} style={{height:5,padding:0,border:'none',background:'#fff'}}></td></tr>}
 <tr><td colSpan={1+cols.length*2} style={{background:grp.hd,color:'#fff',fontWeight:800,fontSize:SZ.grp+3,letterSpacing:'.4px',padding:'2px 12px',textAlign:'left'}}><span style={{position:'sticky',left:8,display:'inline-block'}}>{grp.label}</span></td></tr>
             {grp.rows.map((row,ri)=><tr key={ri} style={{background: ri%2===0?'#fff':grp.bg+'55'}}>
-              <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?26:20,fontSize:SZ.label,boxShadow:'inset 6px 0 0 '+grp.hd}}>{row.label}{row.isFail&&<FailShare items={(typeof allItemsCur!=='undefined'?allItemsCur:[]).filter(r=>row.fn(r.cause))} sale={(()=>{const yc=cols.find(x=>x.type==='year');return yc?colSales(yc):0;})()}/>}</td>
+              <td className="ta-l" style={{position:'sticky',left:0,background:ri%2===0?'#fff':solidTint(grp.bg,'55'),zIndex:1,padding:SZ.row,paddingLeft:nCols<=3?26:20,fontSize:SZ.label,boxShadow:'inset 6px 0 0 '+grp.hd}}>{row.label}</td>
               {cols.map((c,ci)=>{const v=colAmt(row.fn,c),s=colSales(c);
                 return <React.Fragment key={ci}>{canDrill ? tdNumClick(v,s,ri%2===0?'':grp.bg+'33',()=>drill(row,c)) : tdNum(v,s,false,ri%2===0?'':grp.bg+'33')}</React.Fragment>;})}
             </tr>)}
