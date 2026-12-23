@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23v';
+var APP_VERSION='2026-12-23w';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9399,7 +9399,7 @@ window.__dataReady.then(data => {
         <div><div style={{fontSize:24,fontWeight:800,color:'#1a2540'}}>Case Study งานตอกเสาเข็ม</div>
           <div style={{fontSize:14,color:'#64748b',marginTop:2}}>เคสจริงจากหน้างาน — ปัญหา สาเหตุ การแก้ไข และบทเรียน{list.length?' · '+shown.length+' เรื่อง · ความเสียหายรวม '+n0(totDmg)+' บาท':''}</div></div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          {shown.length>1&&<button onClick={()=>{setCmpMode(m=>!m);setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
+          {shown.length>1&&<button onClick={()=>{if(cmpMode){setCmpMode(false);setCmpSel([]);return;}setCmpMode(true);const a2=list.find(x=>x.seq===2),a4=list.find(x=>x.seq===4);if(a2&&a4){setCmpSel([a2.id,a4.id]);setCmpOpen(true);}else setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
           {cmpMode&&cmpSel.length>=2&&<button onClick={()=>setCmpOpen(true)} style={{border:'none',background:'#c2410c',color:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>ดูตารางเทียบ ({cmpSel.length})</button>}
           {shown.length>0&&<ExpBtn cases={shown} label={'ส่งออก PowerPoint รวม '+shown.length+' เรื่อง'}/>}
           {canEdit&&!missing&&<button onClick={()=>setForm({...EMPTY})} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:10,padding:'10px 20px',cursor:'pointer',fontSize:15,fontWeight:700}}>+ เพิ่ม Case Study</button>}
@@ -9435,13 +9435,24 @@ window.__dataReady.then(data => {
       </div>}
       {cmpOpen&&(()=>{const sel=cmpSel.map(id=>list.find(x=>x.id===id)).filter(Boolean);
         const rows=[['กลุ่มปัญหา',c=>c.category],['งาน / ลูกค้า',c=>[c.customer,c.site].filter(Boolean).join(' · ')],['ช่วงเวลา',c=>c.period||fmtDate(c.case_date)],['ปัญหา',c=>c.problem],['วิเคราะห์ / สาเหตุ',c=>[...(c.whys||[]).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w),c.cause].filter(Boolean).join('\n')],['การแก้ไข',c=>c.action],['ผลลัพธ์',c=>c.result],['ความเสียหาย',c=>c.damage_amount!=null?n0(c.damage_amount)+' บาท':''],['บทเรียน',c=>c.lesson]];
+        const isBoss=sel.length===2&&sel.map(c=>c.seq).sort().join()==='2,4';
+        const kick='เทียบเคส '+sel.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส ');
+        const hdTh={background:'#23282d',color:'#fff',padding:'12px 14px',textAlign:'center',fontSize:20,fontWeight:800,border:'1px solid #e8eaed'};
+        const lab={padding:'14px 12px',fontWeight:800,color:'#5b6572',fontSize:17,verticalAlign:'middle',border:'1px solid #e8eaed',width:180};
+        const bossRows=[['อาการ',['เสาเฟลเยอะ','เสาเฟลเยอะ'],{}],['จุดที่ใช้แยกสาเหตุ',['Blow count สูงราว 2 เท่า','เฟลเยอะที่ปั้นจั่นตัวเดียว'],{}],['สาเหตุ',['ดินแข็ง','ทีมตอก'],{fontSize:28,fontWeight:800,color:'#c0502d'}],['เพิ่ม strength',['✓  หาย','✕  ยังเฟล'],{fontSize:21,fontWeight:800}]];
+        const c2=sel.find(c=>c.seq===2),c4=sel.find(c=>c.seq===4);
         return <div onClick={()=>setCmpOpen(false)} style={{position:'fixed',inset:0,background:'rgba(15,23,42,.6)',zIndex:300,overflowY:'auto',padding:'30px 16px'}}>
-          <div onClick={e=>e.stopPropagation()} style={{maxWidth:1100,margin:'0 auto',background:'#fff',borderRadius:14,padding:'18px 20px',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><div style={{fontSize:20,fontWeight:800,color:'#1a2540'}}>⚖ เทียบเคส</div><button onClick={()=>setCmpOpen(false)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'6px 14px',cursor:'pointer',fontSize:14}}>ปิด</button></div>
-            <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14,tableLayout:'fixed'}}>
-              <thead><tr><th style={{width:130}}></th>{sel.map(c=><th key={c.id} style={{background:'#1f2933',color:'#fff',padding:'10px 12px',textAlign:'left',fontSize:15}}>{c.seq!=null?'เคส '+c.seq+' · ':''}{c.customer||c.title}</th>)}</tr></thead>
-              <tbody>{rows.filter(r=>sel.some(c=>r[1](c))).map(([k,fn])=><tr key={k} style={{borderTop:'1px solid #e2e8f0'}}><td style={{padding:'8px 10px',fontWeight:700,color:'#64748b',verticalAlign:'top'}}>{k}</td>{sel.map(c=><td key={c.id} style={{padding:'8px 12px',verticalAlign:'top',whiteSpace:'pre-wrap',lineHeight:1.55,color:'#1e293b'}}>{fn(c)||'—'}</td>)}</tr>)}</tbody>
-            </table></div>
+          <div onClick={e=>e.stopPropagation()} style={{maxWidth:1100,margin:'0 auto',background:'#fff',borderRadius:14,padding:'22px 26px',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}><div><div style={{fontSize:14.5,fontWeight:800,color:'#c0502d'}}>{kick}</div>
+              <div style={{fontSize:32,fontWeight:800,color:'#23282d',lineHeight:1.25,margin:'4px 0 16px'}}>{isBoss?'อาการเดียวกัน แต่สาเหตุคนละเรื่อง':'อาการคล้ายกัน แต่สาเหตุและทางแก้ต่างกัน'}</div></div>
+              <button onClick={()=>setCmpOpen(false)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'6px 14px',cursor:'pointer',fontSize:14,flex:'none'}}>ปิด</button></div>
+            {isBoss?<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',tableLayout:'fixed',minWidth:560}}>
+              <thead><tr><th style={{width:180,border:'1px solid #e8eaed'}}></th><th style={hdTh}>{csShortName(c2)}</th><th style={hdTh}>{csShortName(c4)}</th></tr></thead>
+              <tbody>{bossRows.map(([k,v,st])=><tr key={k}><td style={lab}>{k}</td>{v.map((t,i)=><td key={i} style={{padding:'14px 12px',textAlign:'center',verticalAlign:'middle',fontSize:20,color:'#23282d',border:'1px solid #e8eaed',...st,...(k==='เพิ่ม strength'?{color:i===0?'#2e7d5b':'#b03a2e'}:{})}}>{t}</td>)}</tr>)}</tbody></table></div>
+            :<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',tableLayout:'fixed',minWidth:560}}>
+              <thead><tr><th style={{width:150,border:'1px solid #e8eaed'}}></th>{sel.map(c=><th key={c.id} style={hdTh}>{csShortName(c)}</th>)}</tr></thead>
+              <tbody>{rows.filter(r=>sel.some(c=>r[1](c))).map(([k,fn])=><tr key={k}><td style={{...lab,width:150,fontSize:15}}>{k}</td>{sel.map(c=><td key={c.id} style={{padding:'10px 12px',verticalAlign:'top',whiteSpace:'pre-wrap',lineHeight:1.55,fontSize:15,color:'#23282d',border:'1px solid #e8eaed'}}>{fn(c)||'—'}</td>)}</tr>)}</tbody></table></div>}
+            <div style={{background:'#23282d',color:'#fff',padding:'16px 22px',fontSize:18,fontWeight:800,marginTop:16}}>{isBoss?'เสาเฟลเยอะ อย่าเพิ่งสรุปทันที ต้องดูทั้งเสาเข็ม ดิน และทีมตอก':'ดูอาการเหมือนกัน อย่าเพิ่งสรุปทันที — แยกสาเหตุให้ได้ก่อนแก้'}</div>
           </div></div>;})()}
     </div>;
   }
