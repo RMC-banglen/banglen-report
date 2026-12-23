@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23d';
+var APP_VERSION='2026-12-23e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4393,7 +4393,7 @@ window.__dataReady.then(data => {
         modalItems.forEach(r => { if(row.fn(r.cause)){ const c=r.cause||'ไม่ระบุ'; matches[c]=(matches[c]||0)+(r.amount||0); } });
         const arr = Object.entries(matches).sort((a,b)=>b[1]-a[1]);
         const causeLabel = arr.length?arr[0][0]:row.label;
-        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} failItems={row.isFail?modalItems.filter(r=>row.fn(r.cause)):null} failScope={col.label} onClose={()=>setDmgModalCtx(null)}/>;
+        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} failItems={row.isFail?modalItems.filter(r=>row.fn(r.cause)):null} failScope={col.label} failSale={colSales(col)} onClose={()=>setDmgModalCtx(null)}/>;
       })()}
 
       {/* Damage view — มูลค่าเสียหาย จากมาก→น้อย + ลูกค้า คลิกดูรายละเอียด */}
@@ -8921,7 +8921,7 @@ window.__dataReady.then(data => {
     </div>;
   }
   // หน้าต่างเสาเข็ม Fail: สรุป 3 สาเหตุ + รายการทีละบิล เลือกสาเหตุได้ (admin)
-  function FailCauseModal({items,scope,canEdit,by,onClose,embedded}){
+  function FailCauseModal({items,scope,canEdit,by,onClose,embedded,sale}){
     const st=useFailStore();
     canEdit=canEdit&&FAIL_EDIT_IN_APP;
     const [msg,setMsg]=React.useState('');
@@ -8936,7 +8936,7 @@ window.__dataReady.then(data => {
     const card=<div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:900,background:'#fff',borderRadius:14,boxShadow:embedded?'none':'0 20px 60px rgba(0,0,0,.25)',padding:'20px 22px'}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,marginBottom:14}}>
           <div><div style={{fontSize:20,fontWeight:800,color:'#1a2540'}}>เสาเข็ม Fail — แยกตามสาเหตุ</div>
-            <div style={{fontSize:13,color:'#64748b',marginTop:2}}>{scope} · {list.length} รายการ · รวม {n0(tot)} บาท{canEdit?'':' · จัดสาเหตุที่ชีท (คอลัมน์ ประเภท) แล้วกด Sync Dashboard'}</div></div>
+            <div style={{fontSize:13,color:'#64748b',marginTop:2}}>{scope} · {list.length} รายการ · รวม {n0(tot)} บาท{sale>0?' ('+(tot/sale*100).toFixed(2)+'% ของยอดขาย)':''}{canEdit?'':' · จัดสาเหตุที่ชีท (คอลัมน์ ประเภท) แล้วกด Sync Dashboard'}</div></div>
           <button onClick={onClose} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'6px 14px',cursor:'pointer',fontSize:14}}>ปิด</button>
         </div>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:10,marginBottom:16}}>
@@ -8944,7 +8944,7 @@ window.__dataReady.then(data => {
             <div style={{fontSize:13.5,fontWeight:800,color:c.c}}>{c.l}</div>
             <div style={{fontSize:11.5,color:'#64748b',marginBottom:4}}>{c.note}</div>
             <div style={{fontSize:22,fontWeight:800,color:'#1a2540',fontFamily:'var(--num)'}}>{n0(sum[c.k])} <span style={{fontSize:13,fontWeight:500}}>บาท</span></div>
-            <div style={{fontSize:12.5,color:'#475569'}}>{cnt[c.k]} รายการ · {tot>0?Math.round(sum[c.k]/tot*100):0}%</div>
+            <div style={{fontSize:12.5,color:'#475569'}}>{cnt[c.k]} รายการ · {sale>0?(sum[c.k]/sale*100).toFixed(2)+'% ของยอดขาย':(tot>0?Math.round(sum[c.k]/tot*100):0)+'%'}</div>
           </div>)}
         </div>
         {msg&&<div style={{margin:'0 0 10px',padding:'8px 12px',background:'#fef2f2',color:'#b91c1c',borderRadius:8,fontSize:13}}>{msg}</div>}
@@ -8973,7 +8973,7 @@ window.__dataReady.then(data => {
   }
 
   // หน้าต่างป็อปอัพแสดงแค่ panel รายชื่อบริษัท/ลูกค้าของสาเหตุที่คลิก (ไม่พ่วงกราฟจัดอันดับ/โดนัท) — ไม่ต้องออกจากหน้าออฟฟิศใหญ่ กดกากบาท/พื้นหลัง/Esc เพื่อปิด
-  function DamageCauseModal({items, causeLabel, onClose, failItems, failScope}){
+  function DamageCauseModal({items, causeLabel, onClose, failItems, failScope, failSale}){
     const [tab,setTab]=React.useState('cust');
     React.useEffect(()=>{
       const onKey = e => { if(e.key==='Escape') onClose(); };
@@ -8986,7 +8986,7 @@ window.__dataReady.then(data => {
       <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:(hasTabs&&tab==='cause')?900:480,boxShadow:'0 20px 60px rgba(0,0,0,.25)',borderRadius:14}}>
         {hasTabs&&<div style={{display:'flex',gap:4,background:'#e8edf4',borderRadius:12,padding:4,marginBottom:8}}>{tabBtn('cust','แยกตามลูกค้า')}{tabBtn('cause','แยกตามสาเหตุ')}</div>}
         {hasTabs&&tab==='cause'
-          ?<FailCauseModal items={failItems} scope={failScope} canEdit={false} embedded={true} onClose={onClose}/>
+          ?<FailCauseModal items={failItems} scope={failScope} canEdit={false} embedded={true} sale={failSale} onClose={onClose}/>
           :<CauseBillDetailPanel items={items} causeLabel={causeLabel} onClose={onClose}/>}
       </div>
     </div>;
