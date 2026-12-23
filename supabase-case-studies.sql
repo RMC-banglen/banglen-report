@@ -38,3 +38,10 @@ alter table case_studies add column if not exists lost_days  numeric;
 alter table case_studies add column if not exists whys       jsonb default '[]'::jsonb;
 alter table case_studies add column if not exists prevention jsonb default '[]'::jsonb;
 alter table case_studies add column if not exists captions   jsonb default '{}'::jsonb;
+
+-- คอลัมน์เพิ่มสำหรับชุด Case Study ปัญหาเสาเข็ม 10 เคส (เคสที่ · ช่วงเวลา · ข้อมูลเสา/งาน · ผลลัพธ์ · ที่มา)
+alter table case_studies add column if not exists seq    integer;
+alter table case_studies add column if not exists period text;
+alter table case_studies add column if not exists spec   text;
+alter table case_studies add column if not exists result text;
+alter table case_studies add column if not exists source text;

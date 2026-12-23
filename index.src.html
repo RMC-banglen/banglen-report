@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23i';
+var APP_VERSION='2026-12-23j';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9002,7 +9002,7 @@ window.__dataReady.then(data => {
   // Case Study งานตอกเสาเข็ม — คลังเรื่องเล่าเคสจริง (ปัญหา → สาเหตุ → แก้ไข → บทเรียน) สำหรับทีมภายใน/ผู้บริหาร
   // ข้อมูลอยู่ในตาราง case_studies (supabase-case-studies.sql) · รูปเก็บใน bucket quality-images/casestudy/
   // ============================================================
-  const CS_CATS=['ตอกเอียง/เทสต์ไม่ผ่าน','เสาเข็ม Fail','เสาหัวแตก/ร้าว','ปั้นจั่น/อุปกรณ์','ขนส่ง/จัดส่ง','ผลิต/คุณภาพ','ผลงานดี/ต้นแบบ','อื่นๆ'];
+  const CS_CATS=['อ่านสภาพดิน','อุปกรณ์และทีมตอก','รอยต่อเสา','เสาสั่งพิเศษ','รายงานและหลักฐาน','อื่นๆ'];
   const CS_STATUS=['ปิดเคสแล้ว','กำลังแก้ไข','เฝ้าระวัง'];
   // ---------- ส่งออก PowerPoint (โหลดไลบรารีตอนกดปุ่มครั้งแรกเท่านั้น) ----------
   const csLoadPptx=()=>new Promise((res,rej)=>{
@@ -9021,6 +9021,7 @@ window.__dataReady.then(data => {
     const W=13.33;
     const n0=v=>Math.round(Number(v)||0).toLocaleString('th-TH');
     const fd=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?String(d):x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});};
+    const dt=c=>c.period||fd(c.case_date);
     const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t;};
     const fsz=(t,big,mid,small)=>{const l=String(t||'').length;return l>520?small:l>260?mid:big;};
     const base=(title,sub)=>{const s=p.addSlide();s.background={color:'F8FAFC'};
@@ -9047,16 +9048,16 @@ window.__dataReady.then(data => {
         const s=base('สรุปทุกเรื่อง',cases.length>per?'หน้า '+(i/per+1)+'/'+Math.ceil(cases.length/per):'');
         const hd={bold:true,color:'FFFFFF',fill:{color:NAVY},fontFace:F,fontSize:13,valign:'middle'};
         const rows=[[{text:'#',options:hd},{text:'เรื่อง',options:hd},{text:'วันที่',options:hd},{text:'หมวด',options:hd},{text:'ความเสียหาย (บาท)',options:{...hd,align:'right'}},{text:'สถานะ',options:hd}]];
-        part.forEach((c,j)=>rows.push([String(i+j+1),cut(c.title,48),fd(c.case_date),c.category||'',{text:c.damage_amount!=null?n0(c.damage_amount):'—',options:{align:'right'}},c.status||'']));
+        part.forEach((c,j)=>rows.push([String(c.seq||i+j+1),cut(c.title,48),dt(c),c.category||'',{text:c.damage_amount!=null?n0(c.damage_amount):'—',options:{align:'right'}},c.status||'']));
         s.addTable(rows,{x:0.4,y:1.2,w:12.5,colW:[0.5,5.0,1.5,2.1,2.0,1.4],fontFace:F,fontSize:12.5,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},rowH:0.5,valign:'middle'});
         if(i+per>=cases.length)s.addText('รวมความเสียหายทุกเรื่อง  '+n0(tot)+'  บาท',{x:0.4,y:6.5,w:12.5,h:0.45,fontFace:F,fontSize:18,bold:true,color:RED,align:'right'});}}
     // --- แต่ละเรื่อง
     let done=0;
     for(const c of cases){
       onProgress&&onProgress('กำลังสร้างเรื่อง '+(done+1)+'/'+cases.length+' …');
-      const meta=[['วันที่',fd(c.case_date)],['หน้างาน',c.site],['ลูกค้า',c.customer],['ฝ่ายที่เกี่ยวข้อง',c.involved]].filter(x=>x[1]);
+      const meta=[['ช่วงเวลา',dt(c)],['งาน',c.customer],['พื้นที่',c.site],['ข้อมูลเสา',c.spec],['ฝ่ายที่เกี่ยวข้อง',c.involved]].filter(x=>x[1]);
       // A: ภาพรวม
-      {const s=base(c.title,c.category||'');
+      {const s=base(c.title,(c.seq?'เคส '+c.seq+' · ':'')+(c.category||''));
         const kp=[['มูลค่าความเสียหาย',c.damage_amount!=null?n0(c.damage_amount)+' บาท':null,'B91C1C','FEF2F2'],['ค่าใช้จ่ายแก้ไข',c.fix_cost!=null?n0(c.fix_cost)+' บาท':null,'92400E','FFFBEB'],['เวลาที่เสียไป',c.lost_days!=null?c.lost_days+' วัน':null,'1D4ED8','EFF6FF'],['สถานะ',c.status,'166534','F0FDF4']].filter(k=>k[1]);
         const kw=(W-0.8-(kp.length-1)*0.2)/Math.max(kp.length,1);
         kp.forEach((k,i)=>{const x=0.4+i*(kw+0.2);s.addShape(p.ShapeType.rect,{x,y:1.2,w:kw,h:1.15,fill:{color:k[3]},line:{color:k[3]}});
@@ -9065,7 +9066,8 @@ window.__dataReady.then(data => {
         const mw=(W-0.8-(meta.length-1)*0.15)/Math.max(meta.length,1);
         meta.forEach((m,i)=>{const x=0.4+i*(mw+0.15);s.addText([{text:m[0]+'  ',options:{fontSize:11,color:GREY}},{text:m[1],options:{fontSize:14,bold:true,color:INK}}],{x,y:2.5,w:mw,h:0.45,fontFace:F,valign:'middle',fit:'shrink'});});
         if(c.summary)box(s,0.4,3.1,W-0.8,1.2,'สรุปสั้น',c.summary,NAVY,'EEF2F7',fsz(c.summary,16,14,12));
-        box(s,0.4,c.summary?4.45:3.1,W-0.8,c.summary?2.45:3.8,'เกิดอะไรขึ้น',c.problem,'B91C1C','FEF2F2');}
+        box(s,0.4,c.summary?4.45:3.1,W-0.8,(c.summary?2.45:3.8)-(c.source?0.25:0),'เกิดอะไรขึ้น',c.problem,'B91C1C','FEF2F2');
+        if(c.source)s.addText('ที่มา: '+cut(c.source,160),{x:0.4,y:6.78,w:W-0.8,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});}
       // B: ไทม์ไลน์ + ถามทำไม + สาเหตุราก
       const tl=(c.timeline||[]).filter(t=>t&&t.text),why=(c.whys||[]).filter(Boolean);
       if(tl.length||why.length||c.cause){const s=base(cut(c.title,56),'ไทม์ไลน์และสาเหตุ');
@@ -9078,19 +9080,22 @@ window.__dataReady.then(data => {
           const wh=why.slice(0,5);const hh=Math.min(0.62,3.6/Math.max(wh.length,1));
           wh.forEach((t,i)=>{s.addShape(p.ShapeType.rect,{x:x0,y:1.6+i*(hh+0.06),w:w0,h:hh,fill:{color:'FFFBEB'},line:{color:'FDE68A'}});
             s.addText([{text:'ทำไมที่ '+(i+1)+'  ',options:{bold:true,color:'92400E'}},{text:cut(t,110),options:{color:INK}}],{x:x0+0.12,y:1.6+i*(hh+0.06),w:w0-0.2,h:hh,fontFace:F,fontSize:12,valign:'middle',fit:'shrink'});});
-          if(c.cause){const y0=1.6+wh.length*(hh+0.06)+0.1;box(s,x0,y0,w0,Math.max(1.2,6.9-y0),'สาเหตุราก',c.cause,'B91C1C','FEF2F2',fsz(c.cause,14,12,11));}}}
+          if(c.cause){const y0=1.6+wh.length*(hh+0.06)+0.1;box(s,x0,y0,w0,Math.max(1.2,6.9-y0),(why.length?'สาเหตุราก':'วิเคราะห์ / สาเหตุ'),c.cause,'B91C1C','FEF2F2',fsz(c.cause,14,12,11));}}}
       // C: แก้ไข + ป้องกัน + บทเรียน
       const pv=(c.prevention||[]).filter(x=>x&&x.text);
-      if(c.action||pv.length||c.lesson){const s=base(cut(c.title,56),'การแก้ไข การป้องกัน บทเรียน');
+      if(c.action||c.result||pv.length||c.lesson){const s=base(cut(c.title,56),'การแก้ไข ผลลัพธ์ บทเรียน');
         const topH=c.lesson?4.0:5.7;
-        if(c.action)box(s,0.4,1.2,pv.length?5.2:W-0.8,topH,'การแก้ไขเฉพาะหน้า',c.action,'1D4ED8','EFF6FF',fsz(c.action,15,13,11));
-        if(pv.length){const x0=c.action?5.8:0.4,w0=W-0.4-x0;
+        const lw2=pv.length?5.2:W-0.8;
+        if(c.action&&c.result){box(s,0.4,1.2,lw2,topH*0.55,'การแก้ไขเฉพาะหน้า',c.action,'1D4ED8','EFF6FF',fsz(c.action,14,12,10.5));box(s,0.4,1.2+topH*0.55+0.1,lw2,topH*0.45-0.1,'ผลลัพธ์',c.result,'166534','F0FDF4',fsz(c.result,14,12,10.5));}
+        else if(c.action)box(s,0.4,1.2,lw2,topH,'การแก้ไขเฉพาะหน้า',c.action,'1D4ED8','EFF6FF',fsz(c.action,15,13,11));
+        else if(c.result)box(s,0.4,1.2,lw2,topH,'ผลลัพธ์',c.result,'166534','F0FDF4',fsz(c.result,15,13,11));
+        if(pv.length){const x0=(c.action||c.result)?5.8:0.4,w0=W-0.4-x0;
           s.addText('การป้องกันไม่ให้เกิดซ้ำ',{x:x0,y:1.15,w:w0,h:0.4,fontFace:F,fontSize:16,bold:true,color:'166534'});
           const hd={bold:true,color:'FFFFFF',fill:{color:'166534'},fontFace:F,fontSize:11.5};
           const rows=[[{text:'มาตรการ',options:hd},{text:'ผู้รับผิดชอบ',options:hd},{text:'กำหนดเสร็จ',options:hd},{text:'สถานะ',options:hd}]];
           pv.slice(0,8).forEach(x=>rows.push([cut(x.text,80),x.owner||'—',x.due?fd(x.due):'—',{text:x.done?'✔ เสร็จแล้ว':'ดำเนินการ',options:{color:x.done?'166534':'B45309',bold:true}}]));
           s.addTable(rows,{x:x0,y:1.6,w:w0,colW:[w0-4.1,1.5,1.4,1.2],fontFace:F,fontSize:11.5,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},valign:'middle',fill:{color:'FFFFFF'}});}
-        if(c.lesson)box(s,0.4,c.action||pv.length?5.35:1.2,W-0.8,c.action||pv.length?1.6:5.7,'บทเรียน / ข้อเสนอแนะ',c.lesson,'166534','F0FDF4',fsz(c.lesson,15,13,11));}
+        if(c.lesson)box(s,0.4,c.action||c.result||pv.length?5.35:1.2,W-0.8,c.action||c.result||pv.length?1.6:5.7,'บทเรียน / ข้อเสนอแนะ',c.lesson,'166534','F0FDF4',fsz(c.lesson,15,13,11));}
       // D: รูป (4 รูป/หน้า)
       const imgs=c.images||[];const caps=c.captions||{};
       for(let i=0;i<imgs.length;i+=4){const grp=imgs.slice(i,i+4);
@@ -9125,14 +9130,17 @@ window.__dataReady.then(data => {
     const [saving,setSaving]=React.useState(false);
     const [big,setBig]=React.useState(null);
     const [exp,setExp]=React.useState('');
+    const [cmpMode,setCmpMode]=React.useState(false);
+    const [cmpSel,setCmpSel]=React.useState([]);
+    const [cmpOpen,setCmpOpen]=React.useState(false);
     const n0=v=>Math.round(Number(v)||0).toLocaleString('th-TH');
     const fmtDate=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});};
     const load=()=>{setLoading(true);
       db.from('case_studies').select('*').order('case_date',{ascending:false}).order('created_at',{ascending:false}).then(({data,error})=>{
-        if(error){setMissing(true);setList([]);}else{setMissing(false);setList(data||[]);}
+        if(error){setMissing(true);setList([]);}else{setMissing(false);setList((data||[]).slice().sort((a,b)=>((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq))||String(b.case_date||'').localeCompare(String(a.case_date||''))));}
         setLoading(false);}).catch(()=>{setMissing(true);setLoading(false);});};
     React.useEffect(load,[]);
-    const EMPTY={title:'',case_date:new Date().toISOString().slice(0,10),site:'',customer:'',involved:'',category:CS_CATS[0],damage_amount:'',fix_cost:'',lost_days:'',status:CS_STATUS[0],summary:'',problem:'',whys:[],cause:'',action:'',prevention:[],lesson:'',images:[],captions:{},timeline:[]};
+    const EMPTY={title:'',seq:'',period:'',spec:'',result:'',source:'',case_date:new Date().toISOString().slice(0,10),site:'',customer:'',involved:'',category:CS_CATS[0],damage_amount:'',fix_cost:'',lost_days:'',status:CS_STATUS[0],summary:'',problem:'',whys:[],cause:'',action:'',prevention:[],lesson:'',images:[],captions:{},timeline:[]};
     const compress=file=>new Promise(resolve=>{const img=new Image();const u=URL.createObjectURL(file);
       img.onload=()=>{URL.revokeObjectURL(u);const MAX=1400,sc=Math.min(1,MAX/Math.max(img.width,img.height));const c=document.createElement('canvas');
         c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(resolve,'image/jpeg',0.8);};
@@ -9153,7 +9161,7 @@ window.__dataReady.then(data => {
       if(!form.title.trim()){alert('กรุณาใส่ชื่อเรื่อง');return;}
       setSaving(true);
       const caps={};(form.images||[]).forEach(u=>{if((form.captions||{})[u])caps[u]=form.captions[u];});
-      const row={title:form.title.trim(),case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
+      const row={title:form.title.trim(),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
         damage_amount:num(form.damage_amount),fix_cost:num(form.fix_cost),lost_days:num(form.lost_days),status:form.status||null,
         summary:form.summary||null,problem:form.problem||null,cause:form.cause||null,action:form.action||null,lesson:form.lesson||null,
         whys:(form.whys||[]).map(x=>String(x||'').trim()).filter(Boolean),
@@ -9194,9 +9202,12 @@ window.__dataReady.then(data => {
         {sec('1. ภาพรวมเหตุการณ์ (เกิดอะไร ที่ไหน เมื่อไร กับใคร)')}
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
           <div style={{gridColumn:'1 / -1'}}><label style={lbl}>ชื่อเรื่อง *</label><input style={inp} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="เช่น เสาเข็ม I-0.26 ตอกเอียงที่โครงการ ..."/></div>
+          <div><label style={lbl}>เคสที่ (ลำดับ)</label><input style={inp} inputMode="numeric" value={form.seq==null?'':form.seq} onChange={e=>setForm({...form,seq:e.target.value})}/></div>
           <div><label style={lbl}>วันที่เกิดเหตุ</label><input type="date" style={inp} value={form.case_date||''} onChange={e=>setForm({...form,case_date:e.target.value})}/></div>
-          <div><label style={lbl}>หมวด</label><select style={inp} value={form.category||''} onChange={e=>setForm({...form,category:e.target.value})}>{CS_CATS.map(c=><option key={c}>{c}</option>)}</select></div>
-          <div><label style={lbl}>หน้างาน / โครงการ</label><input style={inp} value={form.site||''} onChange={e=>setForm({...form,site:e.target.value})}/></div>
+          <div><label style={lbl}>ช่วงเวลา (ถ้าไม่ทราบวันที่ ใส่เป็นเดือน)</label><input style={inp} value={form.period||''} onChange={e=>setForm({...form,period:e.target.value})} placeholder="เช่น พ.ย. 69"/></div>
+          <div><label style={lbl}>กลุ่มปัญหา</label><select style={inp} value={form.category||''} onChange={e=>setForm({...form,category:e.target.value})}>{(CS_CATS.includes(form.category)||!form.category?CS_CATS:[...CS_CATS,form.category]).map(c=><option key={c}>{c}</option>)}</select></div>
+          <div><label style={lbl}>หน้างาน / โครงการ / พื้นที่</label><input style={inp} value={form.site||''} onChange={e=>setForm({...form,site:e.target.value})}/></div>
+          <div><label style={lbl}>ข้อมูลเสา / งาน</label><input style={inp} value={form.spec||''} onChange={e=>setForm({...form,spec:e.target.value})} placeholder="เช่น I22 ยาว 21 ม. ประมาณ 20 ต้น"/></div>
           <div><label style={lbl}>ลูกค้า</label><input style={inp} value={form.customer||''} onChange={e=>setForm({...form,customer:e.target.value})}/></div>
           <div><label style={lbl}>ฝ่าย / ทีมที่เกี่ยวข้อง</label><input style={inp} value={form.involved||''} onChange={e=>setForm({...form,involved:e.target.value})} placeholder="เช่น ฝ่ายสนาม, ฝ่ายผลิต"/></div>
           <div><label style={lbl}>สถานะ</label><select style={inp} value={form.status||''} onChange={e=>setForm({...form,status:e.target.value})}>{CS_STATUS.map(c=><option key={c}>{c}</option>)}</select></div>
@@ -9221,6 +9232,8 @@ window.__dataReady.then(data => {
         <div style={{marginTop:10}}><label style={{...lbl,color:'#b91c1c'}}>🔎 สาเหตุราก (สรุปจากข้อด้านบน พร้อมหลักฐานที่ใช้ยืนยัน)</label><textarea style={{...inp,minHeight:80,background:'#fef2f2'}} value={form.cause||''} onChange={e=>setForm({...form,cause:e.target.value})}/></div>
         {sec('4. การแก้ไขเฉพาะหน้า','#1d4ed8')}
         <textarea style={{...inp,minHeight:90,background:'#eff6ff'}} placeholder="แก้ปัญหาหน้างานอย่างไร ใช้เวลาและต้นทุนเท่าไร" value={form.action||''} onChange={e=>setForm({...form,action:e.target.value})}/>
+        <label style={{...lbl,color:'#166534',marginTop:10}}>🏁 ผลลัพธ์ (หลังแก้ไขแล้วเป็นอย่างไร ตัวเลข/หลักฐานยืนยัน)</label>
+        <textarea style={{...inp,minHeight:70,background:'#f0fdf4'}} value={form.result||''} onChange={e=>setForm({...form,result:e.target.value})}/>
         {sec('5. การป้องกันไม่ให้เกิดซ้ำ (ระบุผู้รับผิดชอบและกำหนดเสร็จ)','#166534')}
         {(form.prevention||[]).map((x,i)=><div key={i} style={{display:'flex',gap:8,marginBottom:6,alignItems:'center',flexWrap:'wrap'}}>
           <input style={{...inp,flex:'3 1 260px',width:'auto'}} placeholder="มาตรการ เช่น ตรวจหมุดและแนวก่อนตอกทุกต้น" value={x.text||''} onChange={e=>setArr('prevention',i,{text:e.target.value})}/>
@@ -9238,6 +9251,7 @@ window.__dataReady.then(data => {
             <input style={{...inp,padding:'4px 6px',fontSize:12,marginTop:4}} placeholder="คำบรรยายรูป" value={(form.captions||{})[u]||''} onChange={e=>setForm({...form,captions:{...(form.captions||{}),[u]:e.target.value}})}/></div>)}
         </div>
         <input type="file" accept="image/*" multiple onChange={e=>{addImages(e.target.files);e.target.value='';}} style={{fontSize:13}}/>
+        <div style={{marginTop:12}}><label style={lbl}>ที่มา / เอกสารอ้างอิง (เช่น รายงานเจาะดิน วันที่ เลขหน้า)</label><input style={inp} value={form.source||''} onChange={e=>setForm({...form,source:e.target.value})}/></div>
         <div style={{display:'flex',justifyContent:'flex-end',gap:10,marginTop:18}}>
           <button onClick={()=>setForm(null)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'9px 20px',cursor:'pointer',fontSize:14}}>ยกเลิก</button>
           <button disabled={saving} onClick={save} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:8,padding:'9px 26px',cursor:'pointer',fontSize:14,fontWeight:700}}>{saving?'กำลังบันทึก…':'บันทึก'}</button>
@@ -9258,18 +9272,18 @@ window.__dataReady.then(data => {
           <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
             <ExpBtn cases={[cur]} label="PowerPoint เรื่องนี้"/>
             <button onClick={()=>window.print()} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14}}>🖨 พิมพ์ / PDF</button>
-            {canEdit&&<button onClick={()=>setForm({...EMPTY,...cur,damage_amount:cur.damage_amount??'',fix_cost:cur.fix_cost??'',lost_days:cur.lost_days??'',images:cur.images||[],captions:cur.captions||{},timeline:cur.timeline||[],whys:cur.whys||[],prevention:cur.prevention||[]})} style={{border:'1px solid #1f3a5f',background:'#fff',color:'#1f3a5f',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>✎ แก้ไข</button>}
+            {canEdit&&<button onClick={()=>setForm({...EMPTY,...cur,damage_amount:cur.damage_amount??'',fix_cost:cur.fix_cost??'',lost_days:cur.lost_days??'',images:cur.images||[],captions:cur.captions||{},timeline:cur.timeline||[],whys:cur.whys||[],prevention:cur.prevention||[],seq:cur.seq==null?'':cur.seq})} style={{border:'1px solid #1f3a5f',background:'#fff',color:'#1f3a5f',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>✎ แก้ไข</button>}
             {canEdit&&<button onClick={()=>del(cur)} style={{border:'1px solid #fca5a5',background:'#fff',color:'#b91c1c',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14}}>🗑 ลบ</button>}
           </div>
         </div>
         <div style={{background:'#fff',borderRadius:14,boxShadow:'0 2px 14px rgba(0,0,0,.08)',padding:'22px 24px'}}>
-          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:8}}>{cur.category&&<Badge t={cur.category} c="#1f3a5f" bg="#e3eaf3"/>}{cur.status&&<Badge t={cur.status} c={sc.c} bg={sc.bg}/>}</div>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:8}}>{cur.seq!=null&&<Badge t={'เคส '+cur.seq} c="#fff" bg="#1f3a5f"/>}{cur.category&&<Badge t={cur.category} c="#1f3a5f" bg="#e3eaf3"/>}{cur.status&&<Badge t={cur.status} c={sc.c} bg={sc.bg}/>}</div>
           <div style={{fontSize:26,fontWeight:800,color:'#1a2540',lineHeight:1.25,marginBottom:14}}>{cur.title}</div>
           {cur.summary&&<div style={{fontSize:16,color:'#334155',lineHeight:1.6,marginBottom:16,padding:'12px 16px',borderLeft:'4px solid #1f3a5f',background:'#f1f5f9',borderRadius:'0 8px 8px 0',whiteSpace:'pre-wrap'}}>{cur.summary}</div>}
           {kpis.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:10,marginBottom:12}}>
             {kpis.map(([k,v,c,bg])=><div key={k} style={{background:bg,borderRadius:10,padding:'10px 14px'}}><div style={{fontSize:12,color:c}}>{k}</div><div style={{fontSize:24,fontWeight:800,color:c,fontFamily:'var(--num)'}}>{v}</div></div>)}</div>}
           <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:18}}>
-            {[['วันที่',fmtDate(cur.case_date)],['หน้างาน',cur.site],['ลูกค้า',cur.customer],['ฝ่ายที่เกี่ยวข้อง',cur.involved]].filter(x=>x[1]).map(([k,v])=><div key={k} style={{background:'#f8fafc',borderRadius:8,padding:'6px 12px',fontSize:14}}><span style={{color:'#64748b'}}>{k}  </span><b style={{color:'#1a2540'}}>{v}</b></div>)}</div>
+            {[['ช่วงเวลา',cur.period||fmtDate(cur.case_date)],['งาน/ลูกค้า',cur.customer],['พื้นที่',cur.site],['ข้อมูลเสา/งาน',cur.spec],['ฝ่ายที่เกี่ยวข้อง',cur.involved]].filter(x=>x[1]).map(([k,v])=><div key={k} style={{background:'#f8fafc',borderRadius:8,padding:'6px 12px',fontSize:14}}><span style={{color:'#64748b'}}>{k}  </span><b style={{color:'#1a2540'}}>{v}</b></div>)}</div>
           {cur.problem&&blk('⚠️ เกิดอะไรขึ้น','#b91c1c','#fef2f2',txt(cur.problem))}
           {(cur.timeline||[]).length>0&&<div style={{marginBottom:18}}>
             <div style={{fontSize:15,fontWeight:800,color:'#1a2540',marginBottom:8}}>🕒 ไทม์ไลน์</div>
@@ -9284,22 +9298,24 @@ window.__dataReady.then(data => {
             {whys.map((t,i)=><div key={i} style={{display:'flex',gap:10,marginBottom:6,fontSize:15,lineHeight:1.55}}><b style={{color:'#92400e',flex:'none',width:64}}>ทำไมที่ {i+1}</b><span style={{color:'#1e293b'}}>{t}</span></div>)}
             {cur.cause&&<div style={{marginTop:whys.length?10:0,padding:'10px 14px',background:'#fef2f2',borderRadius:8,borderLeft:'4px solid #b91c1c'}}><div style={{fontSize:13,fontWeight:800,color:'#b91c1c',marginBottom:2}}>สาเหตุราก</div>{txt(cur.cause)}</div>}</div>)}
           {cur.action&&blk('🛠️ การแก้ไขเฉพาะหน้า','#1d4ed8','#eff6ff',txt(cur.action))}
+          {cur.result&&blk('🏁 ผลลัพธ์','#166534','#f0fdf4',txt(cur.result))}
           {pv.length>0&&blk('🛡️ การป้องกันไม่ให้เกิดซ้ำ','#166534','#f0fdf4',<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}>
             <thead><tr style={{textAlign:'left',color:'#166534'}}><th style={{padding:'4px 8px'}}>มาตรการ</th><th style={{padding:'4px 8px'}}>ผู้รับผิดชอบ</th><th style={{padding:'4px 8px'}}>กำหนดเสร็จ</th><th style={{padding:'4px 8px'}}>สถานะ</th></tr></thead>
             <tbody>{pv.map((x,i)=><tr key={i} style={{borderTop:'1px solid #bbf7d0'}}><td style={{padding:'6px 8px'}}>{x.text}</td><td style={{padding:'6px 8px'}}>{x.owner||'—'}</td><td style={{padding:'6px 8px',whiteSpace:'nowrap'}}>{x.due?fmtDate(x.due):'—'}</td><td style={{padding:'6px 8px',fontWeight:700,color:x.done?'#166534':'#b45309',whiteSpace:'nowrap'}}>{x.done?'✔ เสร็จแล้ว':'ดำเนินการ'}</td></tr>)}</tbody></table></div>)}
-          {cur.lesson&&blk('💡 บทเรียน / ข้อเสนอแนะ','#166534','#f0fdf4',txt(cur.lesson))}
+          {cur.lesson&&<div style={{marginBottom:14,background:'#1f2933',color:'#fff',borderRadius:10,padding:'12px 18px'}}><div style={{fontSize:14,fontWeight:800,color:'#fcd34d',marginBottom:4}}>💡 บทเรียน / ข้อเสนอแนะ</div><div style={{fontSize:16,lineHeight:1.65,whiteSpace:'pre-wrap'}}>{cur.lesson}</div></div>}
           {(cur.images||[]).length>0&&<div><div style={{fontSize:15,fontWeight:800,color:'#1a2540',margin:'6px 0 8px'}}>📷 รูปประกอบ</div>
             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:12}}>
               {cur.images.map(u=><div key={u}><img src={u} onClick={()=>setBig(u)} style={{width:'100%',height:170,objectFit:'cover',borderRadius:10,border:'1px solid #e2e8f0',cursor:'zoom-in'}}/>
                 {(cur.captions||{})[u]&&<div style={{fontSize:13,color:'#475569',marginTop:4}}>{cur.captions[u]}</div>}</div>)}
             </div></div>}
+          {cur.source&&<div style={{fontSize:12.5,color:'#64748b',marginTop:10,fontStyle:'italic'}}>ที่มา: {cur.source}</div>}
           <div style={{fontSize:12,color:'#94a3b8',marginTop:16}}>บันทึกโดย {cur.created_by||'—'}{cur.updated_at?' · อัปเดต '+fmtDate(cur.updated_at):''}</div>
         </div>
         {big&&<div onClick={()=>setBig(null)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.85)',zIndex:400,display:'flex',alignItems:'center',justifyContent:'center',cursor:'zoom-out',padding:20}}><img src={big} style={{maxWidth:'100%',maxHeight:'100%',borderRadius:8}}/></div>}
       </div>;}
 
     // ---------- หน้ารายการ ----------
-    const cats=['ทั้งหมด',...CS_CATS.filter(c=>list.some(x=>x.category===c))];
+    const cats=['ทั้งหมด',...[...new Set(list.map(x=>x.category).filter(Boolean))].sort((a,b)=>{const ia=CS_CATS.indexOf(a),ib=CS_CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);})];
     const shown=cat==='ทั้งหมด'?list:list.filter(x=>x.category===cat);
     const totDmg=shown.reduce((a,c)=>a+(Number(c.damage_amount)||0),0);
     return <div style={{padding:'20px'}}>
@@ -9307,6 +9323,8 @@ window.__dataReady.then(data => {
         <div><div style={{fontSize:24,fontWeight:800,color:'#1a2540'}}>Case Study งานตอกเสาเข็ม</div>
           <div style={{fontSize:14,color:'#64748b',marginTop:2}}>เคสจริงจากหน้างาน — ปัญหา สาเหตุ การแก้ไข และบทเรียน{list.length?' · '+shown.length+' เรื่อง · ความเสียหายรวม '+n0(totDmg)+' บาท':''}</div></div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+          {shown.length>1&&<button onClick={()=>{setCmpMode(m=>!m);setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
+          {cmpMode&&cmpSel.length>=2&&<button onClick={()=>setCmpOpen(true)} style={{border:'none',background:'#c2410c',color:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>ดูตารางเทียบ ({cmpSel.length})</button>}
           {shown.length>0&&<ExpBtn cases={shown} label={'ส่งออก PowerPoint รวม '+shown.length+' เรื่อง'}/>}
           {canEdit&&!missing&&<button onClick={()=>setForm({...EMPTY})} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:10,padding:'10px 20px',cursor:'pointer',fontSize:15,fontWeight:700}}>+ เพิ่ม Case Study</button>}
         </div>
@@ -9316,16 +9334,27 @@ window.__dataReady.then(data => {
       {loading?<div style={{padding:40,textAlign:'center',color:'#94a3b8'}}>กำลังโหลด…</div>
       :!shown.length&&!missing?<div style={{padding:'50px 20px',textAlign:'center',color:'#94a3b8',background:'#fff',borderRadius:14}}>ยังไม่มี Case Study{canEdit?' — กด "+ เพิ่ม Case Study" เพื่อเริ่มเรื่องแรก':''}</div>
       :<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:16}}>
-        {shown.map(c=>{const sc=statusColor(c.status);return <div key={c.id} onClick={()=>setOpenId(c.id)} style={{background:'#fff',borderRadius:14,boxShadow:'0 2px 12px rgba(0,0,0,.08)',overflow:'hidden',cursor:'pointer',display:'flex',flexDirection:'column'}}>
+        {shown.map(c=>{const sc=statusColor(c.status);const picked=cmpSel.includes(c.id);return <div key={c.id} onClick={()=>cmpMode?setCmpSel(p=>p.includes(c.id)?p.filter(x=>x!==c.id):(p.length>=3?p:[...p,c.id])):setOpenId(c.id)} style={{background:'#fff',borderRadius:14,boxShadow:picked?'0 0 0 3px #c2410c':'0 2px 12px rgba(0,0,0,.08)',overflow:'hidden',cursor:'pointer',display:'flex',flexDirection:'column',position:'relative'}}>
+          {cmpMode&&<div style={{position:'absolute',top:8,right:8,width:26,height:26,borderRadius:13,background:picked?'#c2410c':'rgba(255,255,255,.9)',border:'2px solid #c2410c',color:'#fff',fontSize:15,textAlign:'center',lineHeight:'22px',zIndex:2}}>{picked?'✓':''}</div>}
           {(c.images||[])[0]?<img src={c.images[0]} style={{width:'100%',height:170,objectFit:'cover'}}/>:<div style={{height:80,background:'linear-gradient(135deg,#1f3a5f,#3b6ea5)'}}/>}
           <div style={{padding:'12px 16px 14px',display:'flex',flexDirection:'column',gap:6,flex:1}}>
-            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{c.category&&<Badge t={c.category} c="#1f3a5f" bg="#e3eaf3"/>}{c.status&&<Badge t={c.status} c={sc.c} bg={sc.bg}/>}</div>
+            <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{c.seq!=null&&<Badge t={'เคส '+c.seq} c="#fff" bg="#1f3a5f"/>}{c.category&&<Badge t={c.category} c="#1f3a5f" bg="#e3eaf3"/>}{c.status&&<Badge t={c.status} c={sc.c} bg={sc.bg}/>}</div>
             <div style={{fontSize:17,fontWeight:800,color:'#1a2540',lineHeight:1.3}}>{c.title}</div>
-            <div style={{fontSize:12.5,color:'#64748b'}}>{[fmtDate(c.case_date),c.site].filter(Boolean).join(' · ')}</div>
-            {c.summary&&<div style={{fontSize:13.5,color:'#475569',lineHeight:1.5,display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{c.summary}</div>}
+            <div style={{fontSize:12.5,color:'#64748b'}}>{[c.customer,c.period||fmtDate(c.case_date),c.site].filter(Boolean).join(' · ')}</div>
+            {(c.summary||c.problem)&&<div style={{fontSize:13.5,color:'#475569',lineHeight:1.5,display:'-webkit-box',WebkitLineClamp:3,WebkitBoxOrient:'vertical',overflow:'hidden'}}>{c.summary||c.problem}</div>}
             {c.damage_amount!=null&&<div style={{marginTop:'auto',fontSize:13,color:'#b91c1c',fontWeight:700}}>เสียหาย {n0(c.damage_amount)} บาท</div>}
           </div></div>;})}
       </div>}
+      {cmpOpen&&(()=>{const sel=cmpSel.map(id=>list.find(x=>x.id===id)).filter(Boolean);
+        const rows=[['กลุ่มปัญหา',c=>c.category],['งาน / ลูกค้า',c=>[c.customer,c.site].filter(Boolean).join(' · ')],['ช่วงเวลา',c=>c.period||fmtDate(c.case_date)],['ปัญหา',c=>c.problem],['วิเคราะห์ / สาเหตุ',c=>[...(c.whys||[]).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w),c.cause].filter(Boolean).join('\n')],['การแก้ไข',c=>c.action],['ผลลัพธ์',c=>c.result],['ความเสียหาย',c=>c.damage_amount!=null?n0(c.damage_amount)+' บาท':''],['บทเรียน',c=>c.lesson]];
+        return <div onClick={()=>setCmpOpen(false)} style={{position:'fixed',inset:0,background:'rgba(15,23,42,.6)',zIndex:300,overflowY:'auto',padding:'30px 16px'}}>
+          <div onClick={e=>e.stopPropagation()} style={{maxWidth:1100,margin:'0 auto',background:'#fff',borderRadius:14,padding:'18px 20px',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:12}}><div style={{fontSize:20,fontWeight:800,color:'#1a2540'}}>⚖ เทียบเคส</div><button onClick={()=>setCmpOpen(false)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'6px 14px',cursor:'pointer',fontSize:14}}>ปิด</button></div>
+            <div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14,tableLayout:'fixed'}}>
+              <thead><tr><th style={{width:130}}></th>{sel.map(c=><th key={c.id} style={{background:'#1f2933',color:'#fff',padding:'10px 12px',textAlign:'left',fontSize:15}}>{c.seq!=null?'เคส '+c.seq+' · ':''}{c.customer||c.title}</th>)}</tr></thead>
+              <tbody>{rows.filter(r=>sel.some(c=>r[1](c))).map(([k,fn])=><tr key={k} style={{borderTop:'1px solid #e2e8f0'}}><td style={{padding:'8px 10px',fontWeight:700,color:'#64748b',verticalAlign:'top'}}>{k}</td>{sel.map(c=><td key={c.id} style={{padding:'8px 12px',verticalAlign:'top',whiteSpace:'pre-wrap',lineHeight:1.55,color:'#1e293b'}}>{fn(c)||'—'}</td>)}</tr>)}</tbody>
+            </table></div>
+          </div></div>;})()}
     </div>;
   }
 
