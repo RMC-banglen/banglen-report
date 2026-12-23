@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23n';
+var APP_VERSION='2026-12-23o';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9236,7 +9236,7 @@ window.__dataReady.then(data => {
           <div><label style={lbl}>ค่าใช้จ่ายในการแก้ไข (บาท)</label><input style={inp} inputMode="decimal" value={form.fix_cost} onChange={e=>setForm({...form,fix_cost:e.target.value})}/></div>
           <div><label style={lbl}>เวลาที่เสียไป (วัน)</label><input style={inp} inputMode="decimal" value={form.lost_days} onChange={e=>setForm({...form,lost_days:e.target.value})}/></div>
           <div style={{gridColumn:'1 / -1'}}><label style={lbl}>สรุปสั้น 2–3 บรรทัด (ผู้บริหารมักอ่านส่วนนี้ส่วนเดียว)</label><textarea style={{...inp,minHeight:64}} value={form.summary||''} onChange={e=>setForm({...form,summary:e.target.value})}/></div>
-          <div style={{gridColumn:'1 / -1'}}><label style={{...lbl,color:'#b91c1c'}}>⚠️ ปัญหา (ปัญหาที่พบและผลกระทบ)</label><textarea style={{...inp,minHeight:90,background:'#fef2f2'}} value={form.problem||''} onChange={e=>setForm({...form,problem:e.target.value})}/></div>
+          <div style={{gridColumn:'1 / -1'}}><label style={{...lbl,color:'#b91c1c'}}>⚠️ เกิดอะไรขึ้น (ปัญหาที่พบและผลกระทบ)</label><textarea style={{...inp,minHeight:90,background:'#fef2f2'}} value={form.problem||''} onChange={e=>setForm({...form,problem:e.target.value})}/></div>
         </div>
         {sec('2. ไทม์ไลน์เหตุการณ์')}
         {(form.timeline||[]).map((t,i)=><div key={i} style={{display:'flex',gap:8,marginBottom:6,alignItems:'center'}}>
@@ -9305,7 +9305,7 @@ window.__dataReady.then(data => {
             {kpis.map(([k,v,c,bg])=><div key={k} style={{background:bg,borderRadius:10,padding:'10px 14px'}}><div style={{fontSize:12,color:c}}>{k}</div><div style={{fontSize:24,fontWeight:800,color:c,fontFamily:'var(--num)'}}>{v}</div></div>)}</div>}
           <div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:18}}>
             {[['ช่วงเวลา',cur.period||fmtDate(cur.case_date)],['งาน/ลูกค้า',cur.customer],['พื้นที่',cur.site],['ข้อมูลเสา/งาน',cur.spec],['ฝ่ายที่เกี่ยวข้อง',cur.involved]].filter(x=>x[1]).map(([k,v])=><div key={k} style={{background:'#f8fafc',borderRadius:8,padding:'6px 12px',fontSize:14}}><span style={{color:'#64748b'}}>{k}  </span><b style={{color:'#1a2540'}}>{v}</b></div>)}</div>
-          {cur.problem&&blk('⚠️ ปัญหา','#b91c1c','#fef2f2',txt(cur.problem))}
+          {cur.problem&&blk('⚠️ เกิดอะไรขึ้น','#b91c1c','#fef2f2',txt(cur.problem))}
           {(cur.timeline||[]).length>0&&<div style={{marginBottom:18}}>
             <div style={{fontSize:15,fontWeight:800,color:'#1a2540',marginBottom:8}}>🕒 ไทม์ไลน์</div>
             <div style={{borderLeft:'3px solid #1f3a5f',marginLeft:7,paddingLeft:18}}>
