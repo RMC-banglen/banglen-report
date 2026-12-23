@@ -1,0 +1,32 @@
+-- ============================================================
+-- Case Study งานตอกเสาเข็ม (แท็บ "Case Study" ในแดชบอร์ด)
+-- รันใน Supabase -> SQL Editor · รันซ้ำได้ ไม่ซ้อน · ไม่แตะข้อมูลเดิม
+-- รูปประกอบเก็บใน bucket 'quality-images' (ที่ใช้อยู่แล้ว) โฟลเดอร์ casestudy/
+-- ============================================================
+create table if not exists case_studies (
+  id            uuid primary key default gen_random_uuid(),
+  title         text not null,
+  case_date     date,
+  site          text,
+  customer      text,
+  category      text,
+  damage_amount numeric,
+  status        text default 'ปิดเคสแล้ว',
+  summary       text,
+  problem       text,
+  cause         text,
+  action        text,
+  lesson        text,
+  images        text[] default '{}',
+  created_by    text,
+  created_at    timestamptz default now(),
+  updated_at    timestamptz default now()
+);
+
+alter table case_studies enable row level security;
+
+drop policy if exists "case_studies_all" on case_studies;
+create policy "case_studies_all" on case_studies for all using (true) with check (true);
+
+-- ไทม์ไลน์เหตุการณ์ (รายการวันที่ + เหตุการณ์) — เพิ่มคอลัมน์ ถ้ายังไม่มี
+alter table case_studies add column if not exists timeline jsonb default '[]'::jsonb;
