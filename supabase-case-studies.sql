@@ -30,3 +30,11 @@ create policy "case_studies_all" on case_studies for all using (true) with check
 
 -- ไทม์ไลน์เหตุการณ์ (รายการวันที่ + เหตุการณ์) — เพิ่มคอลัมน์ ถ้ายังไม่มี
 alter table case_studies add column if not exists timeline jsonb default '[]'::jsonb;
+
+-- คอลัมน์เพิ่มสำหรับโครงเรื่องแบบเต็ม (ถามทำไม · แผนป้องกัน · ค่าแก้ไข · เวลาที่เสียไป · คำบรรยายรูป)
+alter table case_studies add column if not exists involved   text;
+alter table case_studies add column if not exists fix_cost   numeric;
+alter table case_studies add column if not exists lost_days  numeric;
+alter table case_studies add column if not exists whys       jsonb default '[]'::jsonb;
+alter table case_studies add column if not exists prevention jsonb default '[]'::jsonb;
+alter table case_studies add column if not exists captions   jsonb default '{}'::jsonb;
