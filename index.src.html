@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23r';
+var APP_VERSION='2026-12-23s';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9239,7 +9239,7 @@ window.__dataReady.then(data => {
           <div><label style={lbl}>ค่าใช้จ่ายในการแก้ไข (บาท)</label><input style={inp} inputMode="decimal" value={form.fix_cost} onChange={e=>setForm({...form,fix_cost:e.target.value})}/></div>
           <div><label style={lbl}>เวลาที่เสียไป (วัน)</label><input style={inp} inputMode="decimal" value={form.lost_days} onChange={e=>setForm({...form,lost_days:e.target.value})}/></div>
           <div style={{gridColumn:'1 / -1'}}><label style={lbl}>สรุปสั้น 2–3 บรรทัด (ผู้บริหารมักอ่านส่วนนี้ส่วนเดียว)</label><textarea style={{...inp,minHeight:64}} value={form.summary||''} onChange={e=>setForm({...form,summary:e.target.value})}/></div>
-          <div style={{gridColumn:'1 / -1'}}><label style={{...lbl,color:'#b91c1c'}}>⚠️ เกิดอะไรขึ้น (ปัญหาที่พบและผลกระทบ)</label><textarea style={{...inp,minHeight:90,background:'#fef2f2'}} value={form.problem||''} onChange={e=>setForm({...form,problem:e.target.value})}/></div>
+          <div style={{gridColumn:'1 / -1'}}><label style={{...lbl,color:'#b91c1c'}}>⚠️ ปัญหา (เกิดอะไรขึ้น พบอะไร ผลกระทบ)</label><textarea style={{...inp,minHeight:90,background:'#fef2f2'}} value={form.problem||''} onChange={e=>setForm({...form,problem:e.target.value})}/></div>
         </div>
         {sec('2. ไทม์ไลน์เหตุการณ์')}
         {(form.timeline||[]).map((t,i)=><div key={i} style={{display:'flex',gap:8,marginBottom:6,alignItems:'center'}}>
@@ -9253,10 +9253,10 @@ window.__dataReady.then(data => {
           <input style={{...inp,background:'#fffbeb'}} placeholder={i===0?'เช่น เสาเอียงเพราะอะไร':'แล้วทำไมถึงเป็นแบบนั้น'} value={t} onChange={e=>setArr('whys',i,e.target.value)}/>
           {delBtn(()=>setForm({...form,whys:form.whys.filter((_,j)=>j!==i)}))}</div>)}
         {(form.whys||[]).length<5&&addBtn(()=>setForm({...form,whys:[...(form.whys||[]),'']}),'+ เพิ่มข้อ "ทำไม"')}
-        <div style={{marginTop:10}}><label style={{...lbl,color:'#b91c1c'}}>🔎 ต้นเหตุจริงๆ (สรุปจากข้อด้านบน พร้อมหลักฐานที่ใช้ยืนยัน)</label><textarea style={{...inp,minHeight:80,background:'#fef2f2'}} value={form.cause||''} onChange={e=>setForm({...form,cause:e.target.value})}/></div>
-        {sec('4. การแก้ไข','#1d4ed8')}
+        <div style={{marginTop:10}}><label style={{...lbl,color:'#b91c1c'}}>🔎 วิเคราะห์ / สาเหตุ (สรุปจากข้อด้านบน พร้อมหลักฐานที่ใช้ยืนยัน)</label><textarea style={{...inp,minHeight:80,background:'#fef2f2'}} value={form.cause||''} onChange={e=>setForm({...form,cause:e.target.value})}/></div>
+        {sec('4. แก้ไข และผล','#1d4ed8')}
         <textarea style={{...inp,minHeight:90,background:'#eff6ff'}} placeholder="แก้ปัญหาหน้างานอย่างไร ใช้เวลาและต้นทุนเท่าไร" value={form.action||''} onChange={e=>setForm({...form,action:e.target.value})}/>
-        <label style={{...lbl,color:'#166534',marginTop:10}}>🏁 ผลลัพธ์ (หลังแก้ไขแล้วเป็นอย่างไร ตัวเลข/หลักฐานยืนยัน)</label>
+        <label style={{...lbl,color:'#166534',marginTop:10}}>🏁 ผล (หลังแก้ไขแล้วเป็นอย่างไร ตัวเลข/หลักฐานยืนยัน)</label>
         <textarea style={{...inp,minHeight:70,background:'#f0fdf4'}} value={form.result||''} onChange={e=>setForm({...form,result:e.target.value})}/>
         {sec('5. การป้องกันไม่ให้เกิดซ้ำ (ระบุผู้รับผิดชอบและกำหนดเสร็จ)','#166534')}
         {(form.prevention||[]).map((x,i)=><div key={i} style={{display:'flex',gap:8,marginBottom:6,alignItems:'center',flexWrap:'wrap'}}>
@@ -9268,7 +9268,7 @@ window.__dataReady.then(data => {
         {addBtn(()=>setForm({...form,prevention:[...(form.prevention||[]),{text:'',owner:'',due:'',done:false}]}),'+ เพิ่มมาตรการ')}
         {sec('6. บทเรียน / ข้อเสนอแนะ (2–3 ข้อที่ทีมอื่นเอาไปใช้ได้เลย)','#166534')}
         <textarea style={{...inp,minHeight:90,background:'#f0fdf4'}} value={form.lesson||''} onChange={e=>setForm({...form,lesson:e.target.value})}/>
-        {sec('7. 📷 รูปประกอบ (ใส่คำบรรยายสั้นๆ ใต้รูป เช่น ก่อน/หลัง/จุดที่เกิดปัญหา)')}
+        {sec('7. 📷 รูปประกอบ (รูปแรกจะขึ้นในแผงด้านขวาของหน้าเคส · ใส่คำบรรยายสั้นๆ ใต้รูป)')}
         <div style={{display:'flex',flexWrap:'wrap',gap:10,marginBottom:8}}>
           {(form.images||[]).map((u,i)=><div key={u} style={{position:'relative',width:150}}><img src={u} style={{width:150,height:110,objectFit:'cover',borderRadius:8,border:'1px solid #e2e8f0'}}/>
             <button onClick={()=>setForm({...form,images:form.images.filter((_,j)=>j!==i)})} style={{position:'absolute',top:-6,right:-6,width:22,height:22,borderRadius:11,border:'none',background:'#ef4444',color:'#fff',cursor:'pointer',fontSize:12}}>✕</button>
