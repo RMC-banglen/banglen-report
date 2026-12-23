@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23q';
+var APP_VERSION='2026-12-23r';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9003,6 +9003,8 @@ window.__dataReady.then(data => {
   // ข้อมูลอยู่ในตาราง case_studies (supabase-case-studies.sql) · รูปเก็บใน bucket quality-images/casestudy/
   // ============================================================
   const CS_CATS=['อ่านสภาพดิน','อุปกรณ์และทีมตอก','รอยต่อเสา','เสาสั่งพิเศษ','รายงานและหลักฐาน','อื่นๆ'];
+  const csShortName=c=>String(c.customer||c.title||'').replace(/^บจก\.\s*/,'').replace(/^โครงการที่/,'').replace(/\s+โดย.*$/,'').trim();
+  const csBrief=c=>c.brief||String(c.problem||c.summary||'').split('\n')[0];
   // ข้อสรุป "สิ่งที่ทีมต้องจำ" ท้ายไฟล์ PowerPoint ของแต่ละกลุ่ม (ตามไฟล์ของเจ้านาย)
   const CS_TAKE={'อ่านสภาพดิน':['ดูดินให้เป็น','ดู boring log ไม่เป็น ให้ปรึกษาก่อน และนับ blow count 30 ฟุตตอนเริ่มงานทุกครั้ง'],'อุปกรณ์และทีมตอก':['เสาเฟล ดูให้ครบ','พิจารณาทั้งเสาเข็ม ดิน ทีมตอก และอุปกรณ์ส่งเสา'],'รอยต่อเสา':['คิดเรื่องรอยต่อแต่แรก','เสายาวควรเลือกเสาใหญ่ขึ้นหรือแจ้งความเสี่ยง และอย่าให้รอยเชื่อมอยู่ใกล้ผิวดิน'],'เสาสั่งพิเศษ':['เสาสั่งพิเศษ ต้องดูแบบ','ตรวจการเสริมเหล็กและลวด แล้วกำชับถึงคนตอก'],'รายงานและหลักฐาน':['Report ต้องตรงจริง','ระบุความลึกที่ลงจริง เก็บไว้เป็นหลักฐาน']};
   const CS_STATUS=['ปิดเคสแล้ว','กำลังแก้ไข','เฝ้าระวัง'];
@@ -9056,8 +9058,8 @@ window.__dataReady.then(data => {
           cs.forEach((c,i)=>{const r=[];
             if(i===0)r.push({text:g,options:{rowspan:cs.length,bold:true,valign:'middle',fill:{color:fill},color:DARK}});
             r.push({text:String(c.seq!=null?c.seq:''),options:{bold:true,align:'center',color:ORANGE,fill:{color:fill}}});
-            r.push({text:cut(c.customer||c.title,28),options:{bold:true,color:DARK,fill:{color:fill}}});
-            r.push({text:cut((c.problem||c.summary||'').split('\n')[0],52),options:{color:DARK,fill:{color:fill}}});
+            r.push({text:cut(csShortName(c),28),options:{bold:true,color:DARK,fill:{color:fill}}});
+            r.push({text:cut(csBrief(c),c.brief?80:52),options:{color:DARK,fill:{color:fill}}});
             rows.push(r);});});
         s.addTable(rows,{x:0.6,y:1.85,w:12.1,colW:[2.6,0.9,2.9,5.7],fontFace:F,fontSize:13,color:DARK,valign:'middle',rowH:0.42,border:{type:'none'}});});}
     // --- แต่ละเคส
@@ -9161,7 +9163,7 @@ window.__dataReady.then(data => {
         if(error){setMissing(true);setList([]);}else{setMissing(false);setList((data||[]).slice().sort((a,b)=>((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq))||String(b.case_date||'').localeCompare(String(a.case_date||''))));}
         setLoading(false);}).catch(()=>{setMissing(true);setLoading(false);});};
     React.useEffect(load,[]);
-    const EMPTY={title:'',seq:'',period:'',spec:'',result:'',source:'',case_date:new Date().toISOString().slice(0,10),site:'',customer:'',involved:'',category:CS_CATS[0],damage_amount:'',fix_cost:'',lost_days:'',status:CS_STATUS[0],summary:'',problem:'',whys:[],cause:'',action:'',prevention:[],lesson:'',images:[],captions:{},timeline:[]};
+    const EMPTY={title:'',brief:'',seq:'',period:'',spec:'',result:'',source:'',case_date:new Date().toISOString().slice(0,10),site:'',customer:'',involved:'',category:CS_CATS[0],damage_amount:'',fix_cost:'',lost_days:'',status:CS_STATUS[0],summary:'',problem:'',whys:[],cause:'',action:'',prevention:[],lesson:'',images:[],captions:{},timeline:[]};
     const compress=file=>new Promise(resolve=>{const img=new Image();const u=URL.createObjectURL(file);
       img.onload=()=>{URL.revokeObjectURL(u);const MAX=1400,sc=Math.min(1,MAX/Math.max(img.width,img.height));const c=document.createElement('canvas');
         c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(resolve,'image/jpeg',0.8);};
@@ -9182,7 +9184,7 @@ window.__dataReady.then(data => {
       if(!form.title.trim()){alert('กรุณาใส่ชื่อเรื่อง');return;}
       setSaving(true);
       const caps={};(form.images||[]).forEach(u=>{if((form.captions||{})[u])caps[u]=form.captions[u];});
-      const row={title:form.title.trim(),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
+      const row={title:form.title.trim(),...(form.brief?{brief:form.brief}:{}),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
         damage_amount:num(form.damage_amount),fix_cost:num(form.fix_cost),lost_days:num(form.lost_days),status:form.status||null,
         summary:form.summary||null,problem:form.problem||null,cause:form.cause||null,action:form.action||null,lesson:form.lesson||null,
         whys:(form.whys||[]).map(x=>String(x||'').trim()).filter(Boolean),
@@ -9222,6 +9224,7 @@ window.__dataReady.then(data => {
         </div>
         {sec('1. ภาพรวมเหตุการณ์ (เกิดอะไร ที่ไหน เมื่อไร กับใคร)')}
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
+          <div style={{gridColumn:'1 / -1'}}><label style={lbl}>ปัญหาสั้นๆ (บรรทัดเดียว ใช้ในตารางภาพรวม)</label><input style={inp} value={form.brief||''} onChange={e=>setForm({...form,brief:e.target.value})} placeholder="เช่น เสา 21 ม. ตอกไม่ถึงดินแข็ง"/></div>
           <div style={{gridColumn:'1 / -1'}}><label style={lbl}>ชื่อเรื่อง *</label><input style={inp} value={form.title} onChange={e=>setForm({...form,title:e.target.value})} placeholder="เช่น เสาเข็ม I-0.26 ตอกเอียงที่โครงการ ..."/></div>
           <div><label style={lbl}>เคสที่ (ลำดับ)</label><input style={inp} inputMode="numeric" value={form.seq==null?'':form.seq} onChange={e=>setForm({...form,seq:e.target.value})}/></div>
           <div><label style={lbl}>วันที่เกิดเหตุ</label><input type="date" style={inp} value={form.case_date||''} onChange={e=>setForm({...form,case_date:e.target.value})}/></div>
@@ -9360,6 +9363,18 @@ window.__dataReady.then(data => {
         </div>
       </div>
       {missing&&<div style={{padding:'14px 18px',background:'#fffbeb',color:'#92400e',borderRadius:10,fontSize:14,marginBottom:14}}>⚠ ยังไม่ได้สร้างตารางเก็บ Case Study — รันไฟล์ supabase-case-studies.sql ใน Supabase (SQL Editor) หนึ่งครั้งก่อน แล้วรีเฟรชหน้านี้</div>}
+      {!loading&&!missing&&shown.length>1&&(()=>{const gs=[...new Set(shown.map(c=>c.category||'อื่นๆ'))].sort((a,b)=>{const ia=CS_CATS.indexOf(a),ib=CS_CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+        return <div style={{background:'#fff',borderRadius:12,boxShadow:'0 2px 12px rgba(0,0,0,.08)',padding:'16px 18px',marginBottom:16,overflowX:'auto'}}>
+          <div style={{fontSize:13,fontWeight:800,color:'#c0502d',marginBottom:2}}>ภาพรวม</div>
+          <div style={{fontSize:22,fontWeight:800,color:'#23282d',marginBottom:10}}>{shown.length} เคส แบ่งเป็น {gs.length} กลุ่มปัญหา</div>
+          <table style={{width:'100%',borderCollapse:'collapse',fontSize:15,minWidth:560}}>
+            <thead><tr style={{background:'#23282d',color:'#fff',textAlign:'left'}}><th style={{padding:'9px 12px'}}>กลุ่ม</th><th style={{padding:'9px 8px',textAlign:'center',width:56}}>เคส</th><th style={{padding:'9px 12px'}}>งาน</th><th style={{padding:'9px 12px'}}>ปัญหา</th></tr></thead>
+            <tbody>{gs.map((g,gi)=>{const cs=shown.filter(c=>(c.category||'อื่นๆ')===g);const bg=gi%2===0?'#eef1f4':'#fff';
+              return cs.map((c,i)=><tr key={c.id} onClick={()=>setOpenId(c.id)} style={{background:bg,cursor:'pointer'}}>
+                {i===0&&<td rowSpan={cs.length} style={{padding:'8px 12px',fontWeight:800,color:'#23282d',verticalAlign:'middle',background:bg}}>{g}</td>}
+                <td style={{padding:'8px',textAlign:'center',fontWeight:800,color:'#c0502d'}}>{c.seq!=null?c.seq:''}</td>
+                <td style={{padding:'8px 12px',fontWeight:700,color:'#23282d'}}>{csShortName(c)}</td>
+                <td style={{padding:'8px 12px',color:'#23282d'}}>{csBrief(c)}</td></tr>);})}</tbody></table></div>;})()}
       {cats.length>2&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>{cats.map(c=><button key={c} onClick={()=>setCat(c)} style={{padding:'6px 14px',borderRadius:20,border:'1.5px solid '+(cat===c?'#1f3a5f':'#cbd5e1'),background:cat===c?'#1f3a5f':'#fff',color:cat===c?'#fff':'#475569',cursor:'pointer',fontSize:13.5,fontWeight:600}}>{c}</button>)}</div>}
       {loading?<div style={{padding:40,textAlign:'center',color:'#94a3b8'}}>กำลังโหลด…</div>
       :!shown.length&&!missing?<div style={{padding:'50px 20px',textAlign:'center',color:'#94a3b8',background:'#fff',borderRadius:14}}>ยังไม่มี Case Study{canEdit?' — กด "+ เพิ่ม Case Study" เพื่อเริ่มเรื่องแรก':''}</div>

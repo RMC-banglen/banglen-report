@@ -45,3 +45,6 @@ alter table case_studies add column if not exists period text;
 alter table case_studies add column if not exists spec   text;
 alter table case_studies add column if not exists result text;
 alter table case_studies add column if not exists source text;
+
+-- บรรทัดสรุปปัญหาสั้นๆ ใช้ในตารางภาพรวม (แดชบอร์ด + PowerPoint)
+alter table case_studies add column if not exists brief text;
