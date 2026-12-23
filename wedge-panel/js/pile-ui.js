@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261219070526";
-import { pileSheet } from "./pile-draw.js?v=20261219070526";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261219070526";
-import { download } from "./pdf.js?v=20261219070526";
-import { esc } from "./draw2d.js?v=20261219070526";
-import { getSession, canEdit } from "./auth.js?v=20261219070526";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261219070526";
-import { db } from "./db.js?v=20261219070526";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261219070526";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261219070526";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261223100417";
+import { pileSheet } from "./pile-draw.js?v=20261223100417";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261223100417";
+import { download } from "./pdf.js?v=20261223100417";
+import { esc } from "./draw2d.js?v=20261223100417";
+import { getSession, canEdit } from "./auth.js?v=20261223100417";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261223100417";
+import { db } from "./db.js?v=20261223100417";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261223100417";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261223100417";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -21,8 +21,8 @@ const isMicro = () => !!($("pMicro") && $("pMicro").checked && radio("pt") !== "
 const microN = () => Math.max(2, Math.min(30, Math.round(num("pL") / 1.5))); // ไมโครไพล์: จำนวนท่อน = ความยาวรวม ÷ 1.5
 // จำนวนท่อนเริ่มต้นตามความยาวเสา: เกิน 14 ม. = 2 ท่อนต่อเชื่อม • 14 ม. ลงมา = ท่อนเดี่ยว (ยกเว้นผู้ใช้เลือกจำนวนท่อนเองแล้ว หรือเป็นไมโครไพล์)
 let pnManual = false;
-const autoPieces = () => { if (pnManual || isMicro() || radio("pt") === "full") return; const L = parseFloat($("pL").value) || 0, mx = (PILE_SECTIONS[$("psec").value] || {}).maxL || 14, want = String(Math.min(3, Math.max(1, Math.ceil(L / mx - 1e-9)))); if ($("pnS").value !== want) $("pnS").value = want; };
-const pnVal = () => (isMicro() ? microN() : Math.min(3, Math.max(1, +$("pnS").value || 1)));
+const autoPieces = () => { if (pnManual || isMicro() || radio("pt") === "full") return; const L = parseFloat($("pL").value) || 0, mx = (PILE_SECTIONS[$("psec").value] || {}).maxL || 14, want = String(Math.min(4, Math.max(1, Math.ceil(L / mx - 1e-9)))); if ($("pnS").value !== want) $("pnS").value = want; };
+const pnVal = () => (isMicro() ? microN() : Math.min(4, Math.max(1, +$("pnS").value || 1)));
 const radio = (n) => (document.querySelector(`input[name="${n}"]:checked`) || {}).value;
 
 function read() {
@@ -163,7 +163,7 @@ function pileInputOf(p, project) {
 }
 function loadPile(p, project) {
   const mic = p.pieces > 1 && Array.isArray(p.split) && p.split.length === p.pieces && p.split.every((v) => Math.abs(v - 1.5) < 1e-9); if ($("pMicro")) $("pMicro").checked = mic;
-  pnManual = true; $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(3, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
+  pnManual = true; $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(4, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 12, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
   $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : "";
@@ -279,7 +279,7 @@ function renderNr() {
     const d = document.createElement("div"); d.className = "nrrow";
     d.innerHTML = '<div class="nrh"><b>เสาที่ ' + (i + 1) + "</b>" + (nrItems.length > 1 ? '<button type="button" class="iconbtn" aria-label="ลบเสาที่ ' + (i + 1) + '">✕</button>' : "") + "</div>" +
       '<div class="row2"><div><label>หน้าตัด</label><select data-k="sec">' + nrSecOpts() + '</select></div><div><label>ความยาว (ม.)</label><input data-k="L" type="number" step="0.01" min="0"></div></div>' +
-      '<div class="row2"><div><label>ท่อน</label><select data-k="jt"><option value="single">ท่อนเดี่ยว</option><option value="joined">2 ท่อนต่อเชื่อม</option><option value="joined3">3 ท่อนต่อเชื่อม</option><option value="micro">ไมโครไพล์</option></select></div><div><label>เหล็กเสริม</label><input data-k="dw" type="text" placeholder="เช่น 4DB12x3ม"></div></div>' +
+      '<div class="row2"><div><label>ท่อน</label><select data-k="jt"><option value="single">ท่อนเดี่ยว</option><option value="joined">2 ท่อนต่อเชื่อม</option><option value="joined3">3 ท่อนต่อเชื่อม</option><option value="joined4">4 ท่อนต่อเชื่อม</option><option value="micro">ไมโครไพล์</option></select></div><div><label>เหล็กเสริม</label><input data-k="dw" type="text" placeholder="เช่น 4DB12x3ม"></div></div>' +
       '<div class="row3"><div><label>ตุ้ม (ตัน)</label><input data-k="W" type="number" step="0.01" min="0"></div><div><label>Qa (ตัน)</label><input data-k="Qa" type="number" step="0.1" min="0"></div><div><label>ยกตุ้ม (ซม.)</label><input data-k="H" type="number" step="1" min="0"></div></div>';
     d.querySelectorAll("[data-k]").forEach((el) => {
       el.value = it[el.dataset.k];
@@ -303,7 +303,7 @@ function readNrText() {
   $("nrPj").value = r.project.pj || ""; $("nrOw").value = r.project.ow || ""; $("nrLo").value = r.project.lo || "";
   nrItems = r.piles.map((p) => {
     const micro = p.pieces > 1 && p.split && p.split.every((v) => Math.abs(v - 1.5) < 1e-9);
-    return { ...nrNew(), sec: PILE_SECTIONS[p.section] ? p.section : "", L: String(p.L || ""), qty: "", jt: micro ? "micro" : p.pieces >= 3 ? "joined3" : p.pieces === 2 ? "joined" : "single", jtManual: true, seg: !micro && p.split ? p.split.join("+") : "", dw: (p.extras || []).map((e) => e.n + "DB" + e.d + (e.len ? "x" + e.len + "ม" : "")).join(" "), W: p.W ? String(p.W) : "", Qa: p.Qa ? String(p.Qa) : "", H: p.H ? String(p.H) : "" };
+    return { ...nrNew(), sec: PILE_SECTIONS[p.section] ? p.section : "", L: String(p.L || ""), qty: "", jt: micro ? "micro" : p.pieces >= 4 ? "joined4" : p.pieces === 3 ? "joined3" : p.pieces === 2 ? "joined" : "single", jtManual: true, seg: !micro && p.split ? p.split.join("+") : "", dw: (p.extras || []).map((e) => e.n + "DB" + e.d + (e.len ? "x" + e.len + "ม" : "")).join(" "), W: p.W ? String(p.W) : "", Qa: p.Qa ? String(p.Qa) : "", H: p.H ? String(p.H) : "" };
   });
   renderNr();
   const warn = r.piles.flatMap((p, i) => p.errs.map((e) => "เสาที่ " + (i + 1) + ": " + e)).concat((r.notes || []));
@@ -319,7 +319,7 @@ function nrResetNew() { // กด "ขอใหม่" หลังเคยเ�
 }
 function itemToNr(i) { // รายการเสาในคำขอ → แถวในฟอร์ม
   const sz = parseFloat(i.size), cm = Math.round(sz < 1 ? sz * 100 : sz), sq = i.section === "S", fac = i.std === "factory", key = (fac ? (sq ? "Q" : "F") : (sq ? "S" : "T")) + cm;
-  const micro = !!(i.micro || i.joint === "micro"), jt = micro ? "micro" : i.joint === "joined" ? (String(i.segCount) === "3" ? "joined3" : "joined") : "single";
+  const micro = !!(i.micro || i.joint === "micro"), jt = micro ? "micro" : i.joint === "joined" ? (String(i.segCount) === "4" ? "joined4" : String(i.segCount) === "3" ? "joined3" : "joined") : "single";
   return { ...nrNew(), sec: PILE_SECTIONS[key] ? key : "", L: String(parseFloat(i.length) || ""), jt, jtManual: true, seg: String(i.segLen || ""), dw: String(i.dowel || ""), W: String(i.hammer || ""), Qa: String(i.qa || ""), H: String(i.drop || ""), id: i.id };
 }
 function nrOpenEdit(r) {
@@ -339,7 +339,7 @@ async function saveReqNew() {
     if (!s || !L) { bad.push("เสาที่ " + (i + 1) + ": เลือกหน้าตัดและใส่ความยาว"); return; }
     if (it.jt === "micro" && (Math.abs(L / 1.5 - Math.round(L / 1.5)) > 1e-6 || L / 1.5 < 2)) { bad.push("เสาที่ " + (i + 1) + ": ไมโครไพล์ ความยาวต้องหาร 1.5 ลงตัว"); return; }
     const cm = s.geo && s.geo.B ? s.geo.B / 10 : +it.sec.slice(1);
-    items.push({ id: nrId(), qa: it.Qa || "", qty: "", std: s.fac ? "factory" : "tis", drop: it.H || "", size: String(cm / 100), dowel: it.dw.trim(), joint: it.jt === "joined3" ? "joined" : it.jt, micro: it.jt === "micro", hammer: it.W || "", length: String(L), segLen: it.jt === "joined" || it.jt === "joined3" ? it.seg || "" : "", section: /^[TF]/.test(it.sec) ? "I" : "S", segCount: it.jt === "joined3" ? "3" : "" });
+    items.push({ id: nrId(), qa: it.Qa || "", qty: "", std: s.fac ? "factory" : "tis", drop: it.H || "", size: String(cm / 100), dowel: it.dw.trim(), joint: it.jt === "joined3" || it.jt === "joined4" ? "joined" : it.jt, micro: it.jt === "micro", hammer: it.W || "", length: String(L), segLen: it.jt === "joined" || it.jt === "joined3" || it.jt === "joined4" ? it.seg || "" : "", section: /^[TF]/.test(it.sec) ? "I" : "S", segCount: it.jt === "joined4" ? "4" : it.jt === "joined3" ? "3" : "" });
   });
   if (bad.length) { msg.textContent = bad.join(" • "); return; }
   if (!items.length) { msg.textContent = "ใส่เสาอย่างน้อย 1 รายการ (หน้าตัดและความยาว)"; return; }
@@ -367,7 +367,7 @@ function fromTracker(r) {
     const L = parseFloat(i.length) || 0, W = parseFloat(i.hammer) || 0, Qa = parseFloat(i.qa) || 0, H = parseFloat(i.drop) || 0;
     const fac = i.std === "factory" && !!PILE_SECTIONS[(kind === "T" ? "F" : "Q") + size];
     if (i.std === "factory" && !fac) errs.push("มาตรฐานโรงงานขนาดนี้ ยังไม่รองรับ");
-    const isMicro = !!(i.micro || i.joint === "micro"); let pieces = i.joint === "joined" ? Math.min(3, Math.max(2, Math.floor(+i.segCount) || 2)) : 1, split = null;
+    const isMicro = !!(i.micro || i.joint === "micro"); let pieces = i.joint === "joined" ? Math.min(4, Math.max(2, Math.floor(+i.segCount) || 2)) : 1, split = null;
     if (i.joint === "joined" && /\+/.test(String(i.segLen || ""))) { const sp = String(i.segLen).split("+").map(parseFloat); if (sp.length >= 2 && sp.every((v) => v > 0) && Math.abs(sp.reduce((a, b) => a + b, 0) - L) < 0.011) { pieces = sp.length; split = sp; } }
     if (isMicro) { const nm = L / 1.5; if (!(L > 0) || Math.abs(nm - Math.round(nm)) > 1e-6 || nm < 2) errs.push("ไมโครไพล์ ความยาว " + L + " ม. หาร 1.5 ไม่ลงตัว"); else { pieces = Math.round(nm); split = Array(pieces).fill(1.5); } }
     const exr = parseExtras(String(i.dowel || ""), L); errs.push(...exr.errs);
