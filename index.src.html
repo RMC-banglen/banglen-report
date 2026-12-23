@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23k';
+var APP_VERSION='2026-12-23l';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9244,13 +9244,13 @@ window.__dataReady.then(data => {
           <input style={inp} placeholder="เกิดอะไรขึ้นในวันนั้น" value={t.text||''} onChange={e=>setArr('timeline',i,{text:e.target.value})}/>
           {delBtn(()=>setForm({...form,timeline:form.timeline.filter((_,j)=>j!==i)}))}</div>)}
         {addBtn(()=>setForm({...form,timeline:[...(form.timeline||[]),{date:'',text:''}]}),'+ เพิ่มเหตุการณ์')}
-        {sec('3. หาสาเหตุ — ถามทำไมต่อเนื่อง จนถึงสาเหตุราก','#92400e')}
+        {sec('3. หาสาเหตุ — ถามทำไมต่อเนื่อง จนถึงต้นเหตุจริงๆ','#92400e')}
         {(form.whys||[]).map((t,i)=><div key={i} style={{display:'flex',gap:8,marginBottom:6,alignItems:'center'}}>
           <span style={{fontSize:13,fontWeight:700,color:'#92400e',width:62,flex:'none'}}>ทำไมที่ {i+1}</span>
           <input style={{...inp,background:'#fffbeb'}} placeholder={i===0?'เช่น เสาเอียงเพราะอะไร':'แล้วทำไมถึงเป็นแบบนั้น'} value={t} onChange={e=>setArr('whys',i,e.target.value)}/>
           {delBtn(()=>setForm({...form,whys:form.whys.filter((_,j)=>j!==i)}))}</div>)}
         {(form.whys||[]).length<5&&addBtn(()=>setForm({...form,whys:[...(form.whys||[]),'']}),'+ เพิ่มข้อ "ทำไม"')}
-        <div style={{marginTop:10}}><label style={{...lbl,color:'#b91c1c'}}>🔎 สาเหตุราก (สรุปจากข้อด้านบน พร้อมหลักฐานที่ใช้ยืนยัน)</label><textarea style={{...inp,minHeight:80,background:'#fef2f2'}} value={form.cause||''} onChange={e=>setForm({...form,cause:e.target.value})}/></div>
+        <div style={{marginTop:10}}><label style={{...lbl,color:'#b91c1c'}}>🔎 ต้นเหตุจริงๆ (สรุปจากข้อด้านบน พร้อมหลักฐานที่ใช้ยืนยัน)</label><textarea style={{...inp,minHeight:80,background:'#fef2f2'}} value={form.cause||''} onChange={e=>setForm({...form,cause:e.target.value})}/></div>
         {sec('4. การแก้ไขเฉพาะหน้า','#1d4ed8')}
         <textarea style={{...inp,minHeight:90,background:'#eff6ff'}} placeholder="แก้ปัญหาหน้างานอย่างไร ใช้เวลาและต้นทุนเท่าไร" value={form.action||''} onChange={e=>setForm({...form,action:e.target.value})}/>
         <label style={{...lbl,color:'#166534',marginTop:10}}>🏁 ผลลัพธ์ (หลังแก้ไขแล้วเป็นอย่างไร ตัวเลข/หลักฐานยืนยัน)</label>
@@ -9317,7 +9317,7 @@ window.__dataReady.then(data => {
             </div></div>}
           {(whys.length>0||cur.cause)&&blk('🔎 หาสาเหตุ — ถามทำไมต่อเนื่อง','#92400e','#fffbeb',<div>
             {whys.map((t,i)=><div key={i} style={{display:'flex',gap:10,marginBottom:6,fontSize:15,lineHeight:1.55}}><b style={{color:'#92400e',flex:'none',width:64}}>ทำไมที่ {i+1}</b><span style={{color:'#1e293b'}}>{t}</span></div>)}
-            {cur.cause&&<div style={{marginTop:whys.length?10:0,padding:'10px 14px',background:'#fef2f2',borderRadius:8,borderLeft:'4px solid #b91c1c'}}><div style={{fontSize:13,fontWeight:800,color:'#b91c1c',marginBottom:2}}>สาเหตุราก</div>{txt(cur.cause)}</div>}</div>)}
+            {cur.cause&&<div style={{marginTop:whys.length?10:0,padding:'10px 14px',background:'#fef2f2',borderRadius:8,borderLeft:'4px solid #b91c1c'}}><div style={{fontSize:13,fontWeight:800,color:'#b91c1c',marginBottom:2}}>ต้นเหตุจริงๆ</div>{txt(cur.cause)}</div>}</div>)}
           {cur.action&&blk('🛠️ การแก้ไขเฉพาะหน้า','#1d4ed8','#eff6ff',txt(cur.action))}
           {cur.result&&blk('🏁 ผลลัพธ์','#166534','#f0fdf4',txt(cur.result))}
           {pv.length>0&&blk('🛡️ การป้องกันไม่ให้เกิดซ้ำ','#166534','#f0fdf4',<div style={{overflowX:'auto'}}><table style={{width:'100%',borderCollapse:'collapse',fontSize:14}}>
