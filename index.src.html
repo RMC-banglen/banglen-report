@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23j';
+var APP_VERSION='2026-12-23k';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9003,6 +9003,8 @@ window.__dataReady.then(data => {
   // ข้อมูลอยู่ในตาราง case_studies (supabase-case-studies.sql) · รูปเก็บใน bucket quality-images/casestudy/
   // ============================================================
   const CS_CATS=['อ่านสภาพดิน','อุปกรณ์และทีมตอก','รอยต่อเสา','เสาสั่งพิเศษ','รายงานและหลักฐาน','อื่นๆ'];
+  // ข้อสรุป "สิ่งที่ทีมต้องจำ" ท้ายไฟล์ PowerPoint ของแต่ละกลุ่ม (ตามไฟล์ของเจ้านาย)
+  const CS_TAKE={'อ่านสภาพดิน':['ดูดินให้เป็น','ดู boring log ไม่เป็น ให้ปรึกษาก่อน และนับ blow count 30 ฟุตตอนเริ่มงานทุกครั้ง'],'อุปกรณ์และทีมตอก':['เสาเฟล ดูให้ครบ','พิจารณาทั้งเสาเข็ม ดิน ทีมตอก และอุปกรณ์ส่งเสา'],'รอยต่อเสา':['คิดเรื่องรอยต่อแต่แรก','เสายาวควรเลือกเสาใหญ่ขึ้นหรือแจ้งความเสี่ยง และอย่าให้รอยเชื่อมอยู่ใกล้ผิวดิน'],'เสาสั่งพิเศษ':['เสาสั่งพิเศษ ต้องดูแบบ','ตรวจการเสริมเหล็กและลวด แล้วกำชับถึงคนตอก'],'รายงานและหลักฐาน':['Report ต้องตรงจริง','ระบุความลึกที่ลงจริง เก็บไว้เป็นหลักฐาน']};
   const CS_STATUS=['ปิดเคสแล้ว','กำลังแก้ไข','เฝ้าระวัง'];
   // ---------- ส่งออก PowerPoint (โหลดไลบรารีตอนกดปุ่มครั้งแรกเท่านั้น) ----------
   const csLoadPptx=()=>new Promise((res,rej)=>{
@@ -9014,108 +9016,127 @@ window.__dataReady.then(data => {
   const csImgData=url=>fetch(url).then(r=>r.blob()).then(b=>new Promise(res=>{const fr=new FileReader();
     fr.onload=()=>{const d=String(fr.result);const im=new Image();im.onload=()=>res({data:d.replace(/^data:/,''),w:im.width,h:im.height});im.onerror=()=>res(null);im.src=d;};
     fr.onerror=()=>res(null);fr.readAsDataURL(b);})).catch(()=>null);
-  async function csBuildDeck(cases,onProgress){
+  async function csBuildDeck(cases,onProgress,opts){
+    opts=opts||{};
     const Pptx=await csLoadPptx();
-    const p=new Pptx();p.layout='LAYOUT_WIDE';p.title='Case Study งานตอกเสาเข็ม';p.company='ร่วมมิตรคอนกรีต (บางเลน)';
-    const F='Tahoma',NAVY='1F3A5F',RED='B91C1C',GREY='64748B',INK='1E293B';
+    const p=new Pptx();p.layout='LAYOUT_WIDE';p.title='Case Study ปัญหาเสาเข็ม';p.company='ร่วมมิตรคอนกรีต (บางเลน)';
+    // สไตล์เดียวกับไฟล์ Case Study v3 ของเจ้านาย: ขาว + หัวข้อสรุปตัวใหญ่ + ป้ายกลุ่มสีส้ม + แถบบทเรียนสีเข้ม
+    const F='Tahoma',DARK='23282D',ORANGE='C0502D',GREEN='2E7D5B',RED='B03A2E',GREY='6B7280',PANEL='EEF1F4',TAN='C9A36B';
     const W=13.33;
     const n0=v=>Math.round(Number(v)||0).toLocaleString('th-TH');
     const fd=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?String(d):x.toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});};
     const dt=c=>c.period||fd(c.case_date);
-    const cut=(t,n)=>{t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t;};
-    const fsz=(t,big,mid,small)=>{const l=String(t||'').length;return l>520?small:l>260?mid:big;};
-    const base=(title,sub)=>{const s=p.addSlide();s.background={color:'F8FAFC'};
-      s.addShape(p.ShapeType.rect,{x:0,y:0,w:W,h:0.95,fill:{color:NAVY},line:{color:NAVY}});
-      s.addText(cut(title,70),{x:0.4,y:0.1,w:sub?9.2:12.5,h:0.75,fontFace:F,fontSize:22,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});
-      if(sub)s.addText(sub,{x:9.7,y:0.1,w:3.3,h:0.75,fontFace:F,fontSize:13,color:'CBD5E1',align:'right',valign:'middle'});
-      s.addText('RMC บางเลน · Case Study งานตอกเสาเข็ม',{x:0.4,y:7.08,w:8,h:0.3,fontFace:F,fontSize:10,color:'94A3B8'});
-      s.slideNumber={x:12.4,y:7.08,fontFace:F,fontSize:10,color:'94A3B8'};
+    const cut=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n-1)+'…':t;};
+    const total=cases.length,multi=total>1;
+    const gOrder=[...new Set(cases.map(c=>c.category||'อื่นๆ'))].sort((a,b)=>{const ia=CS_CATS.indexOf(a),ib=CS_CATS.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib);});
+    const gNo=c=>gOrder.indexOf(c.category||'อื่นๆ')+1;
+    const kickerOf=c=>'กลุ่ม '+gNo(c)+': '+(c.category||'อื่นๆ')+(c.seq!=null?'  |  เคส '+c.seq:'');
+    const page=(kicker,title,size)=>{const s=p.addSlide();s.background={color:'FFFFFF'};
+      s.slideNumber={x:12.45,y:7.0,fontFace:F,fontSize:11,color:'8A94A0'};
+      s.addText(kicker,{x:0.6,y:0.32,w:12.1,h:0.35,fontFace:F,fontSize:14,bold:true,color:ORANGE});
+      const l=String(title||'').length;
+      s.addText(title,{x:0.6,y:0.68,w:12.1,h:0.95,fontFace:F,fontSize:size||(l>70?22:l>48?26:30),bold:true,color:DARK,valign:'middle',fit:'shrink'});
       return s;};
-    const box=(s,x,y,w,h,head,body,color,bg,size)=>{
-      s.addShape(p.ShapeType.rect,{x,y,w,h,fill:{color:bg},line:{color:bg}});
-      s.addShape(p.ShapeType.rect,{x,y,w:0.09,h,fill:{color},line:{color}});
-      s.addText(head,{x:x+0.2,y:y+0.05,w:w-0.3,h:0.38,fontFace:F,fontSize:15,bold:true,color,valign:'middle'});
-      s.addText(body||'—',{x:x+0.2,y:y+0.45,w:w-0.3,h:h-0.5,fontFace:F,fontSize:size||fsz(body,15,13,11),color:INK,valign:'top',fit:'shrink'});};
+    const place=(s,im,x,y,w,h)=>{const r=Math.min(w/im.w,h/im.h),iw=im.w*r,ih=im.h*r;s.addImage({data:im.data,x:x+(w-iw)/2,y:y+(h-ih)/2,w:iw,h:ih});};
     // --- หน้าปก
-    {const s=p.addSlide();s.background={color:NAVY};
-      s.addText('Case Study',{x:0.8,y:1.7,w:11.5,h:0.7,fontFace:F,fontSize:22,color:'93C5FD',bold:true});
-      s.addText('งานตอกเสาเข็ม',{x:0.8,y:2.3,w:11.5,h:1.3,fontFace:F,fontSize:54,bold:true,color:'FFFFFF'});
-      s.addText('ปัญหา · สาเหตุ · การแก้ไข · บทเรียน จากเคสจริงหน้างาน',{x:0.8,y:3.7,w:11.5,h:0.6,fontFace:F,fontSize:20,color:'E2E8F0'});
-      s.addText(cases.length+' เรื่อง · ร่วมมิตรคอนกรีต (บางเลน) จำกัด · จัดทำ '+fd(new Date()),{x:0.8,y:6.2,w:11.5,h:0.5,fontFace:F,fontSize:15,color:'94A3B8'});}
-    // --- สรุปทุกเรื่อง
-    {const per=9;const tot=cases.reduce((a,c)=>a+(Number(c.damage_amount)||0),0);
-      for(let i=0;i<cases.length;i+=per){const part=cases.slice(i,i+per);
-        const s=base('สรุปทุกเรื่อง',cases.length>per?'หน้า '+(i/per+1)+'/'+Math.ceil(cases.length/per):'');
-        const hd={bold:true,color:'FFFFFF',fill:{color:NAVY},fontFace:F,fontSize:13,valign:'middle'};
-        const rows=[[{text:'#',options:hd},{text:'เรื่อง',options:hd},{text:'วันที่',options:hd},{text:'หมวด',options:hd},{text:'ความเสียหาย (บาท)',options:{...hd,align:'right'}},{text:'สถานะ',options:hd}]];
-        part.forEach((c,j)=>rows.push([String(c.seq||i+j+1),cut(c.title,48),dt(c),c.category||'',{text:c.damage_amount!=null?n0(c.damage_amount):'—',options:{align:'right'}},c.status||'']));
-        s.addTable(rows,{x:0.4,y:1.2,w:12.5,colW:[0.5,5.0,1.5,2.1,2.0,1.4],fontFace:F,fontSize:12.5,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},rowH:0.5,valign:'middle'});
-        if(i+per>=cases.length)s.addText('รวมความเสียหายทุกเรื่อง  '+n0(tot)+'  บาท',{x:0.4,y:6.5,w:12.5,h:0.45,fontFace:F,fontSize:18,bold:true,color:RED,align:'right'});}}
-    // --- แต่ละเรื่อง
-    let done=0;
-    for(const c of cases){
-      onProgress&&onProgress('กำลังสร้างเรื่อง '+(done+1)+'/'+cases.length+' …');
-      const meta=[['ช่วงเวลา',dt(c)],['งาน',c.customer],['พื้นที่',c.site],['ข้อมูลเสา',c.spec],['ฝ่ายที่เกี่ยวข้อง',c.involved]].filter(x=>x[1]);
-      // A: ภาพรวม
-      {const s=base(c.title,(c.seq?'เคส '+c.seq+' · ':'')+(c.category||''));
-        const kp=[['มูลค่าความเสียหาย',c.damage_amount!=null?n0(c.damage_amount)+' บาท':null,'B91C1C','FEF2F2'],['ค่าใช้จ่ายแก้ไข',c.fix_cost!=null?n0(c.fix_cost)+' บาท':null,'92400E','FFFBEB'],['เวลาที่เสียไป',c.lost_days!=null?c.lost_days+' วัน':null,'1D4ED8','EFF6FF'],['สถานะ',c.status,'166534','F0FDF4']].filter(k=>k[1]);
-        const kw=(W-0.8-(kp.length-1)*0.2)/Math.max(kp.length,1);
-        kp.forEach((k,i)=>{const x=0.4+i*(kw+0.2);s.addShape(p.ShapeType.rect,{x,y:1.2,w:kw,h:1.15,fill:{color:k[3]},line:{color:k[3]}});
-          s.addText(k[0],{x:x+0.15,y:1.25,w:kw-0.3,h:0.35,fontFace:F,fontSize:12.5,color:k[2]});
-          s.addText(k[1],{x:x+0.15,y:1.6,w:kw-0.3,h:0.65,fontFace:F,fontSize:k[0]==='สถานะ'?20:26,bold:true,color:k[2],valign:'middle',fit:'shrink'});});
-        const mw=(W-0.8-(meta.length-1)*0.15)/Math.max(meta.length,1);
-        meta.forEach((m,i)=>{const x=0.4+i*(mw+0.15);s.addText([{text:m[0]+'  ',options:{fontSize:11,color:GREY}},{text:m[1],options:{fontSize:14,bold:true,color:INK}}],{x,y:2.5,w:mw,h:0.45,fontFace:F,valign:'middle',fit:'shrink'});});
-        if(c.summary)box(s,0.4,3.1,W-0.8,1.2,'สรุปสั้น',c.summary,NAVY,'EEF2F7',fsz(c.summary,16,14,12));
-        box(s,0.4,c.summary?4.45:3.1,W-0.8,(c.summary?2.45:3.8)-(c.source?0.25:0),'เกิดอะไรขึ้น',c.problem,'B91C1C','FEF2F2');
-        if(c.source)s.addText('ที่มา: '+cut(c.source,160),{x:0.4,y:6.78,w:W-0.8,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});}
-      // B: ไทม์ไลน์ + ถามทำไม + สาเหตุราก
-      const tl=(c.timeline||[]).filter(t=>t&&t.text),why=(c.whys||[]).filter(Boolean);
-      if(tl.length||why.length||c.cause){const s=base(cut(c.title,56),'ไทม์ไลน์และสาเหตุ');
-        const lw=(tl.length&&(why.length||c.cause))?6.0:W-0.8;
-        if(tl.length){s.addText('ไทม์ไลน์เหตุการณ์',{x:0.4,y:1.15,w:lw,h:0.4,fontFace:F,fontSize:16,bold:true,color:NAVY});
-          const rows=tl.slice(0,10).map(t=>[{text:fd(t.date)||'—',options:{bold:true,color:NAVY}},cut(t.text,tl.length>7?90:140)]);
-          s.addTable(rows,{x:0.4,y:1.6,w:lw,colW:[1.5,lw-1.5],fontFace:F,fontSize:tl.length>7?11:13,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},valign:'middle',fill:{color:'FFFFFF'}});}
-        if(why.length||c.cause){const x0=tl.length?6.7:0.4,w0=tl.length?W-0.4-x0:W-0.8;
-          s.addText('หาสาเหตุ — ถามทำไมต่อเนื่อง',{x:x0,y:1.15,w:w0,h:0.4,fontFace:F,fontSize:16,bold:true,color:'92400E'});
-          const wh=why.slice(0,5);const hh=Math.min(0.62,3.6/Math.max(wh.length,1));
-          wh.forEach((t,i)=>{s.addShape(p.ShapeType.rect,{x:x0,y:1.6+i*(hh+0.06),w:w0,h:hh,fill:{color:'FFFBEB'},line:{color:'FDE68A'}});
-            s.addText([{text:'ทำไมที่ '+(i+1)+'  ',options:{bold:true,color:'92400E'}},{text:cut(t,110),options:{color:INK}}],{x:x0+0.12,y:1.6+i*(hh+0.06),w:w0-0.2,h:hh,fontFace:F,fontSize:12,valign:'middle',fit:'shrink'});});
-          if(c.cause){const y0=1.6+wh.length*(hh+0.06)+0.1;box(s,x0,y0,w0,Math.max(1.2,6.9-y0),(why.length?'สาเหตุราก':'วิเคราะห์ / สาเหตุ'),c.cause,'B91C1C','FEF2F2',fsz(c.cause,14,12,11));}}}
-      // C: แก้ไข + ป้องกัน + บทเรียน
-      const pv=(c.prevention||[]).filter(x=>x&&x.text);
-      if(c.action||c.result||pv.length||c.lesson){const s=base(cut(c.title,56),'การแก้ไข ผลลัพธ์ บทเรียน');
-        const topH=c.lesson?4.0:5.7;
-        const lw2=pv.length?5.2:W-0.8;
-        if(c.action&&c.result){box(s,0.4,1.2,lw2,topH*0.55,'การแก้ไขเฉพาะหน้า',c.action,'1D4ED8','EFF6FF',fsz(c.action,14,12,10.5));box(s,0.4,1.2+topH*0.55+0.1,lw2,topH*0.45-0.1,'ผลลัพธ์',c.result,'166534','F0FDF4',fsz(c.result,14,12,10.5));}
-        else if(c.action)box(s,0.4,1.2,lw2,topH,'การแก้ไขเฉพาะหน้า',c.action,'1D4ED8','EFF6FF',fsz(c.action,15,13,11));
-        else if(c.result)box(s,0.4,1.2,lw2,topH,'ผลลัพธ์',c.result,'166534','F0FDF4',fsz(c.result,15,13,11));
-        if(pv.length){const x0=(c.action||c.result)?5.8:0.4,w0=W-0.4-x0;
-          s.addText('การป้องกันไม่ให้เกิดซ้ำ',{x:x0,y:1.15,w:w0,h:0.4,fontFace:F,fontSize:16,bold:true,color:'166534'});
-          const hd={bold:true,color:'FFFFFF',fill:{color:'166534'},fontFace:F,fontSize:11.5};
-          const rows=[[{text:'มาตรการ',options:hd},{text:'ผู้รับผิดชอบ',options:hd},{text:'กำหนดเสร็จ',options:hd},{text:'สถานะ',options:hd}]];
-          pv.slice(0,8).forEach(x=>rows.push([cut(x.text,80),x.owner||'—',x.due?fd(x.due):'—',{text:x.done?'✔ เสร็จแล้ว':'ดำเนินการ',options:{color:x.done?'166534':'B45309',bold:true}}]));
-          s.addTable(rows,{x:x0,y:1.6,w:w0,colW:[w0-4.1,1.5,1.4,1.2],fontFace:F,fontSize:11.5,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},valign:'middle',fill:{color:'FFFFFF'}});}
-        if(c.lesson)box(s,0.4,c.action||c.result||pv.length?5.35:1.2,W-0.8,c.action||c.result||pv.length?1.6:5.7,'บทเรียน / ข้อเสนอแนะ',c.lesson,'166534','F0FDF4',fsz(c.lesson,15,13,11));}
-      // D: รูป (4 รูป/หน้า)
-      const imgs=c.images||[];const caps=c.captions||{};
-      for(let i=0;i<imgs.length;i+=4){const grp=imgs.slice(i,i+4);
-        const s=base(cut(c.title,56),'รูปประกอบ'+(imgs.length>4?' '+(i/4+1)+'/'+Math.ceil(imgs.length/4):''));
-        const cw=(W-0.8-0.3)/2,ch=2.4;
-        for(let j=0;j<grp.length;j++){
-          const x=0.4+(j%2)*(cw+0.3),y=1.15+Math.floor(j/2)*(ch+0.5);
-          s.addShape(p.ShapeType.rect,{x,y,w:cw,h:ch,fill:{color:'E2E8F0'},line:{color:'E2E8F0'}});
-          const im=await csImgData(grp[j]);
-          if(im){const r=Math.min(cw/im.w,ch/im.h),iw=im.w*r,ih=im.h*r;s.addImage({data:im.data,x:x+(cw-iw)/2,y:y+(ch-ih)/2,w:iw,h:ih});}
-          if(caps[grp[j]])s.addText(cut(caps[grp[j]],90),{x,y:y+ch+0.03,w:cw,h:0.42,fontFace:F,fontSize:12,color:'475569',valign:'top',fit:'shrink'});}}
-      done++;
-    }
-    // --- สรุปบทเรียนทุกเรื่อง
-    const ls=cases.filter(c=>c.lesson);
-    for(let i=0;i<ls.length;i+=5){const part=ls.slice(i,i+5);const s=base('สรุปบทเรียนจากทุกเรื่อง',ls.length>5?'หน้า '+(i/5+1)+'/'+Math.ceil(ls.length/5):'');
-      const hd={bold:true,color:'FFFFFF',fill:{color:'166534'},fontFace:F,fontSize:13};
-      const rows=[[{text:'เรื่อง',options:hd},{text:'บทเรียน',options:hd}]];
-      part.forEach(c=>rows.push([{text:cut(c.title,45),options:{bold:true}},cut(c.lesson,230)]));
-      s.addTable(rows,{x:0.4,y:1.2,w:12.5,colW:[3.8,8.7],fontFace:F,fontSize:12.5,color:INK,border:{type:'solid',color:'E2E8F0',pt:0.75},valign:'middle',fill:{color:'FFFFFF'}});}
+    {const s=p.addSlide();s.background={color:DARK};
+      [[9.6,1.6,'8A929B'],[10.2,2.1,'8A929B'],[10.8,1.3,ORANGE],[11.4,1.9,'8A929B'],[12.0,1.5,'8A929B']].forEach(b=>s.addShape(p.ShapeType.rect,{x:b[0],y:0,w:0.3,h:b[1],fill:{color:b[2]},line:{color:b[2]}}));
+      s.addText('Case Study ปัญหาเสาเข็ม',{x:0.8,y:2.6,w:11.8,h:1.1,fontFace:F,fontSize:46,bold:true,color:'FFFFFF',valign:'middle'});
+      s.addText(total+' งานจริงของบริษัท: เกิดอะไรขึ้น แก้อย่างไร และได้เรียนรู้อะไร',{x:0.8,y:3.75,w:11.8,h:0.6,fontFace:F,fontSize:20,color:'FFFFFF'});
+      s.addText([{text:'Ruam Mitr Concrete',options:{fontSize:15,color:TAN}},{text:'   |   ',options:{fontSize:15,color:TAN}},{text:'สำหรับทีมภายใน',options:{fontSize:12,color:TAN}}],{x:0.8,y:6.4,w:11,h:0.4,fontFace:F});}
+    // --- ภาพรวม (กลุ่ม / เคส / งาน / ปัญหา)
+    if(multi){const per=10;let chunk=[],cnt=0;const chunks=[];
+      gOrder.forEach(g=>{const cs=cases.filter(c=>(c.category||'อื่นๆ')===g);if(cnt+cs.length>per&&chunk.length){chunks.push(chunk);chunk=[];cnt=0;}chunk.push([g,cs]);cnt+=cs.length;});
+      if(chunk.length)chunks.push(chunk);
+      chunks.forEach((ch,ci)=>{
+        const s=page('ภาพรวม',total+' เคส แบ่งเป็น '+gOrder.length+' กลุ่มปัญหา'+(chunks.length>1?' ('+(ci+1)+'/'+chunks.length+')':''));
+        const hd={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:14,valign:'middle'};
+        const rows=[[{text:'กลุ่ม',options:hd},{text:'เคส',options:{...hd,align:'center'}},{text:'งาน',options:hd},{text:'ปัญหา',options:hd}]];
+        ch.forEach(([g,cs],gi)=>{const fill=(gOrder.indexOf(g)%2===0)?PANEL:'FFFFFF';
+          cs.forEach((c,i)=>{const r=[];
+            if(i===0)r.push({text:g,options:{rowspan:cs.length,bold:true,valign:'middle',fill:{color:fill},color:DARK}});
+            r.push({text:String(c.seq!=null?c.seq:''),options:{bold:true,align:'center',color:ORANGE,fill:{color:fill}}});
+            r.push({text:cut(c.customer||c.title,28),options:{bold:true,color:DARK,fill:{color:fill}}});
+            r.push({text:cut((c.problem||c.summary||'').split('\n')[0],52),options:{color:DARK,fill:{color:fill}}});
+            rows.push(r);});});
+        s.addTable(rows,{x:0.6,y:1.85,w:12.1,colW:[2.6,0.9,2.9,5.7],fontFace:F,fontSize:13,color:DARK,valign:'middle',rowH:0.42,border:{type:'none'}});});}
+    // --- แต่ละเคส
+    const makeSlides=async(c,idx)=>{
+      onProgress&&onProgress('กำลังสร้างเคส '+(idx+1)+'/'+total+' …');
+      const imgs=(c.images||[]),caps=c.captions||{};
+      const rows=[];
+      if(c.problem)rows.push(['ปัญหา',c.problem,RED]);
+      const why=(c.whys||[]).filter(Boolean).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w);
+      const cause=[...why,c.cause].filter(Boolean).join('\n');
+      if(cause)rows.push(['สาเหตุ',cause,ORANGE]);
+      if(c.action)rows.push(['แก้ไข',c.action,ORANGE]);
+      if(c.result)rows.push(['ผล',c.result,GREEN]);
+      const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
+      if(money)rows.push(['ผลกระทบ',money,RED]);
+      const showImgs=imgs.length>0&&imgs.length<=2;
+      const meta=[c.customer,c.site,dt(c),c.spec].filter(Boolean).join('   |   ');
+      const s=page(kickerOf(c),c.title);
+      if(meta)s.addText(meta,{x:0.6,y:1.66,w:12.1,h:0.32,fontFace:F,fontSize:12.5,color:GREY});
+      const tw=showImgs?6.35:12.1;
+      const chars=rows.reduce((a,r)=>a+String(r[1]).length,0)*(showImgs?1.9:1);
+      const fs=chars<420?17:chars<640?15:chars<900?13:11.5;
+      if(rows.length){
+        const trs=rows.map(r=>[{text:r[0],options:{bold:true,color:r[2],fontSize:fs+1}},{text:r[1],options:{color:DARK}}]);
+        s.addTable(trs,{x:0.6,y:2.1,w:tw,colW:[1.4,tw-1.4],fontFace:F,fontSize:fs,valign:'top',border:{type:'none'}});}
+      if(showImgs){const px=7.2,pw=5.5,ph=3.85;
+        s.addShape(p.ShapeType.rect,{x:px,y:2.05,w:pw,h:ph,fill:{color:PANEL},line:{color:PANEL}});
+        const hh=imgs.length===2?ph/2:ph;
+        for(let i=0;i<imgs.length;i++){const im=await csImgData(imgs[i]);const y=2.05+i*hh;
+          if(im)place(s,im,px+0.1,y+0.08,pw-0.2,hh-(caps[imgs[i]]?0.5:0.16));
+          if(caps[imgs[i]])s.addText(cut(caps[imgs[i]],60),{x:px+0.1,y:y+hh-0.42,w:pw-0.2,h:0.34,fontFace:F,fontSize:11,color:GREY,align:'center'});}}
+      if(c.lesson){const L='บทเรียน:  '+c.lesson;
+        s.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
+        s.addText(L,{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:L.length>120?13:L.length>80?15:17,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});}
+      if(c.source)s.addText('ที่มา: '+cut(c.source,170),{x:0.6,y:c.lesson?6.88:6.55,w:11.6,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});
+      // รายละเอียดเพิ่มเติม: ไทม์ไลน์ + แผนป้องกัน
+      const tl=(c.timeline||[]).filter(t=>t&&t.text),pv=(c.prevention||[]).filter(x=>x&&x.text);
+      if(tl.length||pv.length){const s2=page('เคส '+(c.seq!=null?c.seq:'')+'  |  รายละเอียดเพิ่มเติม',cut(c.title,80));
+        const both=tl.length&&pv.length;const lw=both?5.4:12.1;
+        if(tl.length){s2.addText('ไทม์ไลน์เหตุการณ์',{x:0.6,y:1.8,w:lw,h:0.4,fontFace:F,fontSize:16,bold:true,color:ORANGE});
+          s2.addTable(tl.slice(0,10).map(t=>[{text:fd(t.date)||'—',options:{bold:true,color:DARK}},cut(t.text,150)]),{x:0.6,y:2.25,w:lw,colW:[1.5,lw-1.5],fontFace:F,fontSize:tl.length>7?12:14,color:DARK,valign:'top',border:{type:'solid',color:'E2E5E9',pt:0.75}});}
+        if(pv.length){const x0=both?6.3:0.6,w0=both?6.4:12.1;s2.addText('การป้องกันไม่ให้เกิดซ้ำ',{x:x0,y:1.8,w:w0,h:0.4,fontFace:F,fontSize:16,bold:true,color:GREEN});
+          const h2={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:12.5};
+          const rr=[[{text:'มาตรการ',options:h2},{text:'ผู้รับผิดชอบ',options:h2},{text:'กำหนดเสร็จ',options:h2},{text:'สถานะ',options:h2}]];
+          pv.slice(0,8).forEach(x=>rr.push([cut(x.text,90),x.owner||'—',x.due?fd(x.due):'—',{text:x.done?'✔ เสร็จแล้ว':'ดำเนินการ',options:{bold:true,color:x.done?GREEN:'B45309'}}]));
+          s2.addTable(rr,{x:x0,y:2.25,w:w0,colW:[w0-4.2,1.5,1.4,1.3],fontFace:F,fontSize:12.5,color:DARK,valign:'middle',border:{type:'solid',color:'E2E5E9',pt:0.75}});}}
+      // หลักฐานประกอบ (รูปตั้งแต่ 3 รูปขึ้นไป): 3 รูปต่อสไลด์ พร้อมคำบรรยาย
+      if(imgs.length>2){for(let i=0;i<imgs.length;i+=3){const grp=imgs.slice(i,i+3);
+          const s3=page('เคส '+(c.seq!=null?c.seq:'')+'  |  หลักฐานประกอบ'+(imgs.length>3?' ('+(i/3+1)+'/'+Math.ceil(imgs.length/3)+')':''),cut(c.title,80));
+          const cw=(12.1-0.3*(grp.length-1))/grp.length;
+          for(let j=0;j<grp.length;j++){const x=0.6+j*(cw+0.3);
+            s3.addShape(p.ShapeType.rect,{x,y:1.85,w:cw,h:4.35,fill:{color:PANEL},line:{color:PANEL}});
+            const im=await csImgData(grp[j]);if(im)place(s3,im,x+0.08,1.93,cw-0.16,4.2);
+            if(caps[grp[j]])s3.addText(cut(caps[grp[j]],80),{x,y:6.3,w:cw,h:0.5,fontFace:F,fontSize:12,color:GREY,align:'center',valign:'top',fit:'shrink'});}}}
+    };
+    // เรียงตามกลุ่ม แล้วตามเลขเคส
+    const sorted=[...cases].sort((a,b)=>(gNo(a)-gNo(b))||((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq)));
+    const cmp=(opts.compareIds||[]).map(id=>sorted.find(c=>c.id===id)).filter(Boolean);
+    const cmpLast=cmp.length>=2?cmp.map(c=>sorted.indexOf(c)).sort((a,b)=>a-b).pop():-1;
+    for(let i=0;i<sorted.length;i++){
+      await makeSlides(sorted[i],i);
+      if(i===cmpLast){const s=page('เทียบเคส '+cmp.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส '),'อาการคล้ายกัน แต่สาเหตุและทางแก้ต่างกัน',28);
+        const hd={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:16,align:'center',valign:'middle'};
+        const lab=t=>({text:t,options:{bold:true,color:GREY,fontSize:14}});
+        const line=(t,fn)=>[lab(t),...cmp.map(c=>({text:cut(fn(c)||'—',150),options:{align:'center',color:DARK,fontSize:14}}))];
+        const rr=[[{text:'',options:hd},...cmp.map(c=>({text:c.customer||c.title,options:hd}))],
+          line('ปัญหา',c=>(c.problem||'').split('\n')[0]),line('สาเหตุ',c=>[...(c.whys||[]).filter(Boolean),c.cause].filter(Boolean).join(' → ')),line('แก้ไข',c=>c.action),line('ผล',c=>c.result)];
+        s.addTable(rr,{x:0.6,y:1.85,w:12.1,colW:[1.6,...cmp.map(()=> (12.1-1.6)/cmp.length)],fontFace:F,valign:'middle',border:{type:'solid',color:'E2E5E9',pt:0.75}});}}
+    // --- สรุป: สิ่งที่ทีมต้องจำ
+    if(multi){
+      let tk=(opts.takeaways||[]).filter(t=>t&&(t.title||t.body));
+      if(!tk.length)tk=gOrder.map(g=>CS_TAKE[g]?{title:CS_TAKE[g][0],body:CS_TAKE[g][1]}:{title:g,body:cut(cases.filter(c=>(c.category||'อื่นๆ')===g&&c.lesson).map(c=>c.lesson).join(' · '),130)}).filter(t=>t.body);
+      for(let i=0;i<tk.length;i+=6){const part=tk.slice(i,i+6);
+        const s=page('สรุป','สิ่งที่ทีมต้องจำจาก '+total+' เคสนี้'+(tk.length>6?' ('+(i/6+1)+'/'+Math.ceil(tk.length/6)+')':''));
+        part.forEach((t,j)=>{const y=1.95+j*0.82;
+          s.addShape(p.ShapeType.ellipse,{x:0.7,y,w:0.62,h:0.62,fill:{color:ORANGE},line:{color:ORANGE}});
+          s.addText(String(i+j+1),{x:0.7,y,w:0.62,h:0.62,fontFace:F,fontSize:15,bold:true,color:'FFFFFF',align:'center',valign:'middle'});
+          s.addText(cut(t.title,40),{x:1.6,y:y-0.02,w:3.9,h:0.66,fontFace:F,fontSize:20,bold:true,color:DARK,valign:'middle',fit:'shrink'});
+          s.addText(cut(t.body,150),{x:5.6,y:y-0.02,w:7.1,h:0.66,fontFace:F,fontSize:14,color:DARK,valign:'middle',fit:'shrink'});});}}
     return p;
   }
   function CaseStudyTab({currentUser}){
@@ -9178,7 +9199,7 @@ window.__dataReady.then(data => {
       setOpenId(null);load();};
     const exportPptx=async cases=>{
       if(!cases.length){alert('ยังไม่มีเรื่องให้ส่งออก');return;}
-      try{setExp('กำลังเตรียมไฟล์ …');const p=await csBuildDeck(cases,setExp);setExp('กำลังบันทึกไฟล์ …');
+      try{setExp('กำลังเตรียมไฟล์ …');const c23=cases.filter(c=>c.seq===2||c.seq===3);const p=await csBuildDeck(cases,setExp,{compareIds:(cmpSel.length>=2?cmpSel:(c23.length===2?c23.map(c=>c.id):[]))});setExp('กำลังบันทึกไฟล์ …');
         await p.writeFile({fileName:'CaseStudy_งานตอกเสาเข็ม_'+new Date().toISOString().slice(0,10)+(cases.length===1?'_'+cases[0].title.slice(0,20):'')+'.pptx'});
       }catch(e){alert('ส่งออก PowerPoint ไม่สำเร็จ: '+e.message);}
       setExp('');};
