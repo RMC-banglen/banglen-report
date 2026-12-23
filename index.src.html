@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23f';
+var APP_VERSION='2026-12-23g';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4292,7 +4292,7 @@ window.__dataReady.then(data => {
         const canDrillSummary = isAdmin||tp['dmg_cause']!==false;
         const drillSummary = (row,col) => {
           if(!canDrillSummary || (row.panel?ps.colAmtP(row.fn,col):colAmt(row.fn,col))<=0) return;
-          setDmgModalCtx({row,col});
+          setDmgModalCtx({row,col,sale:colSales(col)});
         };
 
         return <ChartCard title="ตารางสรุปความเสียหายรายเดือน" subtitle={`มูลค่า (บาท) และ % เทียบยอดขาย${canDrillSummary?' — คลิกตัวเลขในแถวรายการเพื่อดูรายละเอียด':''}`} span="full">
@@ -4393,7 +4393,7 @@ window.__dataReady.then(data => {
         modalItems.forEach(r => { if(row.fn(r.cause)){ const c=r.cause||'ไม่ระบุ'; matches[c]=(matches[c]||0)+(r.amount||0); } });
         const arr = Object.entries(matches).sort((a,b)=>b[1]-a[1]);
         const causeLabel = arr.length?arr[0][0]:row.label;
-        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} failItems={row.isFail?modalItems.filter(r=>row.fn(r.cause)):null} failScope={col.label} failSale={colSales(col)} onClose={()=>setDmgModalCtx(null)}/>;
+        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} failItems={row.isFail?modalItems.filter(r=>row.fn(r.cause)):null} failScope={col.label} failSale={dmgModalCtx.sale} onClose={()=>setDmgModalCtx(null)}/>;
       })()}
 
       {/* Damage view — มูลค่าเสียหาย จากมาก→น้อย + ลูกค้า คลิกดูรายละเอียด */}
