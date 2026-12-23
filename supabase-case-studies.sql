@@ -48,3 +48,7 @@ alter table case_studies add column if not exists source text;
 
 -- บรรทัดสรุปปัญหาสั้นๆ ใช้ในตารางภาพรวม (แดชบอร์ด + PowerPoint)
 alter table case_studies add column if not exists brief text;
+
+-- หัวข้อ/ข้อความรายแถวตามไฟล์เจ้านาย (ปัญหา, วิเคราะห์, ลองแล้ว, หลุมแรก ...) และหน้าเพิ่ม (หัวเรื่อง + ภาพเต็มหน้า + แถบสรุป)
+alter table case_studies add column if not exists rows  jsonb;
+alter table case_studies add column if not exists pages jsonb;

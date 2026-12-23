@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23t';
+var APP_VERSION='2026-12-23u';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9067,12 +9067,14 @@ window.__dataReady.then(data => {
       onProgress&&onProgress('กำลังสร้างเคส '+(idx+1)+'/'+total+' …');
       const imgs=(c.images||[]),caps=c.captions||{};
       const rows=[];
-      if(c.problem)rows.push(['ปัญหา',c.problem,RED]);
+      const customRows=(c.rows||[]).filter(r=>r&&r.k&&r.v);
+      customRows.forEach(r=>rows.push([r.k,r.v,/^ปัญหา/.test(r.k)?RED:/^(ผล|คำตอบ)/.test(r.k)?GREEN:ORANGE]));
+      if(!customRows.length&&c.problem)rows.push(['ปัญหา',c.problem,RED]);
       const why=(c.whys||[]).filter(Boolean).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w);
       const cause=[...why,c.cause].filter(Boolean).join('\n');
-      if(cause)rows.push(['สาเหตุ',cause,ORANGE]);
+      if(!customRows.length){if(cause)rows.push(['สาเหตุ',cause,ORANGE]);
       if(c.action)rows.push(['แก้ไข',c.action,ORANGE]);
-      if(c.result)rows.push(['ผล',c.result,GREEN]);
+      if(c.result)rows.push(['ผล',c.result,GREEN]);}
       const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
       if(money)rows.push(['ผลกระทบ',money,RED]);
       const pImgs=imgs.length<=2?imgs:imgs.slice(0,1),rImgs=imgs.length<=2?[]:imgs.slice(1);const showImgs=pImgs.length>0;
@@ -9095,6 +9097,12 @@ window.__dataReady.then(data => {
         s.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
         s.addText(L,{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:L.length>120?13:L.length>80?15:17,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});}
       if(c.source)s.addText('ที่มา: '+cut(c.source,170),{x:0.6,y:c.lesson?6.88:6.55,w:11.6,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});
+      // หน้าเพิ่มตามไฟล์เจ้านาย (หัวเรื่อง + ภาพเต็มหน้า + แถบสรุป)
+      for(const pg of (c.pages||[])){if(!pg||!(pg.title||pg.image))continue;
+        const sp=page(kickerOf(c),pg.title||'',pg.title&&pg.title.length>46?24:28);
+        if(pg.image){const im=await csImgData(pg.image);if(im)place(sp,im,0.6,1.75,12.1,pg.bar?4.3:4.9);}
+        if(pg.bar){sp.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
+          sp.addText(pg.bar,{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:pg.bar.length>90?14:17,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});}}
       // รายละเอียดเพิ่มเติม: ไทม์ไลน์ + แผนป้องกัน
       const tl=(c.timeline||[]).filter(t=>t&&t.text),pv=(c.prevention||[]).filter(x=>x&&x.text);
       if(tl.length||pv.length){const s2=page('เคส '+(c.seq!=null?c.seq:'')+'  |  รายละเอียดเพิ่มเติม',cut(c.title,80));
@@ -9121,7 +9129,21 @@ window.__dataReady.then(data => {
     const cmpLast=cmp.length>=2?cmp.map(c=>sorted.indexOf(c)).sort((a,b)=>a-b).pop():-1;
     for(let i=0;i<sorted.length;i++){
       await makeSlides(sorted[i],i);
-      if(i===cmpLast){const s=page('เทียบเคส '+cmp.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส '),'อาการคล้ายกัน แต่สาเหตุและทางแก้ต่างกัน',28);
+      if(i===cmpLast&&cmp.length===2&&cmp.map(c=>c.seq).sort().join()==='2,4'){
+        const s=page('เทียบเคส 2 กับเคส 4','อาการเดียวกัน แต่สาเหตุคนละเรื่อง',30);
+        const hd={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:18,align:'center',valign:'middle'};
+        const lab=t=>({text:t,options:{bold:true,color:'5B6572',fontSize:17,valign:'middle'}});
+        const ct=(t,o)=>({text:t,options:{align:'center',valign:'middle',color:DARK,fontSize:17,...(o||{})}});
+        const c2=cmp.find(c=>c.seq===2),c4=cmp.find(c=>c.seq===4);
+        const rr=[[{text:'',options:{fill:{color:'FFFFFF'}}},{text:csShortName(c2),options:hd},{text:csShortName(c4),options:hd}],
+          [lab('อาการ'),ct('เสาเฟลเยอะ'),ct('เสาเฟลเยอะ')],
+          [lab('จุดที่ใช้แยกสาเหตุ'),ct('Blow count สูงราว 2 เท่า'),ct('เฟลเยอะที่ปั้นจั่นตัวเดียว')],
+          [lab('สาเหตุ'),ct('ดินแข็ง',{bold:true,color:ORANGE,fontSize:26}),ct('ทีมตอก',{bold:true,color:ORANGE,fontSize:26})],
+          [lab('เพิ่ม strength'),ct('✓  หาย',{bold:true,color:GREEN,fontSize:20}),ct('✕  ยังเฟล',{bold:true,color:RED,fontSize:20})]];
+        s.addTable(rr,{x:0.6,y:1.65,w:12.1,colW:[3.0,4.55,4.55],rowH:[0.62,0.7,0.7,0.8,0.7],fontFace:F,border:{type:'solid',color:'E8EAED',pt:0.75}});
+        s.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
+        s.addText('เสาเฟลเยอะ อย่าเพิ่งสรุปทันที ต้องดูทั้งเสาเข็ม ดิน และทีมตอก',{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:17,bold:true,color:'FFFFFF',valign:'middle'});}
+      else if(i===cmpLast){const s=page('เทียบเคส '+cmp.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส '),'อาการคล้ายกัน แต่สาเหตุและทางแก้ต่างกัน',28);
         const hd={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:16,align:'center',valign:'middle'};
         const lab=t=>({text:t,options:{bold:true,color:GREY,fontSize:14}});
         const line=(t,fn)=>[lab(t),...cmp.map(c=>({text:cut(fn(c)||'—',150),options:{align:'center',color:DARK,fontSize:14}}))];
@@ -9292,7 +9314,8 @@ window.__dataReady.then(data => {
       const whys=(cur.whys||[]).filter(Boolean),pv=(cur.prevention||[]).filter(x=>x&&x.text);
       const imgsAll=cur.images||[];const panelImgs=imgsAll.length<=2?imgsAll:imgsAll.slice(0,1);const restImgs=imgsAll.length<=2?[]:imgsAll.slice(1);
       const gNo=(CS_CATS.indexOf(cur.category)>=0?CS_CATS.indexOf(cur.category)+1:null);
-      const rowsT=[['ปัญหา',cur.problem,'#b03a2e'],['วิเคราะห์ / สาเหตุ',cur.cause,'#c0502d'],['แก้ไข',cur.action,'#c0502d'],['ผล',cur.result,'#2e7d5b']].filter(r=>r[1]);
+      const rowColor=k=>/^ปัญหา/.test(k)?'#b03a2e':/^(ผล|คำตอบ)/.test(k)?'#2e7d5b':'#c0502d';
+      const rowsT=((cur.rows||[]).filter(r=>r&&r.k&&r.v).length?(cur.rows||[]).filter(r=>r&&r.k&&r.v).map(r=>[r.k,r.v,rowColor(r.k)]):[['ปัญหา',cur.problem,'#b03a2e'],['วิเคราะห์ / สาเหตุ',cur.cause,'#c0502d'],['แก้ไข',cur.action,'#c0502d'],['ผล',cur.result,'#2e7d5b']]).filter(r=>r[1]);
       return <div style={{padding:'20px',maxWidth:960,margin:'0 auto'}}>
         <div className="no-print" style={{display:'flex',justifyContent:'space-between',gap:10,marginBottom:12,flexWrap:'wrap'}}>
           <button onClick={()=>setOpenId(null)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'7px 16px',cursor:'pointer',fontSize:14}}>← กลับรายการ</button>
@@ -9322,6 +9345,11 @@ window.__dataReady.then(data => {
             {kpis.map(([k,v,c,bg])=><div key={k} style={{background:bg,borderRadius:10,padding:'10px 14px'}}><div style={{fontSize:12,color:c}}>{k}</div><div style={{fontSize:24,fontWeight:800,color:c,fontFamily:'var(--num)'}}>{v}</div></div>)}</div>}
           {cur.lesson&&<div style={{margin:'6px 0 4px',background:'#23282d',color:'#fff',padding:'16px 22px',fontSize:18,fontWeight:800,lineHeight:1.5,whiteSpace:'pre-wrap'}}>บทเรียน:  {cur.lesson}</div>}
           {cur.source&&<div style={{fontSize:12.5,color:'#6b7280',margin:'6px 0 18px',fontStyle:'italic'}}>ที่มา: {cur.source}</div>}
+          {(cur.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map((pg,pi)=><div key={pi} style={{margin:'18px 0 22px',paddingTop:14,borderTop:'2px solid #eef1f4'}}>
+            <div style={{fontSize:14,fontWeight:800,color:'#c0502d',marginBottom:2}}>{[gNo?'กลุ่ม '+gNo+': '+cur.category:cur.category,cur.seq!=null?'เคส '+cur.seq:null].filter(Boolean).join('  |  ')}</div>
+            {pg.title&&<div style={{fontSize:24,fontWeight:800,color:'#23282d',lineHeight:1.3,marginBottom:10}}>{pg.title}</div>}
+            {pg.image&&<img src={pg.image} onClick={()=>setBig(pg.image)} style={{width:'100%',display:'block',cursor:'zoom-in',border:'1px solid #eef1f4'}}/>}
+            {pg.bar&&<div style={{background:'#23282d',color:'#fff',padding:'14px 22px',fontSize:17,fontWeight:800,lineHeight:1.5,marginTop:8}}>{pg.bar}</div>}</div>)}
           {(cur.timeline||[]).length>0&&<div style={{marginBottom:18}}>
             <div style={{fontSize:15,fontWeight:800,color:'#1a2540',marginBottom:8}}>🕒 ไทม์ไลน์</div>
             <div style={{borderLeft:'3px solid #1f3a5f',marginLeft:7,paddingLeft:18}}>
