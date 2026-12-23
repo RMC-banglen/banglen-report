@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23u';
+var APP_VERSION='2026-12-23v';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9186,9 +9186,9 @@ window.__dataReady.then(data => {
         setLoading(false);}).catch(()=>{setMissing(true);setLoading(false);});};
     React.useEffect(load,[]);
     const EMPTY={title:'',brief:'',seq:'',period:'',spec:'',result:'',source:'',case_date:new Date().toISOString().slice(0,10),site:'',customer:'',involved:'',category:CS_CATS[0],damage_amount:'',fix_cost:'',lost_days:'',status:CS_STATUS[0],summary:'',problem:'',whys:[],cause:'',action:'',prevention:[],lesson:'',images:[],captions:{},timeline:[]};
-    const compress=file=>new Promise(resolve=>{const img=new Image();const u=URL.createObjectURL(file);
-      img.onload=()=>{URL.revokeObjectURL(u);const MAX=1400,sc=Math.min(1,MAX/Math.max(img.width,img.height));const c=document.createElement('canvas');
-        c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(resolve,'image/jpeg',0.8);};
+    const compress=(file,maxSide)=>new Promise(resolve=>{const img=new Image();const u=URL.createObjectURL(file);
+      img.onload=()=>{URL.revokeObjectURL(u);const MAX=maxSide||1400,sc=Math.min(1,MAX/Math.max(img.width,img.height));const c=document.createElement('canvas');
+        c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(resolve,'image/jpeg',maxSide?0.88:0.8);};
       img.src=u;});
     const addImages=async files=>{
       const out=[];
@@ -9201,12 +9201,18 @@ window.__dataReady.then(data => {
       }
       setForm(f=>({...f,images:[...(f.images||[]),...out]}));
     };
+    const setPage=(i,patch)=>setForm(f=>({...f,pages:(f.pages||[]).map((x,j)=>j===i?{...x,...patch}:x)}));
+    const addPageImage=async(i,file)=>{if(!file)return;
+      const blob=await compress(file,2200);const path='casestudy/page_'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
+      const {error}=await db.storage.from('quality-images').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+      if(error){alert('อัปโหลดรูปไม่สำเร็จ: '+error.message);return;}
+      setPage(i,{image:db.storage.from('quality-images').getPublicUrl(path).data.publicUrl});};
     const num=v=>v===''||v==null?null:Number(String(v).replace(/,/g,''));
     const save=async()=>{
       if(!form.title.trim()){alert('กรุณาใส่ชื่อเรื่อง');return;}
       setSaving(true);
       const caps={};(form.images||[]).forEach(u=>{if((form.captions||{})[u])caps[u]=form.captions[u];});
-      const row={title:form.title.trim(),...(form.brief?{brief:form.brief}:{}),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
+      const row={title:form.title.trim(),pages:(form.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map(pg=>({title:(pg.title||'').trim(),bar:(pg.bar||'').trim(),image:pg.image||''})),...(form.brief?{brief:form.brief}:{}),seq:form.seq===''||form.seq==null?null:Number(form.seq),period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
         damage_amount:num(form.damage_amount),fix_cost:num(form.fix_cost),lost_days:num(form.lost_days),status:form.status||null,
         summary:form.summary||null,problem:form.problem||null,cause:form.cause||null,action:form.action||null,lesson:form.lesson||null,
         whys:(form.whys||[]).map(x=>String(x||'').trim()).filter(Boolean),
@@ -9297,6 +9303,15 @@ window.__dataReady.then(data => {
             <input style={{...inp,padding:'4px 6px',fontSize:12,marginTop:4}} placeholder="คำบรรยายรูป" value={(form.captions||{})[u]||''} onChange={e=>setForm({...form,captions:{...(form.captions||{}),[u]:e.target.value}})}/></div>)}
         </div>
         <input type="file" accept="image/*" multiple onChange={e=>{addImages(e.target.files);e.target.value='';}} style={{fontSize:13}}/>
+        {sec('8. หน้าเพิ่ม (ถ้ามี) — หัวเรื่อง + ภาพเต็มหน้า + แถบสรุป เหมือนสไลด์เพิ่มของเจ้านาย','#475569')}
+        {(form.pages||[]).map((pg,i)=><div key={i} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:10,background:'#f8fafc'}}>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}><b style={{fontSize:13.5,color:'#475569'}}>หน้าเพิ่มที่ {i+1}</b>{delBtn(()=>setForm({...form,pages:form.pages.filter((_,j)=>j!==i)}))}</div>
+          <label style={lbl}>หัวเรื่องของหน้า</label><input style={inp} value={pg.title||''} onChange={e=>setPage(i,{title:e.target.value})} placeholder="เช่น ตารางรับน้ำหนัก: หยุดคนละชั้น รับน้ำหนักได้ต่างกัน"/>
+          <label style={{...lbl,marginTop:8}}>ภาพเต็มหน้า (ตาราง กราฟ รายงาน)</label>
+          {pg.image&&<img src={pg.image} style={{maxWidth:'100%',maxHeight:180,display:'block',marginBottom:6,border:'1px solid #e2e8f0',borderRadius:6}}/>}
+          <input type="file" accept="image/*" onChange={e=>{addPageImage(i,e.target.files[0]);e.target.value='';}} style={{fontSize:13}}/>
+          <label style={{...lbl,marginTop:8}}>แถบสรุปสีเข้มใต้ภาพ</label><input style={inp} value={pg.bar||''} onChange={e=>setPage(i,{bar:e.target.value})} placeholder="เช่น I26 ใน BH-2: หยุดที่ 19–20 ม. รับได้ 40–46 ตัน"/></div>)}
+        {addBtn(()=>setForm({...form,pages:[...(form.pages||[]),{title:'',bar:'',image:''}]}),'+ เพิ่มหน้า')}
         <div style={{marginTop:12}}><label style={lbl}>ที่มา / เอกสารอ้างอิง (เช่น รายงานเจาะดิน วันที่ เลขหน้า)</label><input style={inp} value={form.source||''} onChange={e=>setForm({...form,source:e.target.value})}/></div>
         <div style={{display:'flex',justifyContent:'flex-end',gap:10,marginTop:18}}>
           <button onClick={()=>setForm(null)} style={{border:'1px solid #cbd5e1',background:'#fff',borderRadius:8,padding:'9px 20px',cursor:'pointer',fontSize:14}}>ยกเลิก</button>
