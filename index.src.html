@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23b';
+var APP_VERSION='2026-12-23c';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -4393,7 +4393,7 @@ window.__dataReady.then(data => {
         modalItems.forEach(r => { if(row.fn(r.cause)){ const c=r.cause||'ไม่ระบุ'; matches[c]=(matches[c]||0)+(r.amount||0); } });
         const arr = Object.entries(matches).sort((a,b)=>b[1]-a[1]);
         const causeLabel = arr.length?arr[0][0]:row.label;
-        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} onClose={()=>setDmgModalCtx(null)}/>;
+        return <DamageCauseModal items={modalItems} causeLabel={causeLabel} failItems={row.isFail?modalItems.filter(r=>row.fn(r.cause)):null} onClose={()=>setDmgModalCtx(null)}/>;
       })()}
 
       {/* Damage view — มูลค่าเสียหาย จากมาก→น้อย + ลูกค้า คลิกดูรายละเอียด */}
@@ -8974,15 +8974,54 @@ window.__dataReady.then(data => {
   }
 
   // หน้าต่างป็อปอัพแสดงแค่ panel รายชื่อบริษัท/ลูกค้าของสาเหตุที่คลิก (ไม่พ่วงกราฟจัดอันดับ/โดนัท) — ไม่ต้องออกจากหน้าออฟฟิศใหญ่ กดกากบาท/พื้นหลัง/Esc เพื่อปิด
-  function DamageCauseModal({items, causeLabel, onClose}){
+  // แท็บ "แยกตามสาเหตุ" ในหน้าต่างรายละเอียดของแถว 'เสาเข็ม Fail' (สาเหตุมาจากชีท คอลัมน์ประเภท · บิลเดียวกันรับสาเหตุร่วมกัน)
+  function FailCauseBreakdown({items,onClose}){
+    useFailStore();
+    const bm=failBillMap(items);
+    const n0=v=>Math.round(v).toLocaleString('th-TH');
+    const tot=items.reduce((a,r)=>a+(Number(r.amount)||0),0);
+    const groups=FAIL_CAUSES.map(c=>({...c,rows:[],sum:0}));
+    items.forEach(r=>{const g=groups.find(x=>x.k===failCauseOf(r,bm));g.rows.push(r);g.sum+=Number(r.amount)||0;});
+    groups.forEach(g=>g.rows.sort((a,b)=>(Number(b.amount)||0)-(Number(a.amount)||0)));
+    return <div style={{background:'#fff',borderRadius:14,overflow:'hidden'}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',padding:'16px 18px 10px'}}>
+        <div><div style={{fontSize:16,fontWeight:700,color:'#1f3a5f'}}>📋 เสาเข็ม Fail — แยกตามสาเหตุ</div>
+          <div style={{fontSize:12.5,color:'#94a3b8',marginTop:2}}>{items.length} รายการ · รวม {n0(tot)} บาท</div></div>
+        <button onClick={onClose} style={{border:'none',background:'none',fontSize:22,color:'#94a3b8',cursor:'pointer',lineHeight:1}}>✕</button>
+      </div>
+      <div style={{maxHeight:'62vh',overflowY:'auto',padding:'0 14px 14px'}}>
+        {groups.map(g=><div key={g.k} style={{marginBottom:10,border:'1px solid '+g.c+'33',borderRadius:10,overflow:'hidden'}}>
+          <div style={{background:g.bg,padding:'8px 12px',display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8}}>
+            <div><span style={{fontWeight:700,color:g.c,fontSize:14}}>{g.l}</span> <span style={{fontSize:11.5,color:'#64748b'}}>· {g.rows.length} รายการ{tot>0?' · '+Math.round(g.sum/tot*100)+'%':''}</span></div>
+            <span style={{fontFamily:'var(--num)',fontWeight:700,color:g.c,fontSize:15}}>{n0(g.sum)} ฿</span>
+          </div>
+          {g.rows.map((r,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'6px 12px',borderTop:'1px solid #eef2f7',fontSize:13}}>
+            <div style={{minWidth:0}}><div style={{fontWeight:600,color:'#1a2540'}}>{r.customer_name||'—'}</div>
+              <div style={{fontSize:11.5,color:'#94a3b8'}}>{r.month}/{String(r.year).slice(-2)}{r.bill_no?' · '+r.bill_no:''}</div></div>
+            <span style={{fontFamily:'var(--num)',color:'#334155',whiteSpace:'nowrap'}}>{n0(r.amount||0)}</span>
+          </div>)}
+          {!g.rows.length&&<div style={{padding:'6px 12px',fontSize:12.5,color:'#a0a8b5'}}>— ไม่มีรายการ —</div>}
+        </div>)}
+        <div style={{fontSize:11.5,color:'#94a3b8',textAlign:'center'}}>จัดสาเหตุที่ชีท (คอลัมน์ประเภท) แล้วกด Sync Dashboard</div>
+      </div>
+    </div>;
+  }
+
+  function DamageCauseModal({items, causeLabel, onClose, failItems}){
+    const [tab,setTab]=React.useState('cust');
     React.useEffect(()=>{
       const onKey = e => { if(e.key==='Escape') onClose(); };
       window.addEventListener('keydown',onKey);
       return ()=>window.removeEventListener('keydown',onKey);
     },[]);
+    const hasTabs=!!(failItems&&failItems.length);
+    const tabBtn=(k,l)=><button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:'8px 10px',border:'none',borderRadius:8,cursor:'pointer',fontFamily:'inherit',fontSize:14,fontWeight:700,background:tab===k?'#1f3a5f':'transparent',color:tab===k?'#fff':'#475569'}}>{l}</button>;
     return <div onClick={onClose} style={{position:'fixed',inset:0,background:'rgba(15,23,42,.55)',zIndex:300,display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'60px 20px',overflowY:'auto'}}>
       <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:480,boxShadow:'0 20px 60px rgba(0,0,0,.25)',borderRadius:14}}>
-        <CauseBillDetailPanel items={items} causeLabel={causeLabel} onClose={onClose}/>
+        {hasTabs&&<div style={{display:'flex',gap:4,background:'#e8edf4',borderRadius:12,padding:4,marginBottom:8}}>{tabBtn('cust','แยกตามลูกค้า')}{tabBtn('cause','แยกตามสาเหตุ')}</div>}
+        {hasTabs&&tab==='cause'
+          ?<FailCauseBreakdown items={failItems} onClose={onClose}/>
+          :<CauseBillDetailPanel items={items} causeLabel={causeLabel} onClose={onClose}/>}
       </div>
     </div>;
   }
