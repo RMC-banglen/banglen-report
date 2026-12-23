@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24a';
+var APP_VERSION='2026-12-24b';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9203,6 +9203,10 @@ window.__dataReady.then(data => {
       }
       setForm(f=>({...f,images:[...(f.images||[]),...out]}));
     };
+    const autoRenumber=async()=>{const {data}=await db.from('case_studies').select('id,seq,category');const gi=c=>{const i=CS_CATS.indexOf(c.category||'อื่นๆ');return i<0?99:i;};
+      const srt=(data||[]).slice().sort((a,b)=>(gi(a)-gi(b))||((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq)));
+      const ch=srt.map((c,i)=>({c,n:i+1})).filter(x=>x.c.seq!==x.n);
+      for(const x of ch.sort((a,b)=>b.n-a.n)){const {error}=await db.from('case_studies').update({seq:x.n}).eq('id',x.c.id);if(error)break;}};
     const renumber=async()=>{const gi=c=>{const i=CS_CATS.indexOf(c.category||'อื่นๆ');return i<0?99:i;};
       const srt=[...list].sort((a,b)=>(gi(a)-gi(b))||((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq)));
       const ch=srt.map((c,i)=>({c,n:i+1})).filter(x=>x.c.seq!==x.n);
@@ -9240,6 +9244,7 @@ window.__dataReady.then(data => {
       const q=form.id?db.from('case_studies').update(row).eq('id',form.id):db.from('case_studies').insert({...row,created_by:currentUser?.name||null});
       const {error}=await q;setSaving(false);
       if(error){alert('บันทึกไม่ได้: '+error.message+(/column|schema/i.test(error.message)?'\n\n(ให้รันไฟล์ supabase-case-studies.sql ใหม่อีกครั้งใน Supabase เพื่อเพิ่มคอลัมน์ใหม่)':''));return;}
+      if(!form.id)await autoRenumber();
       setForm(null);load();
     };
     const del=async c=>{if(!confirm('ลบ Case Study "'+c.title+'" ?\n(ลบแล้วกู้คืนไม่ได้)'))return;
