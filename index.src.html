@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23s';
+var APP_VERSION='2026-12-23t';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9004,7 +9004,7 @@ window.__dataReady.then(data => {
   // ============================================================
   const CS_CATS=['อ่านสภาพดิน','อุปกรณ์และทีมตอก','รอยต่อเสา','เสาสั่งพิเศษ','รายงานและหลักฐาน','อื่นๆ'];
   const csShortName=c=>String(c.customer||c.title||'').replace(/^บจก\.\s*/,'').replace(/^โครงการที่/,'').replace(/\s+โดย.*$/,'').trim();
-  const csBrief=c=>c.brief||String(c.problem||c.summary||'').split('\n')[0];
+  const csBrief=c=>{if(c.brief)return c.brief;const t=String(c.problem||c.summary||'').split('\n')[0].trim();return t.length>56?t.slice(0,55)+'…':t;};
   // ข้อสรุป "สิ่งที่ทีมต้องจำ" ท้ายไฟล์ PowerPoint ของแต่ละกลุ่ม (ตามไฟล์ของเจ้านาย)
   const CS_TAKE={'อ่านสภาพดิน':['ดูดินให้เป็น','ดู boring log ไม่เป็น ให้ปรึกษาก่อน และนับ blow count 30 ฟุตตอนเริ่มงานทุกครั้ง'],'อุปกรณ์และทีมตอก':['เสาเฟล ดูให้ครบ','พิจารณาทั้งเสาเข็ม ดิน ทีมตอก และอุปกรณ์ส่งเสา'],'รอยต่อเสา':['คิดเรื่องรอยต่อแต่แรก','เสายาวควรเลือกเสาใหญ่ขึ้นหรือแจ้งความเสี่ยง และอย่าให้รอยเชื่อมอยู่ใกล้ผิวดิน'],'เสาสั่งพิเศษ':['เสาสั่งพิเศษ ต้องดูแบบ','ตรวจการเสริมเหล็กและลวด แล้วกำชับถึงคนตอก'],'รายงานและหลักฐาน':['Report ต้องตรงจริง','ระบุความลึกที่ลงจริง เก็บไว้เป็นหลักฐาน']};
   const CS_STATUS=['ปิดเคสแล้ว','กำลังแก้ไข','เฝ้าระวัง'];
@@ -9047,7 +9047,7 @@ window.__dataReady.then(data => {
       s.addText(total+' งานจริงของบริษัท: เกิดอะไรขึ้น แก้อย่างไร และได้เรียนรู้อะไร',{x:0.8,y:3.75,w:11.8,h:0.6,fontFace:F,fontSize:20,color:'FFFFFF'});
       s.addText([{text:'Ruam Mitr Concrete',options:{fontSize:15,color:TAN}},{text:'   |   ',options:{fontSize:15,color:TAN}},{text:'สำหรับทีมภายใน',options:{fontSize:12,color:TAN}}],{x:0.8,y:6.4,w:11,h:0.4,fontFace:F});}
     // --- ภาพรวม (กลุ่ม / เคส / งาน / ปัญหา)
-    if(multi){const per=10;let chunk=[],cnt=0;const chunks=[];
+    if(multi){const per=14;let chunk=[],cnt=0;const chunks=[];
       gOrder.forEach(g=>{const cs=cases.filter(c=>(c.category||'อื่นๆ')===g);if(cnt+cs.length>per&&chunk.length){chunks.push(chunk);chunk=[];cnt=0;}chunk.push([g,cs]);cnt+=cs.length;});
       if(chunk.length)chunks.push(chunk);
       chunks.forEach((ch,ci)=>{
@@ -9059,9 +9059,9 @@ window.__dataReady.then(data => {
             if(i===0)r.push({text:g,options:{rowspan:cs.length,bold:true,valign:'middle',fill:{color:fill},color:DARK}});
             r.push({text:String(c.seq!=null?c.seq:''),options:{bold:true,align:'center',color:ORANGE,fill:{color:fill}}});
             r.push({text:cut(csShortName(c),28),options:{bold:true,color:DARK,fill:{color:fill}}});
-            r.push({text:cut(csBrief(c),c.brief?80:52),options:{color:DARK,fill:{color:fill}}});
+            r.push({text:cut(csBrief(c),c.brief?80:56),options:{color:DARK,fill:{color:fill}}});
             rows.push(r);});});
-        s.addTable(rows,{x:0.6,y:1.85,w:12.1,colW:[2.6,0.9,2.9,5.7],fontFace:F,fontSize:13,color:DARK,valign:'middle',rowH:0.42,border:{type:'none'}});});}
+        const dense=rows.length>10;s.addTable(rows,{x:0.6,y:dense?1.75:1.85,w:12.1,colW:[2.6,0.9,2.9,5.7],fontFace:F,fontSize:dense?12.5:13,color:DARK,valign:'middle',rowH:dense?0.38:0.42,border:{type:'none'}});});}
     // --- แต่ละเคส
     const makeSlides=async(c,idx)=>{
       onProgress&&onProgress('กำลังสร้างเคส '+(idx+1)+'/'+total+' …');
