@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-23z';
+var APP_VERSION='2026-12-24a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9074,7 +9074,9 @@ window.__dataReady.then(data => {
       if(!customRows.length){if(why.length)rows.push(['ถามทำไม',why.join('\n'),ORANGE]);
       if(c.cause)rows.push(['สาเหตุ',c.cause,ORANGE]);
       if(c.action)rows.push(['แก้ไข',c.action,ORANGE]);
-      if(c.result)rows.push(['ผล',c.result,GREEN]);}
+      if(c.result)rows.push(['ผล',c.result,GREEN]);
+      const pvL=(c.prevention||[]).filter(x=>x&&x.text).map(x=>(x.done?'✔ ':'• ')+cut(x.text,110)+(x.owner||x.due?'  ('+[x.owner,x.due?'กำหนด '+fd(x.due):''].filter(Boolean).join(' · ')+')':''));
+      if(pvL.length)rows.push(['ป้องกัน',pvL.join('\n'),GREEN]);}
       const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
       if(money)rows.push(['ผลกระทบ',money,RED]);
       const pImgs=imgs.length<=2?imgs:imgs.slice(0,1),rImgs=imgs.length<=2?[]:imgs.slice(1);const showImgs=pImgs.length>0;
@@ -9104,7 +9106,7 @@ window.__dataReady.then(data => {
         if(pg.bar){sp.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
           sp.addText(pg.bar,{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:pg.bar.length>90?14:17,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});}}
       // รายละเอียดเพิ่มเติม: ไทม์ไลน์ + แผนป้องกัน
-      const tl=(c.timeline||[]).filter(t=>t&&t.text),pv=(c.prevention||[]).filter(x=>x&&x.text);
+      const tl=(c.timeline||[]).filter(t=>t&&t.text),pv=customRows.length?(c.prevention||[]).filter(x=>x&&x.text):[];
       if(tl.length||pv.length){const s2=page('เคส '+(c.seq!=null?c.seq:'')+'  |  รายละเอียดเพิ่มเติม',cut(c.title,80));
         const both=tl.length&&pv.length;const lw=both?5.4:12.1;
         if(tl.length){s2.addText('ไทม์ไลน์เหตุการณ์',{x:0.6,y:1.8,w:lw,h:0.4,fontFace:F,fontSize:16,bold:true,color:ORANGE});
@@ -9201,6 +9203,13 @@ window.__dataReady.then(data => {
       }
       setForm(f=>({...f,images:[...(f.images||[]),...out]}));
     };
+    const renumber=async()=>{const gi=c=>{const i=CS_CATS.indexOf(c.category||'อื่นๆ');return i<0?99:i;};
+      const srt=[...list].sort((a,b)=>(gi(a)-gi(b))||((a.seq==null?1e9:a.seq)-(b.seq==null?1e9:b.seq)));
+      const ch=srt.map((c,i)=>({c,n:i+1})).filter(x=>x.c.seq!==x.n);
+      if(!ch.length){alert('เลขเคสเรียงตามกลุ่มอยู่แล้ว');return;}
+      if(!confirm('จัดเลขเคสใหม่ให้เรียงตามกลุ่มปัญหา 1–'+srt.length+'\nเลขที่จะเปลี่ยน '+ch.length+' เคส (เช่น เคส '+ch[0].c.seq+' → '+ch[0].n+')\n\nทำต่อไหม?'))return;
+      for(const x of ch.slice().sort((a,b)=>b.n-a.n)){const {error}=await db.from('case_studies').update({seq:x.n}).eq('id',x.c.id);if(error){alert('เปลี่ยนเลขไม่ได้: '+error.message);break;}}
+      load();};
     const nextSeq=()=>list.reduce((m,x)=>Math.max(m,Number(x.seq)||0),0)+1;
     const setPage=(i,patch)=>setForm(f=>({...f,pages:(f.pages||[]).map((x,j)=>j===i?{...x,...patch}:x)}));
     const addPageImage=async(i,file)=>{if(!file)return;
@@ -9416,6 +9425,7 @@ window.__dataReady.then(data => {
           {shown.length>1&&<button onClick={()=>{if(cmpMode){setCmpMode(false);setCmpSel([]);return;}setCmpMode(true);const a2=list.find(x=>x.seq===2),a4=list.find(x=>x.seq===4);if(a2&&a4){setCmpSel([a2.id,a4.id]);setCmpOpen(true);}else setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
           {cmpMode&&cmpSel.length>=2&&<button onClick={()=>setCmpOpen(true)} style={{border:'none',background:'#c2410c',color:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>ดูตารางเทียบ ({cmpSel.length})</button>}
           {shown.length>0&&<ExpBtn cases={shown} label={'ส่งออก PowerPoint รวม '+shown.length+' เรื่อง'}/>}
+          {canEdit&&!missing&&list.length>1&&<button onClick={renumber} title="เรียงเลขเคสใหม่ให้ตรงกับลำดับกลุ่มปัญหา" style={{border:'1px solid #cbd5e1',background:'#fff',color:'#334155',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontSize:14}}>🔢 จัดเลขเคสใหม่ตามกลุ่ม</button>}
           {canEdit&&!missing&&<button onClick={()=>setForm({...EMPTY,seq:nextSeq()})} style={{border:'none',background:'#1f3a5f',color:'#fff',borderRadius:10,padding:'10px 20px',cursor:'pointer',fontSize:15,fontWeight:700}}>+ เพิ่ม Case Study</button>}
         </div>
       </div>
