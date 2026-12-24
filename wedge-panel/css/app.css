@@ -270,3 +270,7 @@ select optgroup{font-weight:700;color:var(--muted);font-style:normal}
 .pltab{border-collapse:collapse;margin:8px 0;min-width:320px}.pltab td,.pltab th{border-bottom:1px solid var(--line);padding:4px 10px;text-align:left;font-size:14px}
 .hint.warn{color:#c0392b}
 .plrow[data-j]:hover{background:rgba(80,140,220,.14)}
+.hintd{margin:4px 0}
+.hintd>summary{cursor:pointer;color:var(--muted,#8a9a96);font-size:.85em;list-style:none;user-select:none}
+.hintd>summary::-webkit-details-marker{display:none}
+.hintd[open]>summary{margin-bottom:2px}
