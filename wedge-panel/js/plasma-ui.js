@@ -1,12 +1,12 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224070309";
-import { download } from "./pdf.js?v=20261224070309";
-import { esc } from "./draw2d.js?v=20261224070309";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224071234";
+import { download } from "./pdf.js?v=20261224071234";
+import { esc } from "./draw2d.js?v=20261224071234";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
-let started = false, designs = [], result = null, cur = 0, uid = 0;
+let started = false, designs = [], result = null, cur = 0, uid = 0, curJobId = null, autoTimer = 0;
 
 const num = (id, def) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : def; };
 const fmt = (v, d = 0) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -38,7 +38,39 @@ async function loadFiles(files) {
 
 function stale(why) { if (!result) return; result = null; renderResult(); setMsg(why + " — ผังเดิมถูกล้าง กด \"จัดวางตามจำนวนที่ใส่\" หรือ \"วางให้เต็มแผ่น\" เพื่อคำนวณใหม่"); }
 
+function askChoice(title, text, buttons) {
+  return new Promise((resolve) => {
+    const ov = document.createElement("div"); ov.className = "modal";
+    ov.innerHTML = '<div class="modal__box" role="dialog" aria-modal="true"><h3></h3><p></p><div class="modal__btns"></div></div>';
+    ov.querySelector("h3").textContent = title; ov.querySelector("p").textContent = text;
+    const done = (v) => { document.removeEventListener("keydown", onKey); ov.remove(); resolve(v); };
+    const onKey = (e) => { if (e.key === "Escape") done("cancel"); };
+    buttons.forEach((b) => { const el = document.createElement("button"); el.type = "button"; el.textContent = b.t; if (b.pri) el.className = "pri"; if (b.danger) el.className = "danger"; el.onclick = () => done(b.v); ov.querySelector(".modal__btns").appendChild(el); });
+    ov.addEventListener("click", (e) => { if (e.target === ov) done("cancel"); });
+    document.addEventListener("keydown", onKey); document.body.appendChild(ov); ov.querySelector("button.pri, button").focus();
+  });
+}
+// งานที่ยังไม่เคยบันทึก (มีชิ้นงานอยู่): ถามก่อนทิ้ง — บันทึก / ไม่บันทึก / ยกเลิก • งานที่บันทึกไว้แล้วบันทึกอัตโนมัติ จึงไม่ถาม
+async function guardUnsaved() {
+  if (!designs.length || curJobId) return true;
+  const canSave = !!(result && result.sheets && result.sheets.length), btns = [];
+  if (canSave) btns.push({ v: "save", t: "บันทึกงาน", pri: true });
+  btns.push({ v: "discard", t: "ไม่บันทึก (ทิ้งข้อมูล)", danger: true }, { v: "cancel", t: "ยกเลิก (กลับไปแก้ต่อ)" });
+  const c = await askChoice("งานนี้ยังไม่ได้บันทึก", canSave ? "ต้องการทำอย่างไรก่อนไปต่อ?" : "ยังไม่มีผังที่วางแล้ว จึงบันทึกไม่ได้ — ทิ้งข้อมูลหรือกลับไปแก้ต่อ?", btns);
+  if (c === "save") return saveJob();
+  return c === "discard";
+}
+// งานที่เปิด/บันทึกไว้แล้ว: ถ้ามีการแก้ไข บันทึกทับให้เองอัตโนมัติ
+function autoSaveSoon() { clearTimeout(autoTimer); autoTimer = setTimeout(autoSave, 700); }
+function autoSave() {
+  if (!curJobId || !designs.length) return;
+  const jobs = readJobs(), i = jobs.findIndex((x) => x.id === curJobId); if (i < 0) { curJobId = null; return; }
+  const name = $("plJobName").value.trim() || jobs[i].name;
+  try { jobs[i] = snapshot(name, curJobId); localStorage.setItem(JKEY, JSON.stringify(jobs.filter((x, k) => k === i || x.name !== name))); renderJobs(); $("plAuto").textContent = "✓ บันทึกอัตโนมัติ " + new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }); } catch (e) { $("plAuto").textContent = "บันทึกอัตโนมัติไม่ได้ (พื้นที่เต็ม)"; }
+}
+
 function renderParts() {
+  autoSaveSoon();
   renderJobs(); // ปุ่ม "เติมด้วยงานนี้" โผล่เมื่อมีชิ้นงานแล้ว
   $("plClear").parentElement.hidden = !designs.length;
   $("plWork").hidden = !designs.length; // ส่วนจัดวาง/บันทึก แสดงเมื่อมีชิ้นงานแล้วเท่านั้น
@@ -114,6 +146,7 @@ function pathOf(loops) { return loops.map((l) => "M" + l.map((p) => p[0].toFixed
 function rotL(l, a) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return l.map((p) => [c * p[0] - s * p[1], s * p[0] + c * p[1]]); }
 
 function renderResult() {
+  autoSaveSoon();
   $("plSaveBox").hidden = !(result && result.sheets && result.sheets.length); // บันทึก/ส่งออก ต้องมีผังที่วางแล้วเท่านั้น
   const box = $("plOut");
   if (!result) { box.innerHTML = ""; return; }
@@ -147,10 +180,10 @@ function exportJob(j) {
 // ───── บันทึก/เปิดงาน (เก็บในเครื่อง + ดาวน์โหลดเป็นไฟล์ได้) ─────
 const JKEY = "rmc-plasma-jobs";
 const readJobs = () => { try { return JSON.parse(localStorage.getItem(JKEY) || "[]"); } catch (e) { return []; } };
-function snapshot(name) {
+function snapshot(name, id) {
   const act = designs.map((d, i) => i).filter((i) => result && result.parts && result.parts.some((p) => p._d === designs[i]));
   return {
-    v: 1, id: "j" + Date.now().toString(36), name, ts: Date.now(),
+    v: 1, id: id || "j" + Date.now().toString(36), name, ts: Date.now(),
     set: { sw: num("plSW", 6096), sh: num("plSH", 1524), margin: num("plMargin", 6), gap: num("plGap", 5) },
     designs: designs.map((d) => ({ name: d.name, qty: d.qty, note: d.note, prims: d.part.prims })),
     act, partQty: result ? act.map((i) => result.parts.find((p) => p._d === designs[i]).qty) : [],
@@ -162,28 +195,27 @@ function restore(j) {
   const s = j.set || {}; [["plSW", s.sw], ["plSH", s.sh], ["plMargin", s.margin], ["plGap", s.gap]].forEach(([id, v]) => { if (v != null) $(id).value = v; }); $("plSW").dispatchEvent(new Event("input"));
   result = null; cur = 0;
   if (j.result) { const parts = j.act.map((i, k) => ({ ...designs[i].part, qty: j.partQty[k], _d: designs[i] })); result = { ...j.result, parts }; }
-  $("plJobName").value = j.name || ""; renderParts(); renderResult(); setMsg("เปิดงานแล้ว: " + (j.name || ""));
+  curJobId = j.id; $("plJobName").value = j.name || ""; renderParts(); renderResult(); setMsg("เปิดงานแล้ว: " + (j.name || ""));
 }
 function jobSummary(j) {
-  const items = j.result ? j.act.map((i, k) => j.designs[i].name + " ×" + j.partQty[k]).join(", ") : j.designs.map((d) => d.name).join(", ");
-  const tot = j.result ? j.result.sheets.reduce((a, s) => a + s.placements.length, 0) : 0;
-  return (j.result ? tot + " ชิ้น (" + items + ") • " + j.result.sheets.length + " แผ่น • ใช้เนื้อ " + (j.result.util * 100).toFixed(1) + "%" : "ชิ้นงาน: " + items + " (ยังไม่ได้วาง)");
+  const tot = j.result ? j.result.sheets.reduce((s, sh) => s + sh.placements.length, 0) : 0;
+  return j.result ? tot + " ชิ้น" : "ยังไม่ได้วาง";
 }
 function renderJobs() {
   const box = $("plJobs"), jobs = readJobs().sort((a, b) => b.ts - a.ts);
-  box.innerHTML = jobs.length ? jobs.map((j) => `<div class="plrow" data-j="${j.id}"><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}</small></div>${designs.length ? `<button type="button" data-fl="${j.id}" title="เอาชิ้นงานของงานนี้มาเติมช่องว่างที่เหลือบนแผ่น">เติมด้วยงานนี้</button>` : ""}<button type="button" data-ex="${j.id}" title="ดาวน์โหลด DXF ของงานนี้">ส่งออก DXF</button><button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`).join("") : '<p class="hint">ยังไม่มีงานที่บันทึก</p>';
-  box.querySelectorAll(".plrow[data-j]").forEach((row) => { row.style.cursor = "pointer"; row.onclick = (e) => { if (e.target.closest("[data-rm],[data-ex],[data-fl]")) return; const j = readJobs().find((x) => x.id === row.dataset.j); if (j) restore(j); }; }); // คลิกที่แถวไหนก็ได้เพื่อเปิดงาน
-  box.querySelectorAll("[data-fl]").forEach((b) => { b.onclick = () => { const j = readJobs().find((x) => x.id === b.dataset.fl); if (j) fillFromJob(j); }; });
+  const fillMode = designs.some((d) => d.qty > 0); box.innerHTML = jobs.length ? `<p class="hint">${fillMode ? "คลิกที่งาน = เอามาเติมช่องว่างที่เหลือบนแผ่น" : "คลิกที่งาน = เปิดงาน"}</p>` + jobs.map((j) => `<div class="plrow" data-j="${j.id}"><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}</small></div><button type="button" data-ex="${j.id}" title="ดาวน์โหลด DXF ของงานนี้">ส่งออก DXF</button><button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`).join("") : '<p class="hint">ยังไม่มีงานที่บันทึก</p>';
+  box.querySelectorAll(".plrow[data-j]").forEach((row) => { row.style.cursor = "pointer"; row.onclick = (e) => { if (e.target.closest("[data-rm],[data-ex]")) return; const j = readJobs().find((x) => x.id === row.dataset.j); if (!j) return; if (designs.some((d) => d.qty > 0)) fillFromJob(j); else guardUnsaved().then((ok) => { if (ok) restore(j); }); }; }); // มีชิ้นงานวางอยู่แล้ว = คลิกเพื่อเอามาเติมช่องว่าง • ยังไม่มี = เปิดงาน // คลิกที่แถวไหนก็ได้เพื่อเปิดงาน
   box.querySelectorAll("[data-ex]").forEach((b) => { b.onclick = () => { const j = readJobs().find((x) => x.id === b.dataset.ex); if (j) exportJob(j); }; });
   box.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { const j = readJobs().find((x) => x.id === b.dataset.rm); if (j && confirm("ลบงาน \"" + j.name + "\" ?")) { localStorage.setItem(JKEY, JSON.stringify(readJobs().filter((x) => x.id !== j.id))); renderJobs(); } }; });
 }
 function saveJob() {
   if (!designs.length) { setMsg("ยังไม่มีชิ้นงานให้บันทึก", true); return; }
   if (!result || !result.sheets || !result.sheets.length) { setMsg("ยังไม่มีผังที่วางแล้ว — กดวางก่อนแล้วค่อยบันทึก", true); return; }
-  const name = $("plJobName").value.trim() || (designs[0].name + " " + new Date().toLocaleDateString("th-TH")), j = snapshot(name), jobs = readJobs().filter((x) => x.name !== name);
+  const name = $("plJobName").value.trim() || (designs[0].name + " " + new Date().toLocaleDateString("th-TH")), j = snapshot(name, curJobId && (readJobs().find((x) => x.id === curJobId) || {}).name === name ? curJobId : null), jobs = readJobs().filter((x) => x.name !== name);
   jobs.push(j);
-  try { localStorage.setItem(JKEY, JSON.stringify(jobs)); $("plJobName").value = name; renderJobs(); setMsg("บันทึกงาน \"" + name + "\" แล้ว — ส่งออก DXF ได้ที่ปุ่ม \"ส่งออก DXF\" ในรายการงานที่บันทึกไว้"); }
-  catch (e) { setMsg("บันทึกไม่ได้ (พื้นที่เบราว์เซอร์เต็ม) — ใช้ปุ่มดาวน์โหลดเป็นไฟล์แทน", true); }
+  try { localStorage.setItem(JKEY, JSON.stringify(jobs)); curJobId = j.id; $("plJobName").value = name; renderJobs(); setMsg("บันทึกงาน \"" + name + "\" แล้ว — ส่งออก DXF ได้ที่ปุ่ม \"ส่งออก DXF\" ในรายการงานที่บันทึกไว้"); }
+  catch (e) { setMsg("บันทึกไม่ได้ (พื้นที่เบราว์เซอร์เต็ม) — ใช้ปุ่มดาวน์โหลดเป็นไฟล์แทน", true); return false; }
+  return true;
 }
 
 export function initPlasma() {
@@ -198,7 +230,8 @@ export function initPlasma() {
   $("plSave").onclick = saveJob; renderJobs();
   $("plSaveFile").onclick = () => { if (!designs.length) { setMsg("ยังไม่มีชิ้นงานให้บันทึก", true); return; } const name = $("plJobName").value.trim() || designs[0].name, j = snapshot(name); download(name.replace(/[\\/:*?"<>|]/g, "_") + ".plasma.json", new Blob([JSON.stringify(j)], { type: "application/json" })); };
   $("plOpenFileBtn").onclick = () => $("plOpenFile").click();
-  $("plOpenFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.designs) throw new Error("ไม่ใช่ไฟล์งานตัดพลาสม่า"); restore(j); } catch (err) { setMsg("เปิดไฟล์ไม่ได้: " + err.message, true); } };
-  $("plClear").onclick = () => { designs = []; result = null; renderParts(); renderResult(); setMsg(""); };
+  $("plOpenFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.designs) throw new Error("ไม่ใช่ไฟล์งานตัดพลาสม่า"); if (await guardUnsaved()) restore(j); } catch (err) { setMsg("เปิดไฟล์ไม่ได้: " + err.message, true); } };
+  const clearAll = async () => { if (!(await guardUnsaved())) return; clearTimeout(autoTimer); curJobId = null; designs = []; result = null; $("plJobName").value = ""; $("plAuto").textContent = ""; renderParts(); renderResult(); setMsg(""); };
+  $("plClear").onclick = clearAll; $("plClear2").onclick = clearAll;
   renderParts(); renderResult();
 }
