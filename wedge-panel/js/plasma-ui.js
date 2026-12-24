@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224061109";
-import { download } from "./pdf.js?v=20261224061109";
-import { esc } from "./draw2d.js?v=20261224061109";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224061204";
+import { download } from "./pdf.js?v=20261224061204";
+import { esc } from "./draw2d.js?v=20261224061204";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -35,8 +35,9 @@ function stale(why) { if (!result) return; result = null; renderResult(); setMsg
 function renderParts() {
   const box = $("plParts");
   if (!designs.length) { box.innerHTML = '<p class="hint">ยังไม่มีชิ้นงาน — เลือกไฟล์ DXF</p>'; return; }
-  box.innerHTML = designs.map((d) => { const p = d.part, ci = designs.indexOf(d) % COLORS.length; return `<div class="plrow" data-id="${d.id}"><i class="plsw" style="background:${COLORS[ci]}"></i><div class="plnm"><b>${esc(d.name)}</b><small>${fmt(p.bbox.w, 1)} × ${fmt(p.bbox.h, 1)} มม. • เนื้อ ${fmt(p.area / 100, 1)} ตร.ซม.${p.open ? " • เส้นไม่ปิด " + p.open : ""}${d.note ? "<br>" + esc(d.note) : ""}</small></div><label>จำนวน<input type="number" min="0" step="1" value="${d.qty}" data-q="${d.id}"></label><button type="button" class="iconbtn" data-del="${d.id}" aria-label="ลบ">✕</button></div>`; }).join("");
+  box.innerHTML = designs.map((d) => { const p = d.part, ci = designs.indexOf(d) % COLORS.length; return `<div class="plrow" data-id="${d.id}"><i class="plsw" style="background:${COLORS[ci]}"></i><div class="plnm"><b>${esc(d.name)}</b><small>${fmt(p.bbox.w, 1)} × ${fmt(p.bbox.h, 1)} มม. • เนื้อ ${fmt(p.area / 100, 1)} ตร.ซม.${p.open ? " • เส้นไม่ปิด " + p.open : ""}${d.note ? "<br>" + esc(d.note) : ""}</small></div><label>จำนวน<input type="number" min="0" step="1" value="${d.qty}" data-q="${d.id}"></label><button type="button" data-fill="${d.id}" title="วางชิ้นอื่นตามจำนวนก่อน แล้วเติมชิ้นนี้ให้เต็มแผ่น">เติมให้เต็ม</button><button type="button" class="iconbtn" data-del="${d.id}" aria-label="ลบ">✕</button></div>`; }).join("");
   box.querySelectorAll("[data-q]").forEach((i) => { i.onchange = () => { const d = designs.find((x) => x.id == i.dataset.q); d.qty = Math.max(0, Math.floor(+i.value || 0)); i.value = d.qty; stale("แก้จำนวนแล้ว"); }; });
+  box.querySelectorAll("[data-fill]").forEach((b) => { b.onclick = () => fillWith(designs.find((x) => x.id == b.dataset.fill)); });
   box.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => { designs = designs.filter((x) => x.id != b.dataset.del); result = null; renderParts(); renderResult(); }; });
 }
 
@@ -58,6 +59,18 @@ function fill() {
       }
       act.forEach((d, i) => { d.qty = parts[i].qty; }); res.parts = parts; result = res; cur = 0; renderParts();
       setMsg(res.sheets.length ? "วางเต็มแผ่นแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", ") : "วางไม่ได้", !res.sheets.length);
+    } catch (e) { result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
+    bt.disabled = false; renderResult();
+  }, 30);
+}
+
+function fillWith(fd) {
+  const act = designs.filter((d) => d === fd || d.qty > 0), o = { ...opts(), grid: 2, maxSheets: 30 }, bt = $("plFill"); bt.disabled = true; setMsg("กำลังวางชิ้นอื่นตามจำนวน แล้วเติม \"" + fd.name + "\" ให้เต็มแผ่น…");
+  setTimeout(() => {
+    try {
+      const parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d })), fi = act.indexOf(fd), res = nestFill(parts, fi, o);
+      fd.qty = parts[fi].qty; res.parts = parts; result = res; cur = 0; renderParts();
+      setMsg("เติมแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", "), !res.sheets.length);
     } catch (e) { result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
     bt.disabled = false; renderResult();
   }, 30);

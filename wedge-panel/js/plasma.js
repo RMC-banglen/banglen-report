@@ -469,6 +469,22 @@ export function nest(parts, opt = {}) {
   return finalize(best || { sheets: [], failed: [] }, parts, o);
 }
 
+// งานผสม: ชิ้นอื่นวางตามจำนวนก่อน แล้วเติม "เพลท" (ชิ้นที่เลือก) ลงช่องว่างที่เหลือบนแผ่นให้ได้มากที่สุด
+export function nestFill(parts, fi, opt = {}) {
+  const o = { sheetW: 6096, sheetH: 1524, margin: 6, gap: 6, grid: 2, angles: ANGLE_SETS.r90, maxSheets: 30, timeMs: 3000, ...opt };
+  const fixed = []; parts.forEach((p, pi) => { if (pi !== fi) for (let n = 0; n < Math.max(0, Math.floor(p.qty || 0)); n++) fixed.push({ p: pi, n }); });
+  fixed.sort((a, b) => parts[b.p].area - parts[a.p].area || a.p - b.p);
+  const filler = parts[fi], cache = new Map(), cap = Math.ceil((o.sheetW * o.sheetH) / filler.area) + 5;
+  if (!fixed.length) { const r = nest(parts.map((p, i) => (i === fi ? { ...p, qty: cap } : { ...p, qty: 0 })), { ...o, maxSheets: 1 }); const n = r.sheets.length ? r.sheets[0].placements.length : 0; parts[fi].qty = n; r.failed = []; return r; }
+  const res = placeRaster(fixed, parts, { ...o, angles: o.angles }, cache);
+  if (!res.sheets.length) return finalize(res, parts, o);
+  const lastFixedFail = res.failed.length; res.failed = res.failed.concat(Array.from({ length: cap }, (_, n) => ({ p: fi, n })));
+  fillGaps(res, parts, o, cache, ANGLE_SETS.r45);
+  const placed = res.sheets.reduce((a, s) => a + s.items.filter((it) => it.p === fi).length, 0);
+  res.failed = res.failed.filter((f) => f.p !== fi); parts[fi].qty = placed; void lastFixedFail;
+  return finalize(res, parts, o);
+}
+
 // แปลงผลเป็นพิกัดมม. (dx,dy,ang ต่อชิ้น) + สถิติ
 function finalize(res, parts, o) {
   const sheets = res.sheets.map((sh, si) => {
