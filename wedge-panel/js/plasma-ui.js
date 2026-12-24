@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224064809";
-import { download } from "./pdf.js?v=20261224064809";
-import { esc } from "./draw2d.js?v=20261224064809";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224064903";
+import { download } from "./pdf.js?v=20261224064903";
+import { esc } from "./draw2d.js?v=20261224064903";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -161,7 +161,7 @@ function jobSummary(j) {
 }
 function renderJobs() {
   const box = $("plJobs"), jobs = readJobs().sort((a, b) => b.ts - a.ts);
-  box.innerHTML = jobs.length ? jobs.map((j) => `<div class="plrow" data-j="${j.id}"><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}</small></div><button type="button" data-ex="${j.id}" title="ดาวน์โหลด DXF ของงานนี้">ส่งออก DXF</button><button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`).join("") : '<p class="hint">ยังไม่มีงานที่บันทึก — วางผังเสร็จแล้วกด "บันทึกงานนี้" ด้านล่าง</p>';
+  box.innerHTML = jobs.length ? jobs.map((j) => `<div class="plrow" data-j="${j.id}"><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}</small></div><button type="button" data-ex="${j.id}" title="ดาวน์โหลด DXF ของงานนี้">ส่งออก DXF</button><button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`).join("") : '<p class="hint">ยังไม่มีงานที่บันทึก</p>';
   box.querySelectorAll(".plrow[data-j]").forEach((row) => { row.style.cursor = "pointer"; row.onclick = (e) => { if (e.target.closest("[data-rm],[data-ex]")) return; const j = readJobs().find((x) => x.id === row.dataset.j); if (j) restore(j); }; }); // คลิกที่แถวไหนก็ได้เพื่อเปิดงาน
   box.querySelectorAll("[data-ex]").forEach((b) => { b.onclick = () => { const j = readJobs().find((x) => x.id === b.dataset.ex); if (j) exportJob(j); }; });
   box.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { const j = readJobs().find((x) => x.id === b.dataset.rm); if (j && confirm("ลบงาน \"" + j.name + "\" ?")) { localStorage.setItem(JKEY, JSON.stringify(readJobs().filter((x) => x.id !== j.id))); renderJobs(); } }; });
