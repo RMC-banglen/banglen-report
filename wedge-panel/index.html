@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224071554">
+<meta name="app-version" content="20261224072253">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224071554">
+<link rel="stylesheet" href="css/app.css?v=20261224072253">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -77,15 +77,15 @@
 <div class="btns"><button type="button" class="pri" id="plRun">จัดวางตามจำนวนที่ใส่</button><button type="button" class="pri" id="plFill">วางให้เต็มแผ่น (อัตโนมัติ)</button></div>
 <details class="hintd"><summary>ⓘ คำอธิบาย</summary><p class="hint">"วางให้เต็มแผ่น" = ให้โปรแกรมหาเองว่าแผ่นเดียวใส่ได้สูงสุดกี่ชิ้น แล้วใส่จำนวนให้ (หลายแบบ = คงสัดส่วนตามจำนวนที่ใส่)</p></details>
 <fieldset id="plSaveBox" hidden><legend>บันทึกงาน</legend>
-<div id="plSavedBar" hidden><p class="hint" style="margin:0 0 6px">✓ บันทึกแล้ว: <b id="plSavedName"></b></p><div class="btns"><button type="button" id="plEditName">แก้ไขชื่อ</button></div></div>
+<div id="plSavedBar" hidden><p class="hint" id="plSavedTxt" style="margin:0 0 6px"></p></div>
 <div id="plNameForm"><label for="plJobName">ชื่องาน</label><input id="plJobName" type="text" placeholder="เช่น I-26 มอก. 150 ชิ้น">
-<div class="btns"><button type="button" class="pri" id="plSave">บันทึกงาน</button><button type="button" id="plEditCancel" hidden>ยกเลิก</button></div></div>
-<div class="btns"><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button><button type="button" id="plClear2">ล้าง / เริ่มงานใหม่</button></div>
+<div class="btns"><button type="button" class="pri" id="plSave">บันทึกงาน</button></div></div>
 <p class="hint" id="plAuto"></p>
 <details class="hintd"><summary>ⓘ คำอธิบาย</summary><p class="hint">กดบันทึกแล้วงานจะขึ้นใน "งานที่บันทึกไว้" ด้านล่าง • ต้องการไฟล์ตัด DXF ให้กดปุ่ม "ส่งออก DXF" ที่แถวงานนั้น (เก็บในเครื่องนี้) • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรกด "ดาวน์โหลดเป็นไฟล์" เก็บอีกชุด</p></details>
 </fieldset>
 </div>
-<fieldset><legend>งานที่บันทึกไว้</legend><div id="plJobs"></div><div class="btns"><button type="button" id="plOpenFileBtn">เปิดงานจากไฟล์สำรอง (.json)</button><input type="file" id="plOpenFile" accept=".json" hidden></div></fieldset>
+<fieldset><legend>งานที่บันทึกไว้</legend><div class="btns" id="plBar" hidden><button type="button" class="pri" id="plBarSave" hidden>บันทึกงาน</button><button type="button" id="plClear2">เริ่มงานใหม่</button><button type="button" id="plBarExp" hidden>ส่งออก DXF</button><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button></div>
+<p class="hint" id="plOpenTxt" hidden style="margin:6px 0"></p><div id="plJobs"></div><div class="btns"><button type="button" id="plOpenFileBtn">เปิดงานจากไฟล์สำรอง (.json)</button><input type="file" id="plOpenFile" accept=".json" hidden></div></fieldset>
 </aside>
 <main class="plmain">
 <fieldset><legend>ผังการจัดวาง</legend><div id="plOut"></div></fieldset>
@@ -264,6 +264,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224071554"></script>
+<script type="module" src="js/ui.js?v=20261224072253"></script>
 </body>
 </html>
