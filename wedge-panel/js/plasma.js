@@ -138,6 +138,8 @@ export function loopsArea(loops) {
 export const bboxOf = (pts) => { let x0 = 1e18, y0 = 1e18, x1 = -1e18, y1 = -1e18; for (const p of pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 }; };
 
 // สร้างชิ้นงานจากเส้น (หน่วยมม. คูณ scale มาแล้ว): { name, prims, loops, area, bbox, open }
+// หมุนแบบชิ้นงาน 90° ทวนเข็ม (ใช้ให้ตัว I ตั้งในภาพแนวตั้ง)
+export const rotatePrims90 = (prims) => prims.map((p) => (p.t === "L" ? { ...p, x1: -p.y1, y1: p.x1, x2: -p.y2, y2: p.x2 } : p.t === "C" ? { ...p, cx: -p.cy, cy: p.cx } : { ...p, cx: -p.cy, cy: p.cx, a1: p.a1 + 90, a2: p.a2 + 90 }));
 export const scalePrims = (prims, sc) => (sc === 1 ? prims : prims.map((p) => xfPrim(p, 1, 0, 0, 0, sc)));
 
 export function makePart(name, prims0, scale = 1) {

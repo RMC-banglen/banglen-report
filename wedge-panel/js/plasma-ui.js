@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224065202";
-import { download } from "./pdf.js?v=20261224065202";
-import { esc } from "./draw2d.js?v=20261224065202";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224065439";
+import { download } from "./pdf.js?v=20261224065439";
+import { esc } from "./draw2d.js?v=20261224065439";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -22,8 +22,8 @@ async function loadFiles(files) {
       if (!prims.length) { warns.push(`${f.name}: ไม่พบเส้นตัด (LINE/ARC/CIRCLE/POLYLINE)`); continue; }
       const base = f.name.replace(/\.dxf$/i, ""), sp = splitParts(scalePrims(prims, sc), { sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: num("plMargin", 6) });
       if (sp.open) warns.push(`${f.name}: มีเส้นไม่ปิดวง ${sp.open} สาย (ไม่นำมาจัดวาง) — ตรวจแบบให้เส้นต่อกันสนิท`);
-      if (!sp.designs.length) { const p = makePart(base, prims, sc); if (p) addDesign(base, p, 1, "ไม่พบวงปิด ใช้กรอบสี่เหลี่ยมของแบบแทน"); continue; }
-      sp.designs.forEach((d, i) => { const p = makePart(sp.designs.length > 1 ? `${base} #${i + 1}` : base, d.prims, 1); if (p) addDesign(p.name, p, d.qty, sp.frames ? `ไฟล์มีกรอบแผ่น ${sp.frames} เส้นและวางไว้แล้ว ${d.qty} ชิ้น — ตัดกรอบทิ้ง นับจำนวนเดิมให้` : ""); });
+      if (!sp.designs.length) { const p = makePart(base, rotatePrims90(prims), sc); if (p) addDesign(base, p, 1, "ไม่พบวงปิด ใช้กรอบสี่เหลี่ยมของแบบแทน"); continue; }
+      sp.designs.forEach((d, i) => { const p = makePart(sp.designs.length > 1 ? `${base} #${i + 1}` : base, rotatePrims90(d.prims), 1); if (p) addDesign(p.name, p, d.qty, sp.frames ? `ไฟล์มีกรอบแผ่น ${sp.frames} เส้นและวางไว้แล้ว ${d.qty} ชิ้น — ตัดกรอบทิ้ง นับจำนวนเดิมให้` : ""); });
     } catch (e) { warns.push(`${f.name}: อ่านไม่ได้ (${e.message})`); }
   }
   result = null; renderParts(); renderResult(); setMsg(warns.join(" • "), warns.length > 0);
