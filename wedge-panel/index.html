@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224063839">
+<meta name="app-version" content="20261224064024">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224063839">
+<link rel="stylesheet" href="css/app.css?v=20261224064024">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -57,7 +57,6 @@
 <nav class="modes" aria-label="เลือกโปรแกรม"><button type="button" id="m-pile" aria-selected="true">แบบเสาเข็ม</button><button type="button" id="m-wall" aria-selected="false">แผ่นกันดิน</button><button type="button" id="m-req" aria-selected="false">คำขอ <span id="reqBadge" class="rbadge" hidden></span></button><button type="button" id="m-plasma" aria-selected="false">ตัดพลาสม่า</button></nav>
 <div id="plasmaWrap" class="plwrap" hidden>
 <aside class="plside">
-<fieldset><legend>งานที่บันทึกไว้</legend><div id="plJobs"></div></fieldset>
 <fieldset><legend>นำเข้าแบบชิ้นงาน (DXF)</legend>
 <input type="file" id="plFile" accept=".dxf" multiple>
 
@@ -65,6 +64,7 @@
 <div id="plParts"></div>
 <div class="btns"><button type="button" id="plClear">ล้างรายการ</button></div>
 </fieldset>
+<fieldset><legend>งานที่บันทึกไว้</legend><div id="plJobs"></div></fieldset>
 <button type="button" id="plCfgBtn">⚙ ตั้งค่า (แสดง/ซ่อน)</button>
 <fieldset hidden id="plSettings"><legend>ตั้งค่าแผ่นและการวาง</legend>
 <div class="row2"><div><label for="plSW">ความยาวแผ่น (มม.)</label><input id="plSW" type="number" value="6096"></div><div><label for="plSH">ความกว้างแผ่น (มม.)</label><input id="plSH" type="number" value="1524"></div></div>
@@ -265,6 +265,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224063839"></script>
+<script type="module" src="js/ui.js?v=20261224064024"></script>
 </body>
 </html>
