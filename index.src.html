@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24d';
+var APP_VERSION='2026-12-24e';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -2015,8 +2015,10 @@ window.__dataReady.then(data => {
     const curYear = filterYear==='ALL' ? (years[years.length-1]||new Date().getFullYear()) : Number(filterYear);
     const prevYear = curYear - 1;
     const EXCLUDE_CAUSES=['รับคืนสินค้าใช้ได้','ย้ายไปบ่อตะกั่ว'];
-    const curItems = rawItems.filter(r=>r.year===curYear&&!EXCLUDE_CAUSES.includes(r.cause));
-    const prevItems = rawItems.filter(r=>r.year===prevYear&&!EXCLUDE_CAUSES.includes(r.cause));
+    // รวมทุกแบบของ 'เสาเข็ม Fail – …' (กำลังไม่ถึงเกณฑ์ / สภาพหน้างาน / ยังระบุไม่ได้) เป็น 'เสาเข็ม Fail' อย่างเดียวในกราฟนี้
+    const mergeFail=r=>/fail/i.test(String(r.cause||''))&&r.cause!=='เสาเข็ม Fail'?{...r,cause:'เสาเข็ม Fail'}:r;
+    const curItems = rawItems.filter(r=>r.year===curYear&&!EXCLUDE_CAUSES.includes(r.cause)).map(mergeFail);
+    const prevItems = rawItems.filter(r=>r.year===prevYear&&!EXCLUDE_CAUSES.includes(r.cause)).map(mergeFail);
 
     const allCauses = [...new Set([...curItems,...prevItems].map(r=>r.cause||'ไม่ระบุ'))]
       .map(c=>({cause:c, total:curItems.filter(r=>(r.cause||'ไม่ระบุ')===c).reduce((a,r)=>a+(r.amount||0),0)}))
