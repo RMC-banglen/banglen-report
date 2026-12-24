@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24c';
+var APP_VERSION='2026-12-24d';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -631,13 +631,13 @@ function compactNum(n, d=0) {
   if (d===0 && n>=10000) return (n/1000).toFixed(1).replace(/\.0$/,'')+'k';
   return fmt(n,d);
 }
-function useMeasure() {
+function useMeasure(dep) {
   const ref=useRef(null); const [w,setW]=useState(640);
   useLayoutEffect(()=>{
     if(!ref.current) return;
     const el=ref.current; const u=()=>setW(el.clientWidth||640); u();
     const ro=new ResizeObserver(u); ro.observe(el); return ()=>ro.disconnect();
-  },[]);
+  },[dep]);
   return [ref,w];
 }
 function niceMax(max,ticks=4){
@@ -2075,6 +2075,7 @@ window.__dataReady.then(data => {
     };
     const pd = sumByPeriod({cur:curItems,prev:prevItems}, selCause);
     const hasData = [...pd.cur,...pd.prev].some(v=>v!=null);
+    const [ref,W]=useMeasure(hasData); // ต้องเรียกทุกครั้งที่เรนเดอร์ (เดิมอยู่ในเงื่อนไข hasData → เลือกสาเหตุที่ไม่มีข้อมูลแล้วหน้าล่ม)
 
     return <ChartCard title="เทียบมูลค่าเสียหายตามสาเหตุ" subtitle={`ปี ${curYear} vs ${prevYear}`} span="full">
       {/* เลือกช่วงเวลา */}
@@ -2125,7 +2126,6 @@ window.__dataReady.then(data => {
         // useMeasure ใช้ไม่ได้ใน IIFE ต้องใช้ component แยก
         // ใช้ TrendGrid ที่ wrap ทั้งหมด
         const TrendGrid=(()=>{
-          const [ref,W]=useMeasure();
           const colW=W>0?(W-LCOL)/n:0;
           const padT=16,padB=8,padL=0,padR=0;
           const iW=W-LCOL; const iH=CHART_H-padT-padB;
