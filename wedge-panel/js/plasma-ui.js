@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224064518";
-import { download } from "./pdf.js?v=20261224064518";
-import { esc } from "./draw2d.js?v=20261224064518";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224064622";
+import { download } from "./pdf.js?v=20261224064622";
+import { esc } from "./draw2d.js?v=20261224064622";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -102,6 +102,7 @@ function pathOf(loops) { return loops.map((l) => "M" + l.map((p) => p[0].toFixed
 function rotL(l, a) { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return l.map((p) => [c * p[0] - s * p[1], s * p[0] + c * p[1]]); }
 
 function renderResult() {
+  $("plSaveBox").hidden = !(result && result.sheets && result.sheets.length); // บันทึก/ส่งออก ต้องมีผังที่วางแล้วเท่านั้น
   const box = $("plOut");
   if (!result) { box.innerHTML = ""; return; }
   const r = result, o = r.opt, parts = r.parts;
