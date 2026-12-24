@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224062503";
-import { download } from "./pdf.js?v=20261224062503";
-import { esc } from "./draw2d.js?v=20261224062503";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224062525";
+import { download } from "./pdf.js?v=20261224062525";
+import { esc } from "./draw2d.js?v=20261224062525";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -160,6 +160,7 @@ export function initPlasma() {
   $("plFile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) loadFiles(fs); };
   $("plRun").onclick = run; $("plFill").onclick = fill; $("plExp").onclick = () => { if (result && result.sheets[cur]) expSheet(cur); };
   $("plExpAll").onclick = () => { if (result) result.sheets.forEach((_, i) => setTimeout(() => expSheet(i), i * 400)); };
+  $("plCfgBtn").onclick = () => { const s = $("plSettings"), e = $("plExpOpts"), show = s.hidden; s.hidden = !show; e.hidden = !show; $("plCfgBtn").textContent = show ? "⚙ ซ่อนการตั้งค่า" : "⚙ ตั้งค่า (แสดง/ซ่อน)"; };
   ["plSW", "plSH", "plMargin", "plGap"].forEach((id) => { $(id).addEventListener("change", () => stale("เปลี่ยนค่าตั้ง")); });
   $("plSave").onclick = saveJob; renderJobs();
   $("plSaveFile").onclick = () => { if (!designs.length) { setMsg("ยังไม่มีชิ้นงานให้บันทึก", true); return; } const name = $("plJobName").value.trim() || designs[0].name, j = snapshot(name); download(name.replace(/[\\/:*?"<>|]/g, "_") + ".plasma.json", new Blob([JSON.stringify(j)], { type: "application/json" })); };
