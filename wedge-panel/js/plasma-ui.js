@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224071234";
-import { download } from "./pdf.js?v=20261224071234";
-import { esc } from "./draw2d.js?v=20261224071234";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224071448";
+import { download } from "./pdf.js?v=20261224071448";
+import { esc } from "./draw2d.js?v=20261224071448";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -116,7 +116,7 @@ function fillFromJob(j) {
 }
 
 function fillWith(fd) {
-  const act = designs.filter((d) => d === fd || d.qty > 0), o = { ...opts(), grid: 2, maxSheets: 30 }, bt = $("plFill"); bt.disabled = true; setMsg("กำลังวางชิ้นอื่นตามจำนวน แล้วเติม \"" + fd.name + "\" ให้เต็มแผ่น…");
+  const act = designs.filter((d) => d === fd || d.qty > 0), o = { ...opts(), grid: 2, maxSheets: 30 }, bt = $("plFill"); bt.disabled = true; setMsg("กำลังวางชิ้นอื่นตามจำนวน แล้วเติม \"" + fd.name + "\" ให้เต็มแผ่น… (ราว 20 วินาที)");
   setTimeout(() => {
     try {
       const parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d })), fi = act.indexOf(fd), res = nestFill(parts, fi, o);

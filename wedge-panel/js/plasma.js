@@ -479,12 +479,44 @@ export function nest(parts, opt = {}) {
 }
 
 // งานผสม: ชิ้นอื่นวางตามจำนวนก่อน แล้วเติม "เพลท" (ชิ้นที่เลือก) ลงช่องว่างที่เหลือบนแผ่นให้ได้มากที่สุด
+// เติมแบบเป็นระเบียบ: วางตาข่ายของชิ้นเติมเต็มแผ่นก่อน (แถวบน/ข้างเสมอกัน) แล้วตัดช่องปลายแผ่นออกให้พอวางชิ้นอื่น
+function nestFillLattice(parts, fi, o, fixed) {
+  const filler = parts[fi], cap = Math.ceil((o.sheetW * o.sheetH) / filler.area) + 5;
+  const L = nest([{ ...filler, qty: cap }], { ...o, maxSheets: 1, autoAngle: true, grid: 1, angles: ANGLE_SETS.r90 });
+  if (!L.sheets.length || L.sheets[0].placements.length < 4) return null;
+  const cells = L.sheets[0].placements.slice().sort((a, b) => b.x - a.x || b.y - a.y);
+  const o2 = { ...o, grid: 1, gap: o.gap + 1 }, g = 1, Gx = Math.floor(o.sheetW - 2 * o.margin), Gy = Math.floor(o.sheetH - 2 * o.margin);
+  const R = Math.max(1, Math.ceil(o2.gap)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2), pad = rt, st = 12, cache = new Map();
+  const angs = [...new Set(cells.map((c) => c.ang))], fmasks = maskFor(filler, fi, { ...o2, angles: angs }, rt, rs, cache);
+  const maskAt = (ang) => fmasks.find((m) => Math.abs(m.ang - ang) < 1e-6) || fmasks[0];
+  const fixedArea = fixed.reduce((a, x) => a + parts[x.p].area, 0);
+  const attempt = (k) => {
+    const sh = new RasterSheet(Gx, Gy, pad); sh.items = []; sh.maxRight = 0;
+    for (let i = k; i < cells.length; i++) { const c = cells[i], cx = Math.round(c.x - o.margin), cy = Math.round(c.y - o.margin); sh.put(maskAt(c.ang), cx, cy); sh.items.push({ p: fi, n: i, ang: c.ang, xmm: c.x, ymm: c.y }); sh.maxRight = Math.max(sh.maxRight, c.x + c.w); }
+    for (const idx of fixed) {
+      const masks = maskFor(parts[idx.p], idx.p, o2, rt, rs, cache); let best = null;
+      for (const m of masks) { const r = sh.best(m, st, st); if (r && (!best || r.right < best.right || (r.right === best.right && r.y < best.y))) best = { ...r, m }; }
+      if (!best) return null;
+      sh.put(best.m, best.x, best.y); sh.items.push({ p: idx.p, n: idx.n, ang: best.m.ang, xmm: o.margin + best.x, ymm: o.margin + best.y }); sh.maxRight = Math.max(sh.maxRight, o.margin + best.right);
+    }
+    return sh;
+  };
+  let k = Math.max(0, Math.floor((fixedArea / filler.area) * 0.6)), sh = null;
+  while (k <= cells.length) { sh = attempt(k); if (sh) break; k += Math.max(1, Math.ceil(k * 0.06)); }
+  if (!sh) return null;
+  const res = { sheets: [sh], failed: [] };
+  if (!gapOK(res, parts, o)) return null;
+  parts[fi].qty = cells.length - Math.min(k, cells.length);
+  return finalize(res, parts, o);
+}
+
 export function nestFill(parts, fi, opt = {}) {
   const o = { sheetW: 6096, sheetH: 1524, margin: 6, gap: 6, grid: 2, angles: ANGLE_SETS.r90, maxSheets: 30, timeMs: 3000, ...opt };
   const fixed = []; parts.forEach((p, pi) => { if (pi !== fi) for (let n = 0; n < Math.max(0, Math.floor(p.qty || 0)); n++) fixed.push({ p: pi, n }); });
   fixed.sort((a, b) => parts[b.p].area - parts[a.p].area || a.p - b.p);
   const filler = parts[fi], cache = new Map(), cap = Math.ceil((o.sheetW * o.sheetH) / filler.area) + 5;
   if (!fixed.length) { const r = nest(parts.map((p, i) => (i === fi ? { ...p, qty: cap } : { ...p, qty: 0 })), { ...o, maxSheets: 1 }); const n = r.sheets.length ? r.sheets[0].placements.length : 0; parts[fi].qty = n; r.failed = []; return r; }
+  const q0 = parts[fi].qty; if (!o.noLattice) { try { const rl = nestFillLattice(parts, fi, o, fixed); if (rl) return rl; } catch (e) { /* ใช้วิธีเดิม */ } } parts[fi].qty = q0;
   const res = placeRaster(fixed, parts, { ...o, angles: o.angles }, cache);
   if (!res.sheets.length) return finalize(res, parts, o);
   const lastFixedFail = res.failed.length; res.failed = res.failed.concat(Array.from({ length: cap }, (_, n) => ({ p: fi, n })));
