@@ -269,3 +269,4 @@ select optgroup{font-weight:700;color:var(--muted);font-style:normal}
 .plstats div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.plstats b{display:block;font-size:22px}.plstats span{color:var(--muted);font-size:12px}
 .pltab{border-collapse:collapse;margin:8px 0;min-width:320px}.pltab td,.pltab th{border-bottom:1px solid var(--line);padding:4px 10px;text-align:left;font-size:14px}
 .hint.warn{color:#c0392b}
+.plrow[data-j]:hover{background:rgba(80,140,220,.14)}

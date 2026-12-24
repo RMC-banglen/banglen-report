@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224062221">
+<meta name="app-version" content="20261224062247">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224062221">
+<link rel="stylesheet" href="css/app.css?v=20261224062247">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -57,6 +57,7 @@
 <nav class="modes" aria-label="เลือกโปรแกรม"><button type="button" id="m-pile" aria-selected="true">แบบเสาเข็ม</button><button type="button" id="m-wall" aria-selected="false">แผ่นกันดิน</button><button type="button" id="m-req" aria-selected="false">คำขอ <span id="reqBadge" class="rbadge" hidden></span></button><button type="button" id="m-plasma" aria-selected="false">ตัดพลาสม่า</button></nav>
 <div id="plasmaWrap" class="plwrap" hidden>
 <aside class="plside">
+<fieldset><legend>งานที่บันทึกไว้</legend><div id="plJobs"></div></fieldset>
 <fieldset><legend>1) นำเข้าแบบชิ้นงาน (DXF)</legend>
 <input type="file" id="plFile" accept=".dxf" multiple>
 
@@ -81,11 +82,10 @@
 <div class="btns"><button type="button" class="pri" id="plExp" disabled>ส่งออก DXF แผ่นนี้</button><button type="button" id="plExpAll" disabled>ส่งออกทุกแผ่น</button></div>
 <p class="hint">เส้นตัดอยู่เลเยอร์ CUT • ลำดับตัด: ไล่ซ้าย→ขวาเป็นแถบ ในแต่ละชิ้นตัดรูในก่อน วงนอกทีหลัง • ก่อนใช้งานจริงตรวจในโปรแกรมตัดอีกครั้ง</p>
 </fieldset>
-<fieldset><legend>5) บันทึกงาน</legend>
+<fieldset><legend>5) บันทึกงานนี้</legend>
 <label for="plJobName">ชื่องาน</label><input id="plJobName" type="text" placeholder="เช่น I-26 มอก. 150 ชิ้น">
 <div class="btns"><button type="button" class="pri" id="plSave">บันทึกงานนี้</button><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button><button type="button" id="plOpenFileBtn">เปิดจากไฟล์</button><input type="file" id="plOpenFile" accept=".json" hidden></div>
-<div id="plJobs"></div>
-<p class="hint">บันทึกไว้ในเครื่องนี้ (เบราว์เซอร์) เก็บทั้งแบบชิ้นงาน ค่าตั้ง และผังที่วางแล้ว เปิดกลับมาส่งออก DXF ได้ทันที • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรดาวน์โหลดเป็นไฟล์เก็บอีกชุด</p>
+<p class="hint">กด "บันทึกงานนี้" แล้วงานจะขึ้นในรายการ "งานที่บันทึกไว้" ด้านซ้ายบน (เก็บในเครื่องนี้) • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรกด "ดาวน์โหลดเป็นไฟล์" เก็บอีกชุด</p>
 </fieldset>
 </main>
 </div>
@@ -262,6 +262,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224062221"></script>
+<script type="module" src="js/ui.js?v=20261224062247"></script>
 </body>
 </html>
