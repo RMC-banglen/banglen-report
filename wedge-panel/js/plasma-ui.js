@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224072253";
-import { download } from "./pdf.js?v=20261224072253";
-import { esc } from "./draw2d.js?v=20261224072253";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224072702";
+import { download } from "./pdf.js?v=20261224072702";
+import { esc } from "./draw2d.js?v=20261224072702";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -221,7 +221,7 @@ function renderJobs() {
   const hint = fillMode ? "คลิกที่งาน = เอามาเติมช่องว่างที่เหลือบนแผ่น" : "คลิกที่งาน = เปิดดู • กด \"แก้ไข\" เพื่อแก้";
   box.innerHTML = jobs.length ? `<p class="hint">${hint}</p>` + jobs.map((j) => {
     const mine = j.id === curJobId, btns = mine && editing ? `<button type="button" class="pri" data-sv="${j.id}">บันทึก</button><button type="button" data-qt="${j.id}">ออก</button>` : `<button type="button" data-ed="${j.id}">แก้ไข</button>`;
-    return `<div class="plrow" data-j="${j.id}"${mine ? ' style="background:rgba(80,140,220,.22);border-left:4px solid #4f8fd8;padding-left:8px"' : ""}><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}${mine ? (editing ? " • ✎ กำลังแก้ไข" : " • ● เปิดอยู่") : ""}</small></div>${btns}<button type="button" data-ex="${j.id}" title="ดาวน์โหลด DXF ของงานนี้">ส่งออก DXF</button><button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`;
+    return `<div class="plrow" data-j="${j.id}"${mine ? ' style="background:rgba(80,140,220,.22);border-left:4px solid #4f8fd8;padding-left:8px"' : ""}><div class="plnm"><b>${esc(j.name)}</b><small>${new Date(j.ts).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })}<br>${esc(jobSummary(j))}${mine ? (editing ? " • ✎ กำลังแก้ไข" : " • ● เปิดอยู่") : ""}</small></div>${btns}<button type="button" class="iconbtn" data-rm="${j.id}" aria-label="ลบงานนี้" title="ลบงานนี้">✕</button></div>`;
   }).join("") : '<p class="hint">ยังไม่มีงานที่บันทึก</p>';
   const job = (id) => readJobs().find((x) => x.id === id);
   box.querySelectorAll(".plrow[data-j]").forEach((row) => { row.style.cursor = "pointer"; row.onclick = (e) => { if (e.target.closest("button")) return; const j = job(row.dataset.j); if (!j || j.id === curJobId) return; if (fillMode) fillFromJob(j); else guardUnsaved().then((ok) => { if (ok) restore(j); }); }; });
@@ -256,7 +256,7 @@ async function saveJob() {
   } else if (curJob) id = curJob.id; // ชื่อเดิม = บันทึกทับตัวเอง
   else if (same) { const c = await askChoice("ชื่อซ้ำ", 'มีงานชื่อ "' + name + '" อยู่แล้ว ทับหรือไม่?', [{ v: "ok", t: "ทับงานเดิม", danger: true }, { v: "cancel", t: "ยกเลิก" }]); if (c !== "ok") return false; drop = same.id; }
   const j = snapshot(name, id), out = jobs.filter((x) => x.id !== j.id && x.id !== drop); out.push(j);
-  try { localStorage.setItem(JKEY, JSON.stringify(out)); curJobId = j.id; editing = false; $("plJobName").value = name; baseFp = fp(); renderParts(); renderJobs(); setMsg("บันทึกงาน \"" + name + "\" แล้ว — ส่งออก DXF ได้ที่ปุ่ม \"ส่งออก DXF\" ในรายการงานที่บันทึกไว้"); }
+  try { localStorage.setItem(JKEY, JSON.stringify(out)); curJobId = j.id; editing = false; $("plJobName").value = name; baseFp = fp(); renderParts(); renderJobs(); setMsg("บันทึกงาน \"" + name + "\" แล้ว — ส่งออก DXF ได้ที่ปุ่ม \"ส่งออก DXF\" เหนือรายการงาน"); }
   catch (e) { setMsg("บันทึกไม่ได้ (พื้นที่เบราว์เซอร์เต็ม) — ใช้ปุ่มดาวน์โหลดเป็นไฟล์แทน", true); return false; }
   return true;
 }
