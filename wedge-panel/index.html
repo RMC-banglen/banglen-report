@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224060024">
+<meta name="app-version" content="20261224060740">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224060024">
+<link rel="stylesheet" href="css/app.css?v=20261224060740">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -59,14 +59,10 @@
 <aside class="plside">
 <fieldset><legend>1) นำเข้าแบบชิ้นงาน (DXF)</legend>
 <input type="file" id="plFile" accept=".dxf" multiple>
-<label for="plUnit">หน่วยของไฟล์</label><select id="plUnit"><option value="1">มิลลิเมตร (มม.)</option><option value="10">เซนติเมตร (ซม.)</option><option value="25.4">นิ้ว</option><option value="1000">เมตร</option></select>
-<p class="hint">1 ไฟล์ = 1 ชิ้นงาน (หรือไฟล์ที่วางหลายชิ้นไว้แล้ว ระบบนับจำนวนชิ้นเหมือนกันให้ และตัดกรอบแผ่นทิ้ง) ใช้เส้น LINE / ARC / CIRCLE / POLYLINE ต่อกันเป็นวงปิด วงในคือรู</p>
+
+<p class="hint">1 ไฟล์ = 1 ชิ้นงาน (หรือไฟล์ที่วางหลายชิ้นไว้แล้ว ระบบนับจำนวนชิ้นเหมือนกันให้ และตัดกรอบแผ่นทิ้ง) หน่วยเป็น มม. ทั้งหมด • ใช้เส้น LINE / ARC / CIRCLE / POLYLINE ต่อกันเป็นวงปิด วงในคือรู</p>
 <div id="plParts"></div>
 <div class="btns"><button type="button" id="plClear">ล้างรายการ</button></div>
-</fieldset>
-<fieldset><legend>เพิ่มชิ้นสี่เหลี่ยม</legend>
-<div class="row2"><div><label for="plRW">กว้าง (มม.)</label><input id="plRW" type="number" min="1" step="any"></div><div><label for="plRH">ยาว (มม.)</label><input id="plRH" type="number" min="1" step="any"></div></div>
-<div class="row2"><div><label for="plRQ">จำนวน</label><input id="plRQ" type="number" min="1" step="1" value="1"></div><div><label>&nbsp;</label><button type="button" id="plRectAdd">＋ เพิ่ม</button></div></div>
 </fieldset>
 <fieldset><legend>2) ตั้งค่าแผ่นและการวาง</legend>
 <div class="row2"><div><label for="plSW">ความยาวแผ่น (มม.)</label><input id="plSW" type="number" value="6096"></div><div><label for="plSH">ความกว้างแผ่น (มม.)</label><input id="plSH" type="number" value="1524"></div></div>
@@ -81,11 +77,18 @@
 <main class="plmain">
 <fieldset><legend>3) ผลการจัดวาง</legend><div id="plOut"></div></fieldset>
 <fieldset><legend>4) ส่งออกไฟล์ตัด (DXF)</legend>
-<label class="chk"><input type="checkbox" id="plFrames" checked> ใส่เส้นกรอบแผ่น + กรอบออฟเซ็ต (คนละเลเยอร์ SHEET / OFFSET)</label><label class="chk"><input type="checkbox" id="plLabels"> ใส่เลขลำดับชิ้น (เลเยอร์ LABEL)</label>
+<label class="chk"><input type="checkbox" id="plFrames" checked> ใส่เส้นกรอบแผ่น + กรอบออฟเซ็ต (คนละเลเยอร์ SHEET / OFFSET)</label><label class="chk"><input type="checkbox" id="plVert" checked> ส่งออกแนวตั้ง (กว้าง 1524 × สูง 6096)</label><label class="chk"><input type="checkbox" id="plLabels"> ใส่เลขลำดับชิ้น (เลเยอร์ LABEL)</label>
 <div class="btns"><button type="button" class="pri" id="plExp" disabled>ส่งออก DXF แผ่นนี้</button><button type="button" id="plExpAll" disabled>ส่งออกทุกแผ่น</button></div>
 <p class="hint">เส้นตัดอยู่เลเยอร์ CUT • ลำดับตัด: ไล่ซ้าย→ขวาเป็นแถบ ในแต่ละชิ้นตัดรูในก่อน วงนอกทีหลัง • ก่อนใช้งานจริงตรวจในโปรแกรมตัดอีกครั้ง</p>
 </fieldset>
+<fieldset><legend>5) บันทึกงาน</legend>
+<label for="plJobName">ชื่องาน</label><input id="plJobName" type="text" placeholder="เช่น I-26 มอก. 150 ชิ้น">
+<div class="btns"><button type="button" class="pri" id="plSave">บันทึกงานนี้</button><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button><button type="button" id="plOpenFileBtn">เปิดจากไฟล์</button><input type="file" id="plOpenFile" accept=".json" hidden></div>
+<div id="plJobs"></div>
+<p class="hint">บันทึกไว้ในเครื่องนี้ (เบราว์เซอร์) เก็บทั้งแบบชิ้นงาน ค่าตั้ง และผังที่วางแล้ว เปิดกลับมาส่งออก DXF ได้ทันที • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรดาวน์โหลดเป็นไฟล์เก็บอีกชุด</p>
+</fieldset>
 </main>
+</div>
 </div>
 <div id="reqWrap" class="reqwrap" hidden>
 <div class="reqhead"><h2>คำขอรายการคำนวณเสาเข็ม</h2><div class="btns"><button type="button" class="pri" id="reqNewBtn">＋ ขอใหม่</button><button type="button" id="reqRefresh">รีเฟรช</button></div></div>
@@ -259,6 +262,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224060024"></script>
+<script type="module" src="js/ui.js?v=20261224060740"></script>
 </body>
 </html>

@@ -118,12 +118,12 @@ export function buildLoops(prims, tol = 0.05) {
   const find = (pt) => { const cx = Math.round(pt[0] / cell), cy = Math.round(pt[1] / cell); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const l = idx.get(cx + dx + "," + (cy + dy)); if (l) for (const [k, q] of l) if (!used[k] && near(E[k][q], pt)) return [k, q]; } return null; };
   for (let s = 0; s < segs.length; s++) {
     if (used[s]) continue; used[s] = true;
-    let pts = samplePrim(segs[s], true), chain = [segs[s]]; const start = E[s][0]; let end = E[s][1], closed = near(start, end);
+    let pts = samplePrim(segs[s], true), chain = [segs[s]], revs = [false]; const start = E[s][0]; let end = E[s][1], closed = near(start, end);
     while (!closed) {
       const f = find(end); if (!f) break;
-      const [k, q] = f; used[k] = true; const rev = q === 1; pts = pts.concat(samplePrim(segs[k], !rev).slice(1)); chain.push(segs[k]); end = rev ? E[k][0] : E[k][1]; closed = near(start, end);
+      const [k, q] = f; used[k] = true; const rev = q === 1; pts = pts.concat(samplePrim(segs[k], !rev).slice(1)); chain.push(segs[k]); revs.push(rev); end = rev ? E[k][0] : E[k][1]; closed = near(start, end);
     }
-    if (closed && pts.length >= 4) items.push({ pts: pts.slice(0, -1), prims: chain }); else open++;
+    if (closed && pts.length >= 4) items.push({ pts: pts.slice(0, -1), prims: chain, revs }); else open++;
   }
   return { loops: items.map((i) => i.pts), parts: items, open };
 }
@@ -446,7 +446,7 @@ export function nest(parts, opt = {}) {
   }
   // วิธี 3: ชิ้นเดียวกันจำนวนมาก → แพ็กแบบตาข่าย (ประสานรูปร่างกัน)
   const act = parts.map((p, i) => [p, i]).filter(([p]) => p.qty > 0);
-  if (act.length === 1 && act[0][0].qty > 1 && o.only !== "rect") {
+  if (act.length === 1 && act[0][0].qty > 1 && o.only !== "rect" && act[0][0].area < 0.97 * act[0][0].bbox.w * act[0][0].bbox.h) {
     const part = act[0][0], pi = act[0][1], qty = part.qty, cache2 = new Map(), T0 = Date.now(), budget = Math.max(o.timeMs * 4, 16000), left = (f) => T0 + budget * f;
     try {
       // ชิ้นเดียวกันจำนวนมาก: ลองทุกมุมเอียงของทั้งชิ้น (มุมเดียวทั้งแผ่น) 2 วิธี — (ก) วางไล่ซ้ายล่าง (ข) ตาข่ายเรียงซ้ำ ตัวคัดเลือกใช้ตารางจุด 4 มม. แล้วปรับละเอียดเฉพาะมุมที่ดีสุด
@@ -493,11 +493,15 @@ export function placedPrims(part, pl) {
 export function exportDxf(result, parts, sheetIndex, opt = {}) {
   const o = result.opt, sh = result.sheets[sheetIndex], frames = opt.frames !== false, labels = !!opt.labels, out = [];
   const add = (...a) => a.forEach((v) => out.push(String(v)));
-  const line = (layer, x1, y1, x2, y2) => add(0, "LINE", 8, layer, 10, r3(x1), 20, r3(y1), 30, 0, 11, r3(x2), 21, r3(y2), 31, 0);
+  const V = !!opt.vertical, T = (x, y) => (V ? [o.sheetH - y, x] : [x, y]), da = V ? 90 : 0; // แนวตั้ง = หมุนผังทั้งแผ่น 90° ทวนเข็ม (ไม่กลับด้าน)
+  const line = (layer, x1, y1, x2, y2) => { const a = T(x1, y1), b = T(x2, y2); add(0, "LINE", 8, layer, 10, r3(a[0]), 20, r3(a[1]), 30, 0, 11, r3(b[0]), 21, r3(b[1]), 31, 0); };
   const rect = (layer, x0, y0, x1, y1) => { line(layer, x0, y0, x1, y0); line(layer, x1, y0, x1, y1); line(layer, x1, y1, x0, y1); line(layer, x0, y1, x0, y0); };
-  add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 9, "$INSUNITS", 70, 4, 0, "ENDSEC");
+  const EW = V ? o.sheetH : o.sheetW, EH = V ? o.sheetW : o.sheetH; // ขอบเขตภาพ: ใส่ให้ครบเพื่อให้ AutoCAD ซูม/เลื่อนได้ปกติ
+  add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009", 9, "$INSUNITS", 70, 4, 9, "$EXTMIN", 10, 0, 20, 0, 30, 0, 9, "$EXTMAX", 10, EW, 20, EH, 30, 0, 9, "$LIMMIN", 10, 0, 20, 0, 9, "$LIMMAX", 10, EW, 20, EH, 0, "ENDSEC");
   const layers = ["CUT", ...(frames ? ["SHEET", "OFFSET"] : []), ...(labels ? ["LABEL"] : [])];
-  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "LAYER", 70, layers.length);
+  add(0, "SECTION", 2, "TABLES", 0, "TABLE", 2, "VPORT", 70, 1, 0, "VPORT", 2, "*ACTIVE", 70, 0, 10, 0, 20, 0, 11, 1, 21, 1, 12, r3(EW / 2), 22, r3(EH / 2), 13, 0, 23, 0, 14, 10, 24, 10, 15, 10, 25, 10, 16, 0, 26, 0, 36, 1, 17, 0, 27, 0, 37, 0, 40, r3(EH * 1.1), 41, 1.5, 42, 50, 43, 0, 44, 0, 50, 0, 51, 0, 71, 0, 72, 100, 73, 1, 74, 3, 75, 0, 76, 0, 77, 0, 78, 0, 0, "ENDTAB");
+  add(0, "TABLE", 2, "LTYPE", 70, 1, 0, "LTYPE", 2, "CONTINUOUS", 70, 0, 3, "Solid line", 72, 65, 73, 0, 40, 0, 0, "ENDTAB");
+  add(0, "TABLE", 2, "LAYER", 70, layers.length);
   layers.forEach((n, i) => add(0, "LAYER", 2, n, 70, 0, 62, [7, 3, 1, 2][i % 4], 6, "CONTINUOUS"));
   add(0, "ENDTAB", 0, "ENDSEC", 0, "SECTION", 2, "ENTITIES");
   if (frames) { rect("SHEET", 0, 0, o.sheetW, o.sheetH); rect("OFFSET", o.margin, o.margin, o.sheetW - o.margin, o.sheetH - o.margin); }
@@ -505,12 +509,22 @@ export function exportDxf(result, parts, sheetIndex, opt = {}) {
   const band = Math.max(50, ...sh.placements.map((p) => p.h)), ord = sh.placements.map((pl, i) => ({ pl, i, c: Math.floor((pl.x + pl.w / 2) / band) })).sort((a, b) => a.c - b.c || ((a.c % 2 ? -1 : 1) * (a.pl.y - b.pl.y)) || a.i - b.i);
   ord.forEach(({ pl }, k) => {
     const part = parts[pl.part], pp = placedPrims(part, pl), loopsPl = buildLoops(pp).parts.sort((a, b) => Math.abs(polyArea(a.pts)) - Math.abs(polyArea(b.pts))), fl = loopsPl.flatMap((l) => l.prims), flat = fl.length === pp.length ? fl : pp;
-    for (const p of flat) {
+    if (flat === fl) { // แต่ละวงปิด = เส้น POLYLINE เส้นเดียวต่อเนื่อง (ส่วนโค้งเป็น bulge) ให้หัวตัดวิ่งทีเดียวจบ
+      for (const lp of loopsPl) {
+        if (lp.prims.length === 1 && lp.prims[0].t === "C") { const p = lp.prims[0], c = T(p.cx, p.cy); add(0, "CIRCLE", 8, "CUT", 10, r3(c[0]), 20, r3(c[1]), 30, 0, 40, r3(p.r)); continue; }
+        add(0, "POLYLINE", 8, "CUT", 66, 1, 70, 1, 10, 0, 20, 0, 30, 0);
+        lp.prims.forEach((p, i) => {
+          const rv = lp.revs[i], st = p.t === "L" ? (rv ? [p.x2, p.y2] : [p.x1, p.y1]) : arcPt(p, rv ? p.a2 : p.a1), c = T(st[0], st[1]), bl = p.t === "L" ? 0 : (rv ? -1 : 1) * Math.tan((arcSweep(p) * D2R) / 4);
+          add(0, "VERTEX", 8, "CUT", 10, r3(c[0]), 20, r3(c[1]), 30, 0, ...(bl ? [42, Math.round(bl * 1e6) / 1e6] : []));
+        });
+        add(0, "SEQEND", 8, "CUT");
+      }
+    } else for (const p of flat) {
       if (p.t === "L") line("CUT", p.x1, p.y1, p.x2, p.y2);
-      else if (p.t === "C") add(0, "CIRCLE", 8, "CUT", 10, r3(p.cx), 20, r3(p.cy), 30, 0, 40, r3(p.r));
-      else add(0, "ARC", 8, "CUT", 10, r3(p.cx), 20, r3(p.cy), 30, 0, 40, r3(p.r), 50, r3(p.a1), 51, r3(p.a2));
+      else if (p.t === "C") { const c = T(p.cx, p.cy); add(0, "CIRCLE", 8, "CUT", 10, r3(c[0]), 20, r3(c[1]), 30, 0, 40, r3(p.r)); }
+      else { const c = T(p.cx, p.cy); add(0, "ARC", 8, "CUT", 10, r3(c[0]), 20, r3(c[1]), 30, 0, 40, r3(p.r), 50, r3((p.a1 + da) % 360), 51, r3((p.a2 + da) % 360)); }
     }
-    if (labels) add(0, "TEXT", 8, "LABEL", 10, r3(pl.x + pl.w / 2), 20, r3(pl.y + pl.h / 2), 30, 0, 40, r3(Math.max(8, Math.min(40, Math.min(pl.w, pl.h) / 5))), 1, String(k + 1), 72, 1, 73, 2, 11, r3(pl.x + pl.w / 2), 21, r3(pl.y + pl.h / 2), 31, 0);
+    if (labels) { const c = T(pl.x + pl.w / 2, pl.y + pl.h / 2); add(0, "TEXT", 8, "LABEL", 10, r3(c[0]), 20, r3(c[1]), 30, 0, 40, r3(Math.max(8, Math.min(40, Math.min(pl.w, pl.h) / 5))), 1, String(k + 1), 72, 1, 73, 2, 11, r3(c[0]), 21, r3(c[1]), 31, 0); }
   });
   add(0, "ENDSEC", 0, "EOF");
   return out.join("\r\n") + "\r\n";
