@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224070028";
-import { download } from "./pdf.js?v=20261224070028";
-import { esc } from "./draw2d.js?v=20261224070028";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224070309";
+import { download } from "./pdf.js?v=20261224070309";
+import { esc } from "./draw2d.js?v=20261224070309";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -182,7 +182,7 @@ function saveJob() {
   if (!result || !result.sheets || !result.sheets.length) { setMsg("ยังไม่มีผังที่วางแล้ว — กดวางก่อนแล้วค่อยบันทึก", true); return; }
   const name = $("plJobName").value.trim() || (designs[0].name + " " + new Date().toLocaleDateString("th-TH")), j = snapshot(name), jobs = readJobs().filter((x) => x.name !== name);
   jobs.push(j);
-  try { localStorage.setItem(JKEY, JSON.stringify(jobs)); $("plJobName").value = name; renderJobs(); exportResult(result, result.parts, name); setMsg("บันทึกงาน \"" + name + "\" แล้ว และส่งออก DXF ของผังนี้แล้ว"); }
+  try { localStorage.setItem(JKEY, JSON.stringify(jobs)); $("plJobName").value = name; renderJobs(); setMsg("บันทึกงาน \"" + name + "\" แล้ว — ส่งออก DXF ได้ที่ปุ่ม \"ส่งออก DXF\" ในรายการงานที่บันทึกไว้"); }
   catch (e) { setMsg("บันทึกไม่ได้ (พื้นที่เบราว์เซอร์เต็ม) — ใช้ปุ่มดาวน์โหลดเป็นไฟล์แทน", true); }
 }
 
