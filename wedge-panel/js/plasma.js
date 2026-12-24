@@ -271,7 +271,7 @@ function placeRaster(order, parts, o, cache) {
     }
     if (!done) failed.push(idx);
   }
-  return { sheets, failed };
+  return { sheets, failed, irreg: 1 };
 }
 // เติมช่องว่างที่เหลือด้วยชิ้นที่ยังวางไม่ได้ โดยลองหมุนหลายมุม (เจอชิ้นที่ใส่ไม่ได้ 1 ชิ้น = ชิ้นแบบเดียวกันที่เหลือก็ใส่ไม่ได้ จึงหยุด)
 function fillGaps(res, parts, o, cache, angles) {
@@ -323,14 +323,16 @@ function latticePlan(part, pi, o, cache, tEnd, tight, angles, g) {
       const pts = []; ys.forEach((y0, i) => { for (let yy = y0; yy <= Gy - h; yy += pa) pts.push([i * bx, yy]); });
       if (!alt || pts.length > alt.length) alt = pts;
     }
+    let bxA = 0; for (let bx = 1; bx <= w + R && !bxA; bx++) if (ok(bx, 0)) bxA = bx; // ตาข่ายคอลัมน์ตรงกันทุกแถว (ไม่เหลื่อม)
+    if (bxA) plans.push({ m, pa, bx: bxA, by: 0, g, alt: null });
     plans.push({ m, pa, bx: best.bx, by: best.by, g, alt });
   }
   return plans.map((pl) => { // สร้างจุดวางตามตาข่าย เรียงคอลัมน์ซ้าย→ขวา ล่าง→บน
     if (pl.pts) return { m: pl.m, pts: pl.pts, g: pl.g };
     const { m, pa, bx, by } = pl, cols = Math.floor((Gx - m.w) / bx) + 1, build = (ph) => { const pts = []; for (let i = 0; i < cols; i++) { const x = i * bx, y0 = (((i * by + ph) % pa) + pa) % pa; for (let y = y0; y <= Gy - m.h; y += pa) pts.push([x, y]); } return pts; };
     let pts = build(0); for (let ph = 1; ph < pa; ph++) { const q = build(ph); if (q.length > pts.length) pts = q; } // เลือกจุดเริ่มของตาข่ายที่วางได้มากสุด
-    if (pl.alt && pl.alt.length > pts.length) pts = pl.alt;
-    return { m, pts, g, pa, bx, by, ang: m.ang };
+    let irreg = by === 0 ? 0 : 1; if (pl.alt && pl.alt.length > pts.length) { pts = pl.alt; irreg = 1; }
+    return { m, pts, g, pa, bx, by, ang: m.ang, irreg };
   });
 }
 function placeLattice(plan, pi, qty, o) {
@@ -341,11 +343,11 @@ function placeLattice(plan, pi, qty, o) {
     sheets.push({ items, maxRight });
   }
   const failed = []; for (; n < qty; n++) failed.push({ p: pi, n });
-  return { sheets, failed };
+  return { sheets, failed, irreg: plan.irreg || 0 };
 }
 
 // ตาข่ายมุมใดก็ได้ ปรับระยะก้าวด้วยระยะจริง (ไม่ใช่ตารางจุด) • pa = ก้าวแนวตั้ง, (bx,by) = ก้าวของคอลัมน์ถัดไป (มม.)
-function exactLattice(part, ang, c, o) {
+function exactLattice(part, ang, c, o, aligned) {
   const L = part.loops.map((l) => rotPts(l, ang)); let all = []; L.forEach((l) => { all = all.concat(l); }); const bb = bboxOf(all), w = bb.w, h = bb.h;
   const A = L.map((l) => l.map((p) => [p[0] - bb.x0, p[1] - bb.y0])), gap = o.gap - 1e-6;
   const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
@@ -354,14 +356,14 @@ function exactLattice(part, ang, c, o) {
     return false;
   };
   const ok = (pa, bx, by) => { for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { if (!i && !j) continue; const vx = i * bx, vy = j * pa + i * by; if (Math.abs(vx) < w + o.gap && Math.abs(vy) < h + o.gap && near(vx, vy)) return false; } return true; };
-  let pa = c.pa * c.g, bx = c.bx * c.g, by = c.by * c.g; const st = 0.25;
+  let pa = c.pa * c.g, bx = c.bx * c.g, by = aligned ? 0 : c.by * c.g; const st = 0.25;
   for (let k = 0; k < 16 && !ok(pa, bx, by); k++) { pa += st * 2; bx += st * 2; } // เริ่มจากค่าหยาบที่อาจชิดเกินเล็กน้อย
   if (!ok(pa, bx, by)) return null;
   for (let r = 0; r < 2; r++) { while (pa > st && ok(pa - st, bx, by)) pa -= st; while (bx > st && ok(pa, bx - st, by)) bx -= st; }
   const Gx = o.sheetW - 2 * o.margin, Gy = o.sheetH - 2 * o.margin, X = Gx - w, Y = Gy - h; if (X < 0 || Y < 0) return null;
   const cols = Math.floor(X / bx + 1e-9) + 1; let best = null;
   for (let ph = 0; ph < pa; ph += 0.5) { const pts = []; for (let i = 0; i < cols; i++) { const y0 = (((i * by + ph) % pa) + pa) % pa; for (let y = y0; y <= Y + 1e-9; y += pa) pts.push([i * bx, y]); } if (!best || pts.length > best.length) best = pts; }
-  return { m: { ang, w }, pts: best, g: 1, pa, bx, by };
+  return { m: { ang, w }, pts: best, g: 1, pa, bx, by, irreg: by > 1e-6 ? 1 : 0 };
 }
 
 // ตรวจระยะห่างจริงระหว่างชิ้นข้างเคียง (จุดกับเส้น ทั้งสองทาง) ≥ gap
@@ -414,7 +416,7 @@ function placeRects(order, parts, o, mode) {
     }
     if (!done) failed.push(idx);
   }
-  return { sheets, failed };
+  return { sheets, failed, irreg: 0 };
 }
 
 export const ANGLE_SETS = { none: [0], r90: [0, 90, 180, 270], r45: [0, 45, 90, 135, 180, 225, 270, 315], r15: Array.from({ length: 24 }, (_, i) => i * 15) };
@@ -428,9 +430,11 @@ export function nest(parts, opt = {}) {
     [...insts].sort((a, b) => area(b) - area(a) || a.p - b.p), [...insts].sort((a, b) => maxSide(b) - maxSide(a) || a.p - b.p),
     [...insts].sort((a, b) => minSide(b) - minSide(a) || a.p - b.p), [...insts].sort((a, b) => bbArea(b) - bbArea(a) || a.p - b.p),
   ];
-  const score = (r) => [r.failed.length, r.sheets.length, r.sheets.length ? r.sheets[r.sheets.length - 1].maxRight : 0, r.sheets.reduce((a, s) => a + s.maxRight, 0), r.sheets.reduce((a, s) => a + s.items.reduce((b, i) => b + i.xmm + i.ymm, 0), 0)];
+  const score = (r) => [r.failed.length, r.sheets.length, r.irreg || 0, r.sheets.length ? r.sheets[r.sheets.length - 1].maxRight : 0, r.sheets.reduce((a, s) => a + s.maxRight, 0), r.sheets.reduce((a, s) => a + s.items.reduce((b, i) => b + i.xmm + i.ymm, 0), 0)];
   const better = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-6) return a[i] < b[i]; return false; };
-  let best = null, bs = null; const take = (r) => { const sc = score(r); if (!best || better(sc, bs)) { best = r; bs = sc; } };
+  let best = null, bs = null, bestA = null, bsA = null; // bestA = ผลที่เรียงตรงแถวเท่านั้น (ไม่เหลื่อม)
+  const take = (r) => { const sc = score(r); if (!best || better(sc, bs)) { best = r; bs = sc; } if (!r.irreg && (!bestA || better(sc, bsA))) { bestA = r; bsA = sc; } };
+  const nPlaced = (r) => r.sheets.reduce((a, sh) => a + sh.items.length, 0);
   // วิธี 1: กรอบสี่เหลี่ยม (เร็ว)
   if (o.only !== "raster") for (const ord of orders) for (const mode of ["bl", "bssf", "ba"]) take(placeRects(ord, parts, o, mode));
   // วิธี 2: ตามรูปร่าง ถ้ามีชิ้นที่ไม่ใช่สี่เหลี่ยมจริง (พื้นที่ < 97% ของกรอบ) เท่านั้น
@@ -451,14 +455,15 @@ export function nest(parts, opt = {}) {
     try {
       // ชิ้นเดียวกันจำนวนมาก: ลองทุกมุมเอียงของทั้งชิ้น (มุมเดียวทั้งแผ่น) 2 วิธี — (ก) วางไล่ซ้ายล่าง (ข) ตาข่ายเรียงซ้ำ ตัวคัดเลือกใช้ตารางจุด 4 มม. แล้วปรับละเอียดเฉพาะมุมที่ดีสุด
       const capAt = (ang, g) => { const oo = { ...o, grid: g, angles: [ang], maxSheets: 1, looseMask: g >= 3 }, ord = []; const n = Math.ceil((o.sheetW * o.sheetH) / part.area) + 5; for (let i = 0; i < n; i++) ord.push({ p: pi, n: i }); const r = placeRaster(ord, parts, oo, cache2); return r.sheets.length ? r.sheets[0].items.length : 0; };
-      const gScore = new Map(), lScore = new Map(), lPlan = new Map();
-      const scan = (ang) => { ang = ((ang % 360) + 360) % 360; if (lScore.has(ang) || gScore.has(ang)) return; if (o.greedyScan) gScore.set(ang, capAt(ang, 4)); try { const pl = latticePlan(part, pi, o, cache2, left(0.55), true, [ang], 4).filter((x) => x.pa).sort((x, y) => y.pts.length - x.pts.length)[0]; if (pl) { lScore.set(ang, pl.pts.length); lPlan.set(ang, pl); } } catch (e) { /* ข้ามมุมนี้ */ } };
+      const gScore = new Map(), lScore = new Map(), lPlan = new Map(), aScore = new Map(), aPlan = new Map();
+      const scan = (ang) => { ang = ((ang % 360) + 360) % 360; if (lScore.has(ang) || gScore.has(ang)) return; if (o.greedyScan) gScore.set(ang, capAt(ang, 4)); try { const all = latticePlan(part, pi, o, cache2, left(0.55), true, [ang], 4).filter((x) => x.pa).sort((x, y) => y.pts.length - x.pts.length), pl = all[0], al = all.find((x) => x.by === 0); if (pl) { lScore.set(ang, pl.pts.length); lPlan.set(ang, pl); } if (al) { aScore.set(ang, al.pts.length); aPlan.set(ang, al); } } catch (e) { /* ข้ามมุมนี้ */ } };
       const coarse = o.autoAngle ? Array.from({ length: 72 }, (_, i) => i * 2.5) : o.angles.length > 4 ? o.angles : [];
       for (const a of coarse) { if (Date.now() > left(0.5)) break; scan(a); }
       const topOf = (mp, k) => [...mp.entries()].sort((p, q) => q[1] - p[1]).slice(0, k).map((e) => e[0]);
       new Set([...topOf(gScore, 2), ...topOf(lScore, 2)]).forEach((a) => { for (const d of [-2, -1, 1, 2]) { if (Date.now() > left(0.55)) break; scan(a + d); } });
       if (globalThis.__dbg) globalThis.__dbg({ g: [...gScore.entries()].map((e) => e.join(":")).join(" "), l: [...lScore.entries()].map((e) => e.join(":")).join(" ") });
       for (const a of (gScore.size ? topOf(gScore, 2) : topOf(lScore, 2))) { if (Date.now() > left(0.75)) break; const ord = []; for (let i = 0; i < qty; i++) ord.push({ p: pi, n: i }); const rr = placeRaster(ord, parts, { ...o, angles: [a] }, cache2); if (rr.failed.length) fillGaps(rr, parts, o, cache2, ANGLE_SETS.r15); take(rr); }
+      for (const a of topOf(aScore, 8)) { if (Date.now() > left(0.97)) break; const pl = exactLattice(part, a, aPlan.get(a), o, true); if (!pl) continue; const rr = placeLattice(pl, pi, qty, o); if (gapOK(rr, parts, o)) take(rr); }
       for (const a of topOf(lScore, 14)) { if (Date.now() > left(0.97)) break; const pl = exactLattice(part, a, lPlan.get(a), o); if (!pl) continue; const rr = placeLattice(pl, pi, qty, o); if (globalThis.__dbg) globalThis.__dbg({ exact: a, n: pl.pts.length, pa: pl.pa, bx: pl.bx, by: pl.by }); if (gapOK(rr, parts, o)) take(rr); }
       if (o.angles.length <= 4) { // ตาข่ายขนานขอบ (มุม 0/90) แบบละเอียด รวมแบบคอลัมน์อิสระ
         for (const pl of latticePlan(part, pi, o, cache2, left(1) + 6000, false, o.angles.filter((a) => a % 90 === 0), 1)) take(placeLattice(pl, pi, qty, o));
@@ -466,6 +471,7 @@ export function nest(parts, opt = {}) {
       }
     } catch (e) { if (globalThis.__dbg) globalThis.__dbg({ err: String(e.stack) }); }
   }
+  if (best && bestA && best !== bestA && nPlaced(bestA) >= 0.96 * nPlaced(best) && bestA.sheets.length <= best.sheets.length) best = bestA; // ชอบเรียงตรงแถว ถ้าเสียจำนวนไม่เกิน 4%
   return finalize(best || { sheets: [], failed: [] }, parts, o);
 }
 
@@ -488,8 +494,9 @@ export function nestFill(parts, fi, opt = {}) {
 // แปลงผลเป็นพิกัดมม. (dx,dy,ang ต่อชิ้น) + สถิติ
 function finalize(res, parts, o) {
   const sheets = res.sheets.map((sh, si) => {
-    const placements = sh.items.map((it) => {
-      const part = parts[it.p]; let all = []; part.loops.forEach((l) => { all = all.concat(rotPts(l, it.ang)); }); const bb = bboxOf(all);
+    const mx = sh.items.length ? Math.min(...sh.items.map((it) => it.xmm)) - o.margin : 0, my = sh.items.length ? Math.min(...sh.items.map((it) => it.ymm)) - o.margin : 0; // ดันทั้งแผ่นชิดขอบ เศษเหลือด้านเดียว
+    const placements = sh.items.map((it0) => {
+      const it = { ...it0, xmm: it0.xmm - mx, ymm: it0.ymm - my }, part = parts[it.p]; let all = []; part.loops.forEach((l) => { all = all.concat(rotPts(l, it.ang)); }); const bb = bboxOf(all);
       return { part: it.p, n: it.n, ang: it.ang, dx: it.xmm - bb.x0, dy: it.ymm - bb.y0, x: it.xmm, y: it.ymm, w: bb.w, h: bb.h };
     });
     const used = placements.reduce((a, p) => a + parts[p.part].area, 0), right = placements.reduce((a, p) => Math.max(a, p.x + p.w), 0), usedLen = Math.min(o.sheetW, right + o.margin);
