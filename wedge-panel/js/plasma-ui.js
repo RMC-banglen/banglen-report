@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224062806";
-import { download } from "./pdf.js?v=20261224062806";
-import { esc } from "./draw2d.js?v=20261224062806";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224063030";
+import { download } from "./pdf.js?v=20261224063030";
+import { esc } from "./draw2d.js?v=20261224063030";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -27,7 +27,13 @@ async function loadFiles(files) {
     } catch (e) { warns.push(`${f.name}: อ่านไม่ได้ (${e.message})`); }
   }
   result = null; renderParts(); renderResult(); setMsg(warns.join(" • "), warns.length > 0);
-  if (designs.length) fill(); // วางให้เต็มแผ่นอัตโนมัติทันทีหลังเปิดไฟล์
+  if (designs.length) {
+    try { // แสดงชิ้นงานที่นำเข้าบนแผ่นก่อนทันที (วางเร็ว) แล้วค่อยคำนวณให้เต็มแผ่น
+      const act = designs.filter((d) => d.qty > 0), parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d }));
+      if (parts.length) { result = nest(parts, { ...opts(), autoAngle: false, timeMs: 300, maxSheets: 1 }); result.parts = parts; cur = 0; renderResult(); }
+    } catch (e) { result = null; }
+    setTimeout(fill, 300); // วางให้เต็มแผ่นอัตโนมัติหลังแสดงชิ้นงาน
+  }
 }
 
 function stale(why) { if (!result) return; result = null; renderResult(); setMsg(why + " — ผังเดิมถูกล้าง กด \"จัดวางตามจำนวนที่ใส่\" หรือ \"วางให้เต็มแผ่น\" เพื่อคำนวณใหม่"); }
