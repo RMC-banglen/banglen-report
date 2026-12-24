@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261224010852";
-import { pileSheet } from "./pile-draw.js?v=20261224010852";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261224010852";
-import { download } from "./pdf.js?v=20261224010852";
-import { esc } from "./draw2d.js?v=20261224010852";
-import { getSession, canEdit } from "./auth.js?v=20261224010852";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261224010852";
-import { db } from "./db.js?v=20261224010852";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261224010852";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261224010852";
+import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261224015313";
+import { pileSheet } from "./pile-draw.js?v=20261224015313";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261224015313";
+import { download } from "./pdf.js?v=20261224015313";
+import { esc } from "./draw2d.js?v=20261224015313";
+import { getSession, canEdit } from "./auth.js?v=20261224015313";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261224015313";
+import { db } from "./db.js?v=20261224015313";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261224015313";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261224015313";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -616,15 +616,17 @@ async function pdf(withBlow = true) {
 }
 
 function setMode(m) {
-  const pile = m === "pile", req = m === "req";
-  $("wallWrap").hidden = pile || req; $("pileWrap").hidden = !pile; $("reqWrap").hidden = !req;
+  const pile = m === "pile", req = m === "req", pla = m === "plasma";
+  $("plasmaWrap").hidden = !pla; $("m-plasma").setAttribute("aria-selected", pla ? "true" : "false");
+  $("wallWrap").hidden = pile || req || pla; $("pileWrap").hidden = !pile; $("reqWrap").hidden = !req;
   $("m-wall").setAttribute("aria-selected", m === "wall" ? "true" : "false");
   $("m-pile").setAttribute("aria-selected", pile ? "true" : "false");
   $("m-req").setAttribute("aria-selected", req ? "true" : "false");
-  $("appTitle").textContent = pile ? "เขียนแบบเสาเข็ม" : req ? "คำขอรายการคำนวณเสาเข็ม" : "ออกแบบแผ่นกันดินหัวลิ่ม";
+  $("appTitle").textContent = pile ? "เขียนแบบเสาเข็ม" : req ? "คำขอรายการคำนวณเสาเข็ม" : pla ? "ตัดพลาสม่า – จัดวางบนแผ่นเหล็ก 5x20 ฟุต" : "ออกแบบแผ่นกันดินหัวลิ่ม";
   try { sessionStorage.setItem(MKEY, m); } catch (e) {}
   if (pile) render();
   if (req) loadReqTab();
+  if (pla) import("./plasma-ui.js?v=20261224015313").then((x) => x.initPlasma());
 }
 
 // เลื่อนล้อเมาส์บนช่องตัวเลขที่โฟกัสอยู่ ห้ามเปลี่ยนค่า
@@ -655,13 +657,13 @@ export function initPile() {
   $("preqTpl").onclick = () => { $("preq").value = TEMPLATE; $("preqMsg").textContent = "แก้ข้อความตัวอย่างนี้ แล้วกด อ่านข้อความ (หรือส่งตัวอย่างนี้ให้หน้างานกรอก)"; try { navigator.clipboard.writeText(TEMPLATE); } catch (e) {} };
   $("preqGo").onclick = readReq; $("preqDb").onclick = loadTracker; $("bPjSave").onclick = saveJob; $("bPjNew").onclick = newJob; $("bPjLink").onclick = linkJob; jmsg("");
   $("pViewTabs").querySelectorAll("button").forEach((b) => { b.onclick = () => { pView = b.dataset.v; render(); }; });
-  $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile"); $("m-req").onclick = () => setMode("req"); $("nrAdd").onclick = () => { nrItems.push(nrNew()); renderNr(); }; const nrOpen = () => { $("nrDlg").hidden = false; document.body.style.overflow = "hidden"; $("nrText").focus(); }, nrClose = () => { $("nrDlg").hidden = true; document.body.style.overflow = ""; };
+  $("m-wall").onclick = () => setMode("wall"); $("m-pile").onclick = () => setMode("pile"); $("m-req").onclick = () => setMode("req"); $("m-plasma").onclick = () => setMode("plasma"); $("nrAdd").onclick = () => { nrItems.push(nrNew()); renderNr(); }; const nrOpen = () => { $("nrDlg").hidden = false; document.body.style.overflow = "hidden"; $("nrText").focus(); }, nrClose = () => { $("nrDlg").hidden = true; document.body.style.overflow = ""; };
   $("reqNewBtn").onclick = () => { nrResetNew(); nrOpen(); }; $("nrClose").onclick = nrClose; document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("nrDlg").hidden) nrClose(); });
   window.__nrClose = nrClose; window.__nrOpen = nrOpen;
   $("nrSave").onclick = saveReqNew; $("nrRead").onclick = readNrText; $("nrClear").onclick = () => { nrItems = []; ["nrPj", "nrOw", "nrLo", "nrBy"].forEach((k) => { $(k).value = ""; }); $("nrMsg").textContent = ""; $("nrText").value = ""; $("nrReadMsg").textContent = "อ่านแล้วระบบเติมข้อมูลลงฟอร์มด้านล่างให้ ตรวจแก้ได้ก่อนกดบันทึกคำขอ"; renderNr(); }; renderNr(); $("nrBy").value = (getSession() || {}).name || ""; $("reqRefresh").onclick = loadReqTab;
   loadReqTab(); // จำนวนคำขอที่รอเขียนแบบบนแท็บ (ป้ายแดง)
   // ขึ้นหน้าแบบเสาเข็มก่อนเสมอ (ไม่จำโหมดที่ใช้ครั้งก่อน) ยกเว้นเปิดจากลิงก์โครงการแผ่นกันดิน (#p-...)
-  const hh = location.hash.slice(1), m = /^p-[a-z0-9]+$/.test(hh) ? "wall" : hh === "req" ? "req" : "pile"; // #req = ลิงก์จากข้อความเทเลแกรม เปิดแท็บ "คำขอ" ตรงๆ
+  const hh = location.hash.slice(1), m = /^p-[a-z0-9]+$/.test(hh) ? "wall" : hh === "req" ? "req" : hh === "plasma" ? "plasma" : "pile"; // #req = ลิงก์จากข้อความเทเลแกรม เปิดแท็บ "คำขอ" ตรงๆ
   setMode(m);
   lastSaved = jobSnap(); // ค่าที่เปิดมา (จากร่างในเครื่อง) ไม่ถือเป็นงานค้าง
   refreshJobs();

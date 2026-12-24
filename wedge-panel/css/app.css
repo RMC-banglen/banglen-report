@@ -255,3 +255,17 @@ button,.modes button{-webkit-user-select:none;user-select:none}
 /* คำสั่งซ่อน (hidden) ต้องชนะสไตล์ display ของคลาสเสมอ (กันหน้าต่าง/แท็บที่ควรซ่อนโผล่ค้าง) */
 [hidden]{display:none !important}
 select optgroup{font-weight:700;color:var(--muted);font-style:normal}
+
+/* แท็บตัดพลาสม่า */
+.plwrap{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:16px;padding:16px;max-width:1500px;margin:0 auto;align-items:start}
+.plwrap[hidden]{display:none}
+@media(max-width:900px){.plwrap{grid-template-columns:1fr}}
+.plrow{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.plrow .plnm{flex:1;min-width:0}.plrow .plnm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plrow small{color:var(--muted);font-size:12px}
+.plrow label{display:flex;flex-direction:column;font-size:12px;width:76px;margin:0}.plrow input{width:100%}
+.plsw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle;flex:none}
+.plsvg{background:#f4f6f8;border:1px solid var(--line);border-radius:8px;padding:6px}.plsvg svg{width:100%;height:auto;display:block}
+.plstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.plstats div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.plstats b{display:block;font-size:22px}.plstats span{color:var(--muted);font-size:12px}
+.pltab{border-collapse:collapse;margin:8px 0;min-width:320px}.pltab td,.pltab th{border-bottom:1px solid var(--line);padding:4px 10px;text-align:left;font-size:14px}
+.hint.warn{color:#c0392b}
