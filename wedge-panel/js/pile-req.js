@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // อ่านข้อความคำขอรายการคำนวณเสาเข็ม (จากกลุ่มเทเลแกรม) + ใบคำนวณ blow count (สูตร Danish)
-import { autoSplit } from "./pile-calc.js?v=20261223100417";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261223100417";
-import { esc } from "./draw2d.js?v=20261223100417";
+import { autoSplit } from "./pile-calc.js?v=20261224010852";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261224010852";
+import { esc } from "./draw2d.js?v=20261224010852";
 
 // พื้นที่หน้าตัด A (ตร.ซม.) และเส้นรอบรูป P (ซม.) ของเสา มอก.
 export const AP = { T18: [275, 89], T22: [386, 105], T26: [489, 126], T30: [660, 145], T35: [880, 180], T40: [1240, 197.5],
@@ -117,7 +117,7 @@ export function parseRequest(text, secs) {
     const micro = /ไมโคร|micro/i.test(body), mn = micro ? body.match(/(\d+)\s*ท่อน/) : null; // ไมโครไพล์: "(12ท่อนต่อ)" = ท่อนสั้นเท่ากัน n ท่อน
     if (/หก\s*เหลี่ยม/.test(body)) errs.push("เสาหกเหลี่ยม ยังไม่รองรับ");
     if (!secs[key] && !errs.some((e) => /ยังไม่รองรับ/.test(e))) errs.push("ไม่มีหน้าตัด " + (kind === "T" ? "I" : "S") + "-" + sizeCm + (fac ? " โรงงาน" : "") + " ในระบบ");
-    const ex = body.match(/(\d+(?:\.\d+)?)\s*\+\s*(\d+(?:\.\d+)?)(?:\s*\+\s*(\d+(?:\.\d+)?))?/);
+    const exm = body.match(/\d+(?:\.\d+)?(?:\s*\+\s*\d+(?:\.\d+)?)+/), ex = exm ? [exm[0], ...exm[0].split(/\s*\+\s*/)] : null; /* 2–4 ท่อน เช่น 6+6+6+6 */
     let pieces = 1, split = null;
     if (ex) { split = ex.slice(1).filter(Boolean).map(n); pieces = split.length; if (Math.abs(split.reduce((a, b) => a + b, 0) - L) > 0.01) errs.push("ความยาวแต่ละท่อนรวมไม่เท่าความยาวเสา"); }
     else if (/ต\s*[\/.]?\s*[ชซ]|ต่อ/.test(body)) pieces = 2;
