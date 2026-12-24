@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, runJob, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224073531";
-import { download } from "./pdf.js?v=20261224073531";
-import { esc } from "./draw2d.js?v=20261224073531";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, runJob, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224074007";
+import { download } from "./pdf.js?v=20261224074007";
+import { esc } from "./draw2d.js?v=20261224074007";
 
 const $ = (id) => document.getElementById(id);
 // คำนวณหนักในเธรดแยก (หน้าไม่ค้าง) • ใช้ไม่ได้ก็คำนวณในหน้าเดิม

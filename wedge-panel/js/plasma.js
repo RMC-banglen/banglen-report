@@ -504,9 +504,11 @@ function nestFillLattice(parts, fi, o, fixed) {
   let k = Math.max(0, Math.floor((fixedArea / filler.area) * 0.6)), sh = null;
   while (k <= cells.length) { sh = attempt(k); if (sh) break; k += Math.max(1, Math.ceil(k * 0.06)); }
   if (!sh) return null;
-  const res = { sheets: [sh], failed: [] };
+  const res = { sheets: [sh], failed: Array.from({ length: 80 }, (_, i) => ({ p: fi, n: 100000 + i })) };
+  fillGaps(res, parts, o2, cache, [...new Set([0, 90, ...angs])]); // เติมชิ้นเดิมลงช่องว่างที่ยังเหลือ (ข้างชิ้นอื่น/ปลายแผ่น)
+  res.failed = [];
   if (!gapOK(res, parts, o)) return null;
-  parts[fi].qty = cells.length - Math.min(k, cells.length);
+  parts[fi].qty = sh.items.filter((it) => it.p === fi).length;
   return finalize(res, parts, o);
 }
 
