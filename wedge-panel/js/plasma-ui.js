@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224060740";
-import { download } from "./pdf.js?v=20261224060740";
-import { esc } from "./draw2d.js?v=20261224060740";
+import { parseDxf, makePart, splitParts, scalePrims, nest, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224061109";
+import { download } from "./pdf.js?v=20261224061109";
+import { esc } from "./draw2d.js?v=20261224061109";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -27,6 +27,7 @@ async function loadFiles(files) {
     } catch (e) { warns.push(`${f.name}: อ่านไม่ได้ (${e.message})`); }
   }
   result = null; renderParts(); renderResult(); setMsg(warns.join(" • "), warns.length > 0);
+  if (designs.length) fill(); // วางให้เต็มแผ่นอัตโนมัติทันทีหลังเปิดไฟล์
 }
 
 function stale(why) { if (!result) return; result = null; renderResult(); setMsg(why + " — ผังเดิมถูกล้าง กด \"จัดวางตามจำนวนที่ใส่\" หรือ \"วางให้เต็มแผ่น\" เพื่อคำนวณใหม่"); }
@@ -39,7 +40,7 @@ function renderParts() {
   box.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => { designs = designs.filter((x) => x.id != b.dataset.del); result = null; renderParts(); renderResult(); }; });
 }
 
-function opts() { const rot = $("plRot").value; return { autoAngle: rot === "auto", sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS[rot] || ANGLE_SETS.r90, grid: +$("plQ").value || 2, timeMs: +$("plQ").dataset.t || 3000 }; }
+function opts() { return { autoAngle: true, sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS.r90, grid: 1, timeMs: 9000 }; }
 
 function fill() {
   const act = designs.filter((d) => d.qty > 0 || designs.length === 1);
@@ -109,7 +110,7 @@ function snapshot(name) {
   const act = designs.map((d, i) => i).filter((i) => result && result.parts && result.parts.some((p) => p._d === designs[i]));
   return {
     v: 1, id: "j" + Date.now().toString(36), name, ts: Date.now(),
-    set: { sw: num("plSW", 6096), sh: num("plSH", 1524), margin: num("plMargin", 6), gap: num("plGap", 6), rot: $("plRot").value },
+    set: { sw: num("plSW", 6096), sh: num("plSH", 1524), margin: num("plMargin", 6), gap: num("plGap", 6) },
     designs: designs.map((d) => ({ name: d.name, qty: d.qty, note: d.note, prims: d.part.prims })),
     act, partQty: result ? act.map((i) => result.parts.find((p) => p._d === designs[i]).qty) : [],
     result: result ? { opt: { ...result.opt }, sheets: result.sheets, failed: result.failed, partsArea: result.partsArea, sheetArea: result.sheetArea, util: result.util } : null,
@@ -117,7 +118,7 @@ function snapshot(name) {
 }
 function restore(j) {
   designs = j.designs.map((x) => ({ id: ++uid, name: x.name, qty: x.qty, note: x.note || "", part: makePart(x.name, x.prims, 1) }));
-  const s = j.set || {}; [["plSW", s.sw], ["plSH", s.sh], ["plMargin", s.margin], ["plGap", s.gap]].forEach(([id, v]) => { if (v != null) $(id).value = v; }); if (s.rot) $("plRot").value = s.rot;
+  const s = j.set || {}; [["plSW", s.sw], ["plSH", s.sh], ["plMargin", s.margin], ["plGap", s.gap]].forEach(([id, v]) => { if (v != null) $(id).value = v; });
   result = null; cur = 0;
   if (j.result) { const parts = j.act.map((i, k) => ({ ...designs[i].part, qty: j.partQty[k], _d: designs[i] })); result = { ...j.result, parts }; }
   $("plJobName").value = j.name || ""; renderParts(); renderResult(); setMsg("เปิดงานแล้ว: " + (j.name || ""));
@@ -141,7 +142,7 @@ export function initPlasma() {
   $("plFile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) loadFiles(fs); };
   $("plRun").onclick = run; $("plFill").onclick = fill; $("plExp").onclick = () => { if (result && result.sheets[cur]) expSheet(cur); };
   $("plExpAll").onclick = () => { if (result) result.sheets.forEach((_, i) => setTimeout(() => expSheet(i), i * 400)); };
-  ["plSW", "plSH", "plMargin", "plGap", "plRot", "plQ"].forEach((id) => { $(id).addEventListener("change", () => stale("เปลี่ยนค่าตั้ง")); });
+  ["plSW", "plSH", "plMargin", "plGap"].forEach((id) => { $(id).addEventListener("change", () => stale("เปลี่ยนค่าตั้ง")); });
   $("plSave").onclick = saveJob; renderJobs();
   $("plSaveFile").onclick = () => { if (!designs.length) { setMsg("ยังไม่มีชิ้นงานให้บันทึก", true); return; } const name = $("plJobName").value.trim() || designs[0].name, j = snapshot(name); download(name.replace(/[\\/:*?"<>|]/g, "_") + ".plasma.json", new Blob([JSON.stringify(j)], { type: "application/json" })); };
   $("plOpenFileBtn").onclick = () => $("plOpenFile").click();
