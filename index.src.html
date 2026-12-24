@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24f';
+var APP_VERSION='2026-12-24g';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9083,14 +9083,17 @@ window.__dataReady.then(data => {
       if(pvL.length)rows.push(['ป้องกัน',pvL.join('\n'),GREEN]);}
       const money=[c.damage_amount!=null?'เสียหาย '+n0(c.damage_amount)+' บาท':'',c.fix_cost!=null?'ค่าแก้ไข '+n0(c.fix_cost)+' บาท':'',c.lost_days!=null?'เสียเวลา '+c.lost_days+' วัน':''].filter(Boolean).join('  ·  ');
       if(money)rows.push(['ผลกระทบ',money,RED]);
-      const pImgs=imgs.length<=2?imgs:imgs.slice(0,1),rImgs=imgs.length<=2?[]:imgs.slice(1);const showImgs=pImgs.length>0;
+      const io=!!c.image_only&&imgs.length>0; // แสดงเฉพาะภาพ: ภาพใหญ่เต็มหน้า ไม่มีตารางข้อความ
+      const pImgs=io?[]:(imgs.length<=2?imgs:imgs.slice(0,1)),rImgs=io?imgs.slice(1):(imgs.length<=2?[]:imgs.slice(1));const showImgs=pImgs.length>0;
       const meta=[c.customer,c.site,dt(c),c.spec].filter(Boolean).join('   |   ');
       const s=page(kickerOf(c),c.title);
       if(meta)s.addText(meta,{x:0.6,y:1.66,w:12.1,h:0.32,fontFace:F,fontSize:12.5,color:GREY});
       const tw=showImgs?6.35:12.1;
       const chars=rows.reduce((a,r)=>a+String(r[1]).length,0)*(showImgs?1.9:1);
       const fs=chars<420?17:chars<640?15:chars<900?13:11.5;
-      if(rows.length){
+      if(io){const im=await csImgData(imgs[0]);if(im)place(s,im,0.6,1.95,12.1,caps[imgs[0]]?4.95:5.3);
+        if(caps[imgs[0]])s.addText(cut(caps[imgs[0]],90),{x:0.6,y:6.95,w:12.1,h:0.35,fontFace:F,fontSize:12,color:GREY,align:'center'});}
+      if(rows.length&&!io){
         const trs=rows.map(r=>[{text:r[0],options:{bold:true,color:r[2],fontSize:fs+1}},{text:r[1],options:{color:DARK}}]);
         s.addTable(trs,{x:0.6,y:2.1,w:tw,colW:[1.4,tw-1.4],fontFace:F,fontSize:fs,valign:'top',border:{type:'none'}});}
       if(showImgs){const px=7.2,pw=5.5,ph=3.85;
@@ -9099,10 +9102,10 @@ window.__dataReady.then(data => {
         for(let i=0;i<pImgs.length;i++){const im=await csImgData(pImgs[i]);const y=2.05+i*hh;
           if(im)place(s,im,px+0.1,y+0.08,pw-0.2,hh-(caps[pImgs[i]]?0.5:0.16));
           if(caps[pImgs[i]])s.addText(cut(caps[pImgs[i]],60),{x:px+0.1,y:y+hh-0.42,w:pw-0.2,h:0.34,fontFace:F,fontSize:11,color:GREY,align:'center'});}}
-      if(c.lesson){const L='บทเรียน:  '+c.lesson;
+      if(c.lesson&&!io){const L='บทเรียน:  '+c.lesson;
         s.addShape(p.ShapeType.rect,{x:0.6,y:6.15,w:12.1,h:0.7,fill:{color:DARK},line:{color:DARK}});
         s.addText(L,{x:0.8,y:6.15,w:11.7,h:0.7,fontFace:F,fontSize:L.length>120?13:L.length>80?15:17,bold:true,color:'FFFFFF',valign:'middle',fit:'shrink'});}
-      if(c.source)s.addText('ที่มา: '+cut(c.source,170),{x:0.6,y:c.lesson?6.88:6.55,w:11.6,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});
+      if(c.source&&!io)s.addText('ที่มา: '+cut(c.source,170),{x:0.6,y:c.lesson?6.88:6.55,w:11.6,h:0.3,fontFace:F,fontSize:10,color:GREY,italic:true});
       // หน้าเพิ่มตามไฟล์เจ้านาย (หัวเรื่อง + ภาพเต็มหน้า + แถบสรุป)
       for(const pg of (c.pages||[])){if(!pg||!(pg.title||pg.image))continue;
         const sp=page(kickerOf(c),pg.title||'',pg.title&&pg.title.length>46?24:28);
@@ -9238,7 +9241,7 @@ window.__dataReady.then(data => {
           if(dup){if(form.id){alert('เลขเคส '+seqVal+' ถูกใช้แล้วโดย "'+dup.title+'"\nกรุณาใช้เลขอื่น (ถัดไปคือ '+(mx+1)+')');setSaving(false);return;}
             if(confirm('เลขเคส '+seqVal+' ถูกใช้แล้วโดย "'+dup.title+'"\nใช้เลข '+(mx+1)+' แทนไหม?'))seqVal=mx+1;else{setSaving(false);return;}}}}
       const caps={};(form.images||[]).forEach(u=>{if((form.captions||{})[u])caps[u]=form.captions[u];});
-      const row={title:form.title.trim(),pages:(form.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map(pg=>({title:(pg.title||'').trim(),bar:(pg.bar||'').trim(),image:pg.image||''})),...(form.brief?{brief:form.brief}:{}),seq:seqVal,period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
+      const row={title:form.title.trim(),pages:(form.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map(pg=>({title:(pg.title||'').trim(),bar:(pg.bar||'').trim(),image:pg.image||''})),...(form.brief?{brief:form.brief}:{}),...((form.image_only||'image_only' in form)?{image_only:!!form.image_only}:{}),seq:seqVal,period:form.period||null,spec:form.spec||null,result:form.result||null,source:form.source||null,case_date:form.case_date||null,site:form.site||null,customer:form.customer||null,involved:form.involved||null,category:form.category||null,
         damage_amount:num(form.damage_amount),fix_cost:num(form.fix_cost),lost_days:num(form.lost_days),status:form.status||null,
         summary:form.summary||null,problem:form.problem||null,cause:form.cause||null,action:form.action||null,lesson:form.lesson||null,
         whys:(form.whys||[]).map(x=>String(x||'').trim()).filter(Boolean),
@@ -9335,6 +9338,7 @@ window.__dataReady.then(data => {
             <input style={{...inp,padding:'4px 6px',fontSize:12,marginTop:4}} placeholder="คำบรรยายรูป" value={(form.captions||{})[u]||''} onChange={e=>setForm({...form,captions:{...(form.captions||{}),[u]:e.target.value}})}/></div>)}
         </div>
         <input type="file" accept="image/*" multiple onChange={e=>{addImages(e.target.files);e.target.value='';}} style={{fontSize:13}}/>
+        <label style={{display:'flex',alignItems:'center',gap:8,marginTop:10,fontSize:14,color:'#334155',cursor:'pointer'}}><input type="checkbox" checked={!!form.image_only} onChange={e=>setForm({...form,image_only:e.target.checked})}/> แสดงเฉพาะภาพ (ภาพใหญ่เต็มหน้า ซ่อนตารางข้อความและแถบบทเรียน ในหน้าเคสและ PowerPoint)</label>
         {sec('8. หน้าเพิ่ม (ถ้ามี) — หัวเรื่อง + ภาพเต็มหน้า + แถบสรุป เหมือนสไลด์เพิ่มของเจ้านาย','#475569')}
         {(form.pages||[]).map((pg,i)=><div key={i} style={{border:'1px solid #e2e8f0',borderRadius:10,padding:12,marginBottom:10,background:'#f8fafc'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:6}}><b style={{fontSize:13.5,color:'#475569'}}>หน้าเพิ่มที่ {i+1}</b>{delBtn(()=>setForm({...form,pages:form.pages.filter((_,j)=>j!==i)}))}</div>
@@ -9381,16 +9385,16 @@ window.__dataReady.then(data => {
           <div style={{fontSize:14,color:'#6b7280',marginBottom:16}}>{[cur.customer,cur.site,cur.period||fmtDate(cur.case_date),cur.spec,cur.involved?'ฝ่ายที่เกี่ยวข้อง: '+cur.involved:null].filter(Boolean).join('   |   ')}</div>
           {cur.summary&&<div style={{fontSize:16,color:'#334155',lineHeight:1.6,marginBottom:14,padding:'12px 16px',borderLeft:'4px solid #23282d',background:'#eef1f4',borderRadius:'0 8px 8px 0',whiteSpace:'pre-wrap'}}>{cur.summary}</div>}
           {(rowsT.length>0||panelImgs.length>0)&&<div style={{display:'flex',flexWrap:'wrap',gap:24,marginBottom:16,alignItems:'flex-start'}}>
-            {rowsT.length>0&&<div style={{flex:'1 1 380px',minWidth:0}}>{rowsT.map(([k,v,c])=><div key={k} style={{display:'flex',gap:14,marginBottom:12}}>
+            {!cur.image_only&&rowsT.length>0&&<div style={{flex:'1 1 380px',minWidth:0}}>{rowsT.map(([k,v,c])=><div key={k} style={{display:'flex',gap:14,marginBottom:12}}>
               <div style={{flex:'none',width:104,fontSize:17,fontWeight:800,color:c,lineHeight:1.5}}>{k}</div>
               <div style={{flex:1,minWidth:0,fontSize:16.5,color:'#23282d',lineHeight:1.65,whiteSpace:'pre-wrap'}}>{v}</div></div>)}</div>}
-            {panelImgs.length>0&&<div style={{flex:'1 1 340px',minWidth:0,background:'#eef1f4',padding:10,borderRadius:4}}>
+            {panelImgs.length>0&&<div style={{flex:cur.image_only?'1 1 100%':'1 1 340px',minWidth:0,background:'#eef1f4',padding:10,borderRadius:4}}>
               {panelImgs.map(u=><div key={u} style={{marginBottom:6}}><img src={u} onClick={()=>setBig(u)} style={{width:'100%',display:'block',cursor:'zoom-in',background:'#fff'}}/>
                 {(cur.captions||{})[u]&&<div style={{fontSize:13,color:'#6b7280',marginTop:5,textAlign:'center'}}>{cur.captions[u]}</div>}</div>)}</div>}
           </div>}
           {kpis.length>0&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:10,marginBottom:14}}>
             {kpis.map(([k,v,c,bg])=><div key={k} style={{background:bg,borderRadius:10,padding:'10px 14px'}}><div style={{fontSize:12,color:c}}>{k}</div><div style={{fontSize:24,fontWeight:800,color:c,fontFamily:'var(--num)'}}>{v}</div></div>)}</div>}
-          {cur.lesson&&<div style={{margin:'6px 0 4px',background:'#23282d',color:'#fff',padding:'16px 22px',fontSize:18,fontWeight:800,lineHeight:1.5,whiteSpace:'pre-wrap'}}>บทเรียน:  {cur.lesson}</div>}
+          {cur.lesson&&!cur.image_only&&<div style={{margin:'6px 0 4px',background:'#23282d',color:'#fff',padding:'16px 22px',fontSize:18,fontWeight:800,lineHeight:1.5,whiteSpace:'pre-wrap'}}>บทเรียน:  {cur.lesson}</div>}
           {cur.source&&<div style={{fontSize:12.5,color:'#6b7280',margin:'6px 0 18px',fontStyle:'italic'}}>ที่มา: {cur.source}</div>}
           {(cur.pages||[]).filter(pg=>pg&&(pg.title||pg.image)).map((pg,pi)=><div key={pi} style={{margin:'18px 0 22px',paddingTop:14,borderTop:'2px solid #eef1f4'}}>
             <div style={{fontSize:14,fontWeight:800,color:'#c0502d',marginBottom:2}}>{[gNo?'กลุ่ม '+gNo+': '+cur.category:cur.category,cur.seq!=null?'เคส '+cur.seq:null].filter(Boolean).join('  |  ')}</div>
