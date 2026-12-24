@@ -588,3 +588,22 @@ export function exportDxf(result, parts, sheetIndex, opt = {}) {
   add(0, "ENDSEC", 0, "EOF");
   return out.join("\r\n") + "\r\n";
 }
+
+// งานคำนวณที่รันได้ทั้งในเธรดหลักและเธรดแยก (plasma-worker.js) — รับ/ส่งเฉพาะข้อมูลธรรมดา
+export function runJob(kind, d) {
+  const { parts, opt } = d;
+  if (kind === "nest") { const res = nest(parts, opt); return { res, qtys: parts.map((p) => p.qty) }; }
+  if (kind === "fillWith") { const res = nestFill(parts, d.fi, opt); return { res, qtys: parts.map((p) => p.qty) }; }
+  if (kind === "fill") { // วางให้เต็มแผ่น: ชิ้นเดียว = หาจำนวนสูงสุด • หลายชิ้น = คงสัดส่วนแล้วเพิ่มจนเต็ม
+    const o = opt, sheetA = o.sheetW * o.sheetH, base = parts.map((p) => Math.max(1, p.qty)), mk = (k) => parts.map((p, i) => ({ ...p, qty: base[i] * k }));
+    let res, ps;
+    if (parts.length === 1) { ps = [{ ...parts[0], qty: Math.ceil(sheetA / parts[0].area) + 5 }]; res = nest(ps, o); ps[0].qty = res.sheets.length ? res.sheets[0].placements.length : 0; res.failed = []; }
+    else {
+      const per = parts.reduce((a, p, i) => a + p.area * base[i], 0); let lo = 0, hi = Math.max(1, Math.floor(sheetA / per) + 1), best = null;
+      while (lo < hi) { const mid = Math.ceil((lo + hi) / 2), q = mk(mid), r = nest(q, { ...o, timeMs: 1500 }); if (!r.failed.length) { lo = mid; best = { r, ps: q }; } else hi = mid - 1; }
+      if (!best) { const q = mk(1); best = { r: nest(q, o), ps: q }; } res = best.r; ps = best.ps;
+    }
+    return { res, qtys: ps.map((p) => p.qty) };
+  }
+  throw new Error("งานไม่รู้จัก: " + kind);
+}

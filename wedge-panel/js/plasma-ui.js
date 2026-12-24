@@ -1,10 +1,25 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224072924";
-import { download } from "./pdf.js?v=20261224072924";
-import { esc } from "./draw2d.js?v=20261224072924";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, runJob, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224073531";
+import { download } from "./pdf.js?v=20261224073531";
+import { esc } from "./draw2d.js?v=20261224073531";
 
 const $ = (id) => document.getElementById(id);
+// คำนวณหนักในเธรดแยก (หน้าไม่ค้าง) • ใช้ไม่ได้ก็คำนวณในหน้าเดิม
+let activeWorker = null;
+const strip = (d, qty) => { const { _d, ...p } = d.part || d; return { ...p, qty: qty === undefined ? d.qty : qty }; };
+function runWorker(kind, data) {
+  return new Promise((resolve, reject) => {
+    let w; try { w = new Worker(new URL("./plasma-worker.js" + new URL(import.meta.url).search, import.meta.url), { type: "module" }); }
+    catch (e) { try { resolve(runJob(kind, data)); } catch (er) { reject(er); } return; }
+    activeWorker = w;
+    w.onmessage = (e) => { w.terminate(); activeWorker = null; $("plCancel").hidden = true; e.data.ok ? resolve(e.data) : reject(new Error(e.data.err)); };
+    w.onerror = (e) => { w.terminate(); activeWorker = null; $("plCancel").hidden = true; try { resolve(runJob(kind, data)); } catch (er) { reject(er); } };
+    $("plCancel").hidden = false; w.postMessage({ kind, data });
+  });
+}
+function cancelCompute() { if (activeWorker) { activeWorker.terminate(); activeWorker = null; } $("plCancel").hidden = true; $("plRun").disabled = $("plFill").disabled = false; setMsg("ยกเลิกการคำนวณแล้ว"); busyToken++; }
+let busyToken = 0;
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
 let started = false, designs = [], result = null, cur = 0, uid = 0, curJobId = null, editingName = false, editing = false, baseFp = "";
 
@@ -36,7 +51,7 @@ async function loadFiles(files) {
   }
 }
 
-function stale(why) { if (!result) return; result = null; renderResult(); setMsg(why + " — ผังเดิมถูกล้าง กด \"จัดวางตามจำนวนที่ใส่\" หรือ \"วางให้เต็มแผ่น\" เพื่อคำนวณใหม่"); }
+function stale(why) { if (activeWorker) cancelCompute(); if (!result) return; result = null; renderResult(); setMsg(why + " — ผังเดิมถูกล้าง กด \"จัดวางตามจำนวนที่ใส่\" หรือ \"วางให้เต็มแผ่น\" เพื่อคำนวณใหม่"); }
 
 function askChoice(title, text, buttons) {
   return new Promise((resolve) => {
@@ -98,25 +113,17 @@ function renderParts0() {
 
 function opts() { return { autoAngle: true, sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 5)), angles: ANGLE_SETS.r90, grid: 1, timeMs: 9000 }; }
 
-function fill() {
+async function fill() {
   const act = designs.filter((d) => d.qty > 0 || designs.length === 1);
   if (!act.length) { setMsg("ยังไม่มีชิ้นงาน", true); return; }
-  const o = { ...opts(), maxSheets: 1 }, bt = $("plFill"); bt.disabled = true; setMsg("กำลังหาจำนวนสูงสุดที่ใส่ลงแผ่นเดียว… (อาจใช้เวลาสักครู่)");
-  setTimeout(() => {
-    try {
-      const base = act.map((d) => Math.max(1, d.qty)), mk = (k) => act.map((d, i) => ({ ...d.part, qty: base[i] * k, _d: d })), sheetA = o.sheetW * o.sheetH;
-      let k, res, parts;
-      if (act.length === 1) { parts = [{ ...act[0].part, qty: Math.ceil(sheetA / act[0].part.area) + 5, _d: act[0] }]; res = nest(parts, o); const n = res.sheets.length ? res.sheets[0].placements.length : 0; parts[0].qty = n; res.failed = []; }
-      else {
-        const per = act.reduce((a, d, i) => a + d.part.area * base[i], 0); let lo = 0, hi = Math.max(1, Math.floor(sheetA / per) + 1), best = null;
-        while (lo < hi) { const mid = Math.ceil((lo + hi) / 2), ps = mk(mid), r = nest(ps, { ...o, timeMs: 1500 }); if (!r.failed.length) { lo = mid; best = { r, ps }; } else hi = mid - 1; }
-        if (!best) { const ps = mk(1); best = { r: nest(ps, o), ps }; } res = best.r; parts = best.ps;
-      }
-      act.forEach((d, i) => { d.qty = parts[i].qty; }); res.parts = parts; result = res; cur = 0; renderParts();
-      setMsg(res.sheets.length ? "วางเต็มแผ่นแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", ") : "วางไม่ได้", !res.sheets.length);
-    } catch (e) { result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
-    bt.disabled = false; renderResult();
-  }, 30);
+  const o = { ...opts(), maxSheets: 1 }, bt = $("plFill"), tok = ++busyToken; bt.disabled = $("plRun").disabled = true; setMsg("กำลังหาจำนวนสูงสุดที่ใส่ลงแผ่นเดียว… (อาจใช้เวลาสักครู่ — หน้ายังใช้งานได้)");
+  try {
+    const out = await runWorker("fill", { parts: act.map((d) => strip(d)), opt: o }); if (tok !== busyToken) return;
+    const parts = act.map((d, i) => ({ ...d.part, qty: out.qtys[i], _d: d })), res = out.res;
+    act.forEach((d, i) => { d.qty = parts[i].qty; }); res.parts = parts; result = res; cur = 0; renderParts();
+    setMsg(res.sheets.length ? "วางเต็มแผ่นแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", ") : "วางไม่ได้", !res.sheets.length);
+  } catch (e) { if (tok !== busyToken) return; result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
+  bt.disabled = $("plRun").disabled = false; renderResult();
 }
 
 // เอาชิ้นงานจากงานที่บันทึกไว้ มาเติมช่องว่างที่เหลือบนแผ่นที่วางอยู่ (ชิ้นเดิมวางตามจำนวนก่อน)
@@ -130,31 +137,27 @@ function fillFromJob(j) {
   renderParts(); fillWith(fd);
 }
 
-function fillWith(fd) {
-  const act = designs.filter((d) => d === fd || d.qty > 0), o = { ...opts(), grid: 2, maxSheets: 30 }, bt = $("plFill"); bt.disabled = true; setMsg("กำลังวางชิ้นอื่นตามจำนวน แล้วเติม \"" + fd.name + "\" ให้เต็มแผ่น… (ราว 20 วินาที)");
-  setTimeout(() => {
-    try {
-      const parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d })), fi = act.indexOf(fd), res = nestFill(parts, fi, o);
-      fd.qty = parts[fi].qty; res.parts = parts; result = res; cur = 0; renderParts();
-      setMsg("เติมแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", "), !res.sheets.length);
-    } catch (e) { result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
-    bt.disabled = false; renderResult();
-  }, 30);
+async function fillWith(fd) {
+  const act = designs.filter((d) => d === fd || d.qty > 0), o = { ...opts(), grid: 2, maxSheets: 30 }, bt = $("plFill"), tok = ++busyToken; bt.disabled = $("plRun").disabled = true; setMsg("กำลังวางชิ้นอื่นตามจำนวน แล้วเติม \"" + fd.name + "\" ให้เต็มแผ่น… (ราว 20 วินาที — หน้ายังใช้งานได้)");
+  try {
+    const fi = act.indexOf(fd), out = await runWorker("fillWith", { parts: act.map((d) => strip(d)), fi, opt: o }); if (tok !== busyToken) return;
+    const parts = act.map((d, i) => ({ ...d.part, qty: out.qtys[i], _d: d })), res = out.res;
+    fd.qty = parts[fi].qty; res.parts = parts; result = res; cur = 0; renderParts();
+    setMsg("เติมแล้ว: " + parts.map((p) => `${p.name} ${p.qty} ชิ้น`).join(", "), !res.sheets.length);
+  } catch (e) { if (tok !== busyToken) return; result = null; setMsg("ไม่สำเร็จ: " + e.message, true); }
+  bt.disabled = $("plRun").disabled = false; renderResult();
 }
 
-function run() {
+async function run() {
   const act = designs.filter((d) => d.qty > 0);
   if (!act.length) { setMsg("ยังไม่มีชิ้นงานที่จำนวน > 0", true); return; }
-  const o = opts();
-  const bt = $("plRun"); bt.disabled = true; setMsg("กำลังคำนวณการวาง… (ชิ้นเยอะอาจใช้เวลาหลายวินาที)");
-  setTimeout(() => {
-    try {
-      const parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d }));
-      const t0 = performance.now(); result = nest(parts, o); result.parts = parts; cur = 0;
-      setMsg(`คำนวณเสร็จใน ${((performance.now() - t0) / 1000).toFixed(1)} วินาที`);
-    } catch (e) { result = null; setMsg("จัดวางไม่สำเร็จ: " + e.message, true); }
-    bt.disabled = false; renderResult();
-  }, 30);
+  const o = opts(), bt = $("plRun"), tok = ++busyToken; bt.disabled = $("plFill").disabled = true; setMsg("กำลังคำนวณการวาง… (ชิ้นเยอะอาจใช้เวลาหลายวินาที — หน้ายังใช้งานได้)");
+  try {
+    const t0 = performance.now(), out = await runWorker("nest", { parts: act.map((d) => strip(d)), opt: o }); if (tok !== busyToken) return;
+    result = out.res; result.parts = act.map((d, i) => ({ ...d.part, qty: out.qtys[i], _d: d })); cur = 0;
+    setMsg(`คำนวณเสร็จใน ${((performance.now() - t0) / 1000).toFixed(1)} วินาที`);
+  } catch (e) { if (tok !== busyToken) return; result = null; setMsg("จัดวางไม่สำเร็จ: " + e.message, true); }
+  bt.disabled = $("plFill").disabled = false; renderResult();
 }
 
 function pathOf(loops) { return loops.map((l) => "M" + l.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z").join(""); }
@@ -262,7 +265,7 @@ async function saveJob() {
 export function initPlasma() {
   if (started) return; started = true;
   $("plFile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) loadFiles(fs); };
-  $("plRun").onclick = run; $("plFill").onclick = fill;
+  $("plCancel").onclick = cancelCompute; $("plRun").onclick = run; $("plFill").onclick = fill;
   const syncPreset = () => { const k = num("plSW", 6096) + "x" + num("plSH", 1524), p = $("plPreset"); p.value = [...p.options].some((o) => o.value === k) ? k : ""; };
   $("plPreset").onchange = (e) => { if (!e.target.value) return; const [l, w] = e.target.value.split("x"); $("plSW").value = l; $("plSH").value = w; stale("เปลี่ยนขนาดแผ่น"); };
   ["plSW", "plSH"].forEach((id) => $(id).addEventListener("input", syncPreset)); syncPreset();
