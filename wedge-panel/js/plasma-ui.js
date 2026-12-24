@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224064903";
-import { download } from "./pdf.js?v=20261224064903";
-import { esc } from "./draw2d.js?v=20261224064903";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224065202";
+import { download } from "./pdf.js?v=20261224065202";
+import { esc } from "./draw2d.js?v=20261224065202";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -40,7 +40,6 @@ function stale(why) { if (!result) return; result = null; renderResult(); setMsg
 
 function renderParts() {
   $("plClear").parentElement.hidden = !designs.length;
-  $("plCfgBtn").hidden = !designs.length; if (!designs.length) { $("plSettings").hidden = true; $("plCfgBtn").textContent = "⚙ ตั้งค่า (แสดง/ซ่อน)"; }
   $("plWork").hidden = !designs.length; // ส่วนจัดวาง/บันทึก แสดงเมื่อมีชิ้นงานแล้วเท่านั้น
   const box = $("plParts");
   if (!designs.length) { box.innerHTML = '<p class="hint">ยังไม่มีชิ้นงาน — เลือกไฟล์ DXF</p>'; return; }
@@ -149,7 +148,7 @@ function snapshot(name) {
 }
 function restore(j) {
   designs = j.designs.map((x) => ({ id: ++uid, name: x.name, qty: x.qty, note: x.note || "", part: makePart(x.name, x.prims, 1) }));
-  const s = j.set || {}; [["plSW", s.sw], ["plSH", s.sh], ["plMargin", s.margin], ["plGap", s.gap]].forEach(([id, v]) => { if (v != null) $(id).value = v; });
+  const s = j.set || {}; [["plSW", s.sw], ["plSH", s.sh], ["plMargin", s.margin], ["plGap", s.gap]].forEach(([id, v]) => { if (v != null) $(id).value = v; }); $("plSW").dispatchEvent(new Event("input"));
   result = null; cur = 0;
   if (j.result) { const parts = j.act.map((i, k) => ({ ...designs[i].part, qty: j.partQty[k], _d: designs[i] })); result = { ...j.result, parts }; }
   $("plJobName").value = j.name || ""; renderParts(); renderResult(); setMsg("เปิดงานแล้ว: " + (j.name || ""));
@@ -179,6 +178,9 @@ export function initPlasma() {
   if (started) return; started = true;
   $("plFile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) loadFiles(fs); };
   $("plRun").onclick = run; $("plFill").onclick = fill;
+  const syncPreset = () => { const k = num("plSW", 6096) + "x" + num("plSH", 1524), p = $("plPreset"); p.value = [...p.options].some((o) => o.value === k) ? k : ""; };
+  $("plPreset").onchange = (e) => { if (!e.target.value) return; const [l, w] = e.target.value.split("x"); $("plSW").value = l; $("plSH").value = w; stale("เปลี่ยนขนาดแผ่น"); };
+  ["plSW", "plSH"].forEach((id) => $(id).addEventListener("input", syncPreset)); syncPreset();
   $("plCfgBtn").onclick = () => { const s = $("plSettings"), show = s.hidden; s.hidden = !show; $("plCfgBtn").textContent = show ? "⚙ ซ่อนการตั้งค่า" : "⚙ ตั้งค่า (แสดง/ซ่อน)"; };
   ["plSW", "plSH", "plMargin", "plGap"].forEach((id) => { $(id).addEventListener("change", () => stale("เปลี่ยนค่าตั้ง")); });
   $("plSave").onclick = saveJob; renderJobs();

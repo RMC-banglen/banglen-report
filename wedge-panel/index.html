@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224064903">
+<meta name="app-version" content="20261224065202">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224064903">
+<link rel="stylesheet" href="css/app.css?v=20261224065202">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -64,8 +64,9 @@
 <div id="plParts"></div>
 <div class="btns"><button type="button" id="plClear">ล้างรายการ</button></div>
 </fieldset>
-<button type="button" id="plCfgBtn" hidden>⚙ ตั้งค่า (แสดง/ซ่อน)</button>
+<button type="button" id="plCfgBtn">⚙ ตั้งค่า (แสดง/ซ่อน)</button>
 <fieldset hidden id="plSettings"><legend>ตั้งค่าแผ่นและการวาง</legend>
+<label for="plPreset">ขนาดแผ่นเหล็ก (มาตรฐานไทย)</label><select id="plPreset"><option value="6096x1524">5×20 ฟุต — 1524×6096 มม. (ค่าเริ่มต้น)</option><option value="3048x1524">5×10 ฟุต — 1524×3048 มม.</option><option value="2438x1219">4×8 ฟุต — 1219×2438 มม.</option><option value="6096x1219">4×20 ฟุต — 1219×6096 มม.</option><option value="6096x1829">6×20 ฟุต — 1829×6096 มม.</option><option value="6000x1500">1500×6000 มม.</option><option value="6000x2000">2000×6000 มม.</option><option value="3000x1500">1500×3000 มม.</option><option value="2500x1250">1250×2500 มม.</option><option value="">กำหนดเอง (กรอกด้านล่าง)</option></select>
 <div class="row2"><div><label for="plSW">ความยาวแผ่น (มม.)</label><input id="plSW" type="number" value="6096"></div><div><label for="plSH">ความกว้างแผ่น (มม.)</label><input id="plSH" type="number" value="1524"></div></div>
 <div class="row2"><div><label for="plMargin">ออฟเซ็ตกรอบเข้ามา (มม.)</label><input id="plMargin" type="number" min="0" step="any" value="6"></div><div><label for="plGap">ระยะห่างระหว่างชิ้น (มม.)</label><input id="plGap" type="number" min="1" step="any" value="5"></div></div>
 
@@ -260,6 +261,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224064903"></script>
+<script type="module" src="js/ui.js?v=20261224065202"></script>
 </body>
 </html>
