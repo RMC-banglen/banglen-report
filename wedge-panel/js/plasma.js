@@ -271,7 +271,7 @@ function placeRaster(order, parts, o, cache) {
     }
     if (!done) failed.push(idx);
   }
-  return { sheets, failed, irreg: 1 };
+  return { sheets, failed, irreg: o.rowFirst ? 0 : 1, col: o.rowFirst ? 1 : 0 };
 }
 // เติมช่องว่างที่เหลือด้วยชิ้นที่ยังวางไม่ได้ โดยลองหมุนหลายมุม (เจอชิ้นที่ใส่ไม่ได้ 1 ชิ้น = ชิ้นแบบเดียวกันที่เหลือก็ใส่ไม่ได้ จึงหยุด)
 function fillGaps(res, parts, o, cache, angles) {
@@ -430,7 +430,7 @@ export function nest(parts, opt = {}) {
     [...insts].sort((a, b) => area(b) - area(a) || a.p - b.p), [...insts].sort((a, b) => maxSide(b) - maxSide(a) || a.p - b.p),
     [...insts].sort((a, b) => minSide(b) - minSide(a) || a.p - b.p), [...insts].sort((a, b) => bbArea(b) - bbArea(a) || a.p - b.p),
   ];
-  const score = (r) => [r.failed.length, r.sheets.length, r.irreg || 0, r.sheets.length ? r.sheets[r.sheets.length - 1].maxRight : 0, r.sheets.reduce((a, s) => a + s.maxRight, 0), r.sheets.reduce((a, s) => a + s.items.reduce((b, i) => b + i.xmm + i.ymm, 0), 0)];
+  const score = (r) => [r.failed.length, r.sheets.length, r.col ? 0 : 1, r.irreg || 0, r.sheets.length ? r.sheets[r.sheets.length - 1].maxRight : 0, r.sheets.reduce((a, s) => a + s.maxRight, 0), r.sheets.reduce((a, s) => a + s.items.reduce((b, i) => b + i.xmm + i.ymm, 0), 0)];
   const better = (a, b) => { for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 1e-6) return a[i] < b[i]; return false; };
   let best = null, bs = null, bestA = null, bsA = null; // bestA = ผลที่เรียงตรงแถวเท่านั้น (ไม่เหลื่อม)
   const take = (r) => { const sc = score(r); if (!best || better(sc, bs)) { best = r; bs = sc; } if (!r.irreg && (!bestA || better(sc, bsA))) { bestA = r; bsA = sc; } };
@@ -446,6 +446,7 @@ export function nest(parts, opt = {}) {
       let ord = orders[k % orders.length];
       if (k >= orders.length) { ord = [...orders[0]]; for (let s = 0; s < Math.max(2, Math.floor(ord.length / 6)); s++) { const i = Math.floor(rand() * ord.length), j = Math.min(ord.length - 1, i + 1 + Math.floor(rand() * 3)); [ord[i], ord[j]] = [ord[j], ord[i]]; } }
       take(placeRaster(ord, parts, o, cache));
+      if (k < orders.length) take(placeRaster(ord, parts, { ...o, rowFirst: true }, cache)); // เรียงต่อกันตามความยาวแผ่นก่อน (แถวตั้งในภาพ) ถ้าประสานกันไม่ได้
     }
   }
   // วิธี 3: ชิ้นเดียวกันจำนวนมาก → แพ็กแบบตาข่าย (ประสานรูปร่างกัน)
