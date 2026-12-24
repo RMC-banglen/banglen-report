@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224062351";
-import { download } from "./pdf.js?v=20261224062351";
-import { esc } from "./draw2d.js?v=20261224062351";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224062503";
+import { download } from "./pdf.js?v=20261224062503";
+import { esc } from "./draw2d.js?v=20261224062503";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -41,7 +41,7 @@ function renderParts() {
   box.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => { designs = designs.filter((x) => x.id != b.dataset.del); result = null; renderParts(); renderResult(); }; });
 }
 
-function opts() { return { autoAngle: true, sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS.r90, grid: 1, timeMs: 9000 }; }
+function opts() { return { autoAngle: true, sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 5)), angles: ANGLE_SETS.r90, grid: 1, timeMs: 9000 }; }
 
 function fill() {
   const act = designs.filter((d) => d.qty > 0 || designs.length === 1);
@@ -123,7 +123,7 @@ function snapshot(name) {
   const act = designs.map((d, i) => i).filter((i) => result && result.parts && result.parts.some((p) => p._d === designs[i]));
   return {
     v: 1, id: "j" + Date.now().toString(36), name, ts: Date.now(),
-    set: { sw: num("plSW", 6096), sh: num("plSH", 1524), margin: num("plMargin", 6), gap: num("plGap", 6) },
+    set: { sw: num("plSW", 6096), sh: num("plSH", 1524), margin: num("plMargin", 6), gap: num("plGap", 5) },
     designs: designs.map((d) => ({ name: d.name, qty: d.qty, note: d.note, prims: d.part.prims })),
     act, partQty: result ? act.map((i) => result.parts.find((p) => p._d === designs[i]).qty) : [],
     result: result ? { opt: { ...result.opt }, sheets: result.sheets, failed: result.failed, partsArea: result.partsArea, sheetArea: result.sheetArea, util: result.util } : null,

@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224062351">
+<meta name="app-version" content="20261224062503">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224062351">
+<link rel="stylesheet" href="css/app.css?v=20261224062503">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -67,10 +67,10 @@
 </fieldset>
 <fieldset hidden id="plSettings"><legend>2) ตั้งค่าแผ่นและการวาง</legend>
 <div class="row2"><div><label for="plSW">ความยาวแผ่น (มม.)</label><input id="plSW" type="number" value="6096"></div><div><label for="plSH">ความกว้างแผ่น (มม.)</label><input id="plSH" type="number" value="1524"></div></div>
-<div class="row2"><div><label for="plMargin">ออฟเซ็ตกรอบเข้ามา (มม.)</label><input id="plMargin" type="number" min="0" step="any" value="6"></div><div><label for="plGap">ระยะห่างระหว่างชิ้น (มม.)</label><input id="plGap" type="number" min="1" step="any" value="6"></div></div>
+<div class="row2"><div><label for="plMargin">ออฟเซ็ตกรอบเข้ามา (มม.)</label><input id="plMargin" type="number" min="0" step="any" value="6"></div><div><label for="plGap">ระยะห่างระหว่างชิ้น (มม.)</label><input id="plGap" type="number" min="1" step="any" value="5"></div></div>
 
 </fieldset>
-<p class="hint">ตั้งค่าไว้ให้แล้ว: แผ่น 1524×6096 มม. • ออฟเซ็ตกรอบ 6 มม. • ระยะห่างชิ้น 6 มม. • หมุนทุกมุมเอียง แบบละเอียด (ราว 20 วินาที) — เปิดไฟล์แล้วระบบวางให้เต็มแผ่นให้เอง</p>
+<p class="hint">ตั้งค่าไว้ให้แล้ว: แผ่น 1524×6096 มม. • ออฟเซ็ตกรอบ 6 มม. • ระยะห่างชิ้น 5 มม. • หมุนทุกมุมเอียง แบบละเอียด (ราว 20 วินาที) — เปิดไฟล์แล้วระบบวางให้เต็มแผ่นให้เอง</p>
 <div class="btns"><button type="button" class="pri" id="plRun">จัดวางตามจำนวนที่ใส่</button><button type="button" class="pri" id="plFill">วางให้เต็มแผ่น (อัตโนมัติ)</button></div>
 <p class="hint">"วางให้เต็มแผ่น" = ให้โปรแกรมหาเองว่าแผ่นเดียวใส่ได้สูงสุดกี่ชิ้น แล้วใส่จำนวนให้ (หลายแบบ = คงสัดส่วนตามจำนวนที่ใส่)</p>
 <p class="hint" id="plMsg"></p>
@@ -264,6 +264,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224062351"></script>
+<script type="module" src="js/ui.js?v=20261224062503"></script>
 </body>
 </html>
