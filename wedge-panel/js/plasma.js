@@ -304,7 +304,6 @@ function latticePlan(part, pi, o, cache, tEnd, tight, angles, g) {
     const w = m.w, h = m.h; if (w > Gx || h > Gy) continue;
     const sh = new RasterSheet(3 * w, 3 * h, rt); sh.put(m, w, h);
     const memo = new Map(), F = (dx, dy) => { if (Math.abs(dx) > w + R || Math.abs(dy) > h + R) return true; const k = dx * 100000 + dy; let v = memo.get(k); if (v === undefined) { v = sh.fits(m, w + dx, h + dy); memo.set(k, v); } return v; };
-    if (m.ang % 90 !== 0) continue;
     let pa = 1; while (!F(0, pa)) pa++; // ก้าวตามแกน Y (เรียงเป็นคอลัมน์)
     const ok = (bx, by) => { for (let i = 1; i * bx <= w + R; i++) { let dy = (i * by) % pa; dy -= pa * Math.ceil((h + R + dy) / pa); for (; dy <= h + R; dy += pa) if (!F(i * bx, dy)) return false; } return true; };
     let best = null;
@@ -331,7 +330,7 @@ function latticePlan(part, pi, o, cache, tEnd, tight, angles, g) {
     const { m, pa, bx, by } = pl, cols = Math.floor((Gx - m.w) / bx) + 1, build = (ph) => { const pts = []; for (let i = 0; i < cols; i++) { const x = i * bx, y0 = (((i * by + ph) % pa) + pa) % pa; for (let y = y0; y <= Gy - m.h; y += pa) pts.push([x, y]); } return pts; };
     let pts = build(0); for (let ph = 1; ph < pa; ph++) { const q = build(ph); if (q.length > pts.length) pts = q; } // เลือกจุดเริ่มของตาข่ายที่วางได้มากสุด
     if (pl.alt && pl.alt.length > pts.length) pts = pl.alt;
-    return { m, pts, g };
+    return { m, pts, g, pa, bx, by, ang: m.ang };
   });
 }
 function placeLattice(plan, pi, qty, o) {
@@ -343,6 +342,26 @@ function placeLattice(plan, pi, qty, o) {
   }
   const failed = []; for (; n < qty; n++) failed.push({ p: pi, n });
   return { sheets, failed };
+}
+
+// ตาข่ายมุมใดก็ได้ ปรับระยะก้าวด้วยระยะจริง (ไม่ใช่ตารางจุด) • pa = ก้าวแนวตั้ง, (bx,by) = ก้าวของคอลัมน์ถัดไป (มม.)
+function exactLattice(part, ang, c, o) {
+  const L = part.loops.map((l) => rotPts(l, ang)); let all = []; L.forEach((l) => { all = all.concat(l); }); const bb = bboxOf(all), w = bb.w, h = bb.h;
+  const A = L.map((l) => l.map((p) => [p[0] - bb.x0, p[1] - bb.y0])), gap = o.gap - 1e-6;
+  const dseg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+  const near = (vx, vy) => { // ชิ้นกับสำเนาที่เลื่อน (vx,vy) ใกล้กันเกิน gap ไหม
+    for (const la of A) for (const lb of A) { for (const p of la) { const q = [p[0] + vx, p[1] + vy]; for (let j = 0; j < lb.length; j++) if (dseg(q, lb[j], lb[(j + 1) % lb.length]) < gap) return true; } for (const p of lb) { const q = [p[0] - vx, p[1] - vy]; for (let j = 0; j < la.length; j++) if (dseg(q, la[j], la[(j + 1) % la.length]) < gap) return true; } }
+    return false;
+  };
+  const ok = (pa, bx, by) => { for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { if (!i && !j) continue; const vx = i * bx, vy = j * pa + i * by; if (Math.abs(vx) < w + o.gap && Math.abs(vy) < h + o.gap && near(vx, vy)) return false; } return true; };
+  let pa = c.pa * c.g, bx = c.bx * c.g, by = c.by * c.g; const st = 0.25;
+  for (let k = 0; k < 16 && !ok(pa, bx, by); k++) { pa += st * 2; bx += st * 2; } // เริ่มจากค่าหยาบที่อาจชิดเกินเล็กน้อย
+  if (!ok(pa, bx, by)) return null;
+  for (let r = 0; r < 2; r++) { while (pa > st && ok(pa - st, bx, by)) pa -= st; while (bx > st && ok(pa, bx - st, by)) bx -= st; }
+  const Gx = o.sheetW - 2 * o.margin, Gy = o.sheetH - 2 * o.margin, X = Gx - w, Y = Gy - h; if (X < 0 || Y < 0) return null;
+  const cols = Math.floor(X / bx + 1e-9) + 1; let best = null;
+  for (let ph = 0; ph < pa; ph += 0.5) { const pts = []; for (let i = 0; i < cols; i++) { const y0 = (((i * by + ph) % pa) + pa) % pa; for (let y = y0; y <= Y + 1e-9; y += pa) pts.push([i * bx, y]); } if (!best || pts.length > best.length) best = pts; }
+  return { m: { ang, w }, pts: best, g: 1, pa, bx, by };
 }
 
 // ตรวจระยะห่างจริงระหว่างชิ้นข้างเคียง (จุดกับเส้น ทั้งสองทาง) ≥ gap
@@ -430,15 +449,17 @@ export function nest(parts, opt = {}) {
   if (act.length === 1 && act[0][0].qty > 1 && o.only !== "rect") {
     const part = act[0][0], pi = act[0][1], qty = part.qty, cache2 = new Map(), T0 = Date.now(), budget = Math.max(o.timeMs * 4, 16000), left = (f) => T0 + budget * f;
     try {
-      // ชิ้นเดียวกันจำนวนมาก: ลองทุกมุมเอียงของทั้งชิ้น (มุมเดียวทั้งแผ่น) แบบหยาบก่อน (ตารางจุด 4 มม.) แล้วปรับมุมละเอียดรอบมุมที่ดีสุด
-      const one = [{ p: pi, n: 0 }], capAt = (ang, g) => { const oo = { ...o, grid: g, angles: [ang], maxSheets: 1, looseMask: g >= 3 }, ord = []; const n = Math.ceil((o.sheetW * o.sheetH) / part.area) + 5; for (let i = 0; i < n; i++) ord.push({ p: pi, n: i }); const r = placeRaster(ord, parts, oo, cache2); return { r, n: r.sheets.length ? r.sheets[0].items.length : 0 }; };
-      const score = new Map(), scan = (ang) => { if (ang < 0 || ang >= 360 || score.has(ang)) return; score.set(ang, capAt(ang, 4).n); };
-      const coarse = o.autoAngle ? Array.from({ length: 36 }, (_, i) => i * 5) : o.angles.length > 4 ? o.angles : [];
-      for (const a of coarse) { if (Date.now() > left(0.45)) break; scan(a); }
-      const topA = () => [...score.entries()].sort((p, q) => q[1] - p[1]).map((e) => e[0]);
-      topA().slice(0, 2).forEach((a) => { for (const d of [-2, -1, 1, 2]) { if (Date.now() > left(0.6)) break; scan(((a + d) % 360 + 360) % 360); } });
-      if (globalThis.__dbg) globalThis.__dbg({ scan: [...score.entries()].map((e) => e.join(":")).join(" ") });
-      if (coarse.length) for (const a of topA().slice(0, 2)) { if (Date.now() > left(0.9)) break; const ord = []; for (let i = 0; i < qty; i++) ord.push({ p: pi, n: i }); const rr = placeRaster(ord, parts, { ...o, angles: [a] }, cache2); if (rr.failed.length) fillGaps(rr, parts, o, cache2, ANGLE_SETS.r15); take(rr); }
+      // ชิ้นเดียวกันจำนวนมาก: ลองทุกมุมเอียงของทั้งชิ้น (มุมเดียวทั้งแผ่น) 2 วิธี — (ก) วางไล่ซ้ายล่าง (ข) ตาข่ายเรียงซ้ำ ตัวคัดเลือกใช้ตารางจุด 4 มม. แล้วปรับละเอียดเฉพาะมุมที่ดีสุด
+      const capAt = (ang, g) => { const oo = { ...o, grid: g, angles: [ang], maxSheets: 1, looseMask: g >= 3 }, ord = []; const n = Math.ceil((o.sheetW * o.sheetH) / part.area) + 5; for (let i = 0; i < n; i++) ord.push({ p: pi, n: i }); const r = placeRaster(ord, parts, oo, cache2); return r.sheets.length ? r.sheets[0].items.length : 0; };
+      const gScore = new Map(), lScore = new Map(), lPlan = new Map();
+      const scan = (ang) => { ang = ((ang % 360) + 360) % 360; if (lScore.has(ang) || gScore.has(ang)) return; if (o.greedyScan) gScore.set(ang, capAt(ang, 4)); try { const pl = latticePlan(part, pi, o, cache2, left(0.55), true, [ang], 4).filter((x) => x.pa).sort((x, y) => y.pts.length - x.pts.length)[0]; if (pl) { lScore.set(ang, pl.pts.length); lPlan.set(ang, pl); } } catch (e) { /* ข้ามมุมนี้ */ } };
+      const coarse = o.autoAngle ? Array.from({ length: 72 }, (_, i) => i * 2.5) : o.angles.length > 4 ? o.angles : [];
+      for (const a of coarse) { if (Date.now() > left(0.5)) break; scan(a); }
+      const topOf = (mp, k) => [...mp.entries()].sort((p, q) => q[1] - p[1]).slice(0, k).map((e) => e[0]);
+      new Set([...topOf(gScore, 2), ...topOf(lScore, 2)]).forEach((a) => { for (const d of [-2, -1, 1, 2]) { if (Date.now() > left(0.55)) break; scan(a + d); } });
+      if (globalThis.__dbg) globalThis.__dbg({ g: [...gScore.entries()].map((e) => e.join(":")).join(" "), l: [...lScore.entries()].map((e) => e.join(":")).join(" ") });
+      for (const a of (gScore.size ? topOf(gScore, 2) : topOf(lScore, 2))) { if (Date.now() > left(0.75)) break; const ord = []; for (let i = 0; i < qty; i++) ord.push({ p: pi, n: i }); const rr = placeRaster(ord, parts, { ...o, angles: [a] }, cache2); if (rr.failed.length) fillGaps(rr, parts, o, cache2, ANGLE_SETS.r15); take(rr); }
+      for (const a of topOf(lScore, 14)) { if (Date.now() > left(0.97)) break; const pl = exactLattice(part, a, lPlan.get(a), o); if (!pl) continue; const rr = placeLattice(pl, pi, qty, o); if (globalThis.__dbg) globalThis.__dbg({ exact: a, n: pl.pts.length, pa: pl.pa, bx: pl.bx, by: pl.by }); if (gapOK(rr, parts, o)) take(rr); }
       if (o.angles.length <= 4) { // ตาข่ายขนานขอบ (มุม 0/90) แบบละเอียด รวมแบบคอลัมน์อิสระ
         for (const pl of latticePlan(part, pi, o, cache2, left(1) + 6000, false, o.angles.filter((a) => a % 90 === 0), 1)) take(placeLattice(pl, pi, qty, o));
         for (const pl of latticePlan(part, pi, o, cache2, left(1) + 9000, true, o.angles.filter((a) => a % 90 === 0), 1)) { const r = placeLattice(pl, pi, qty, o); if (gapOK(r, parts, o)) take(r); }
