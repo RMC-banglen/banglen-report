@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224072702">
+<meta name="app-version" content="20261224072758">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224072702">
+<link rel="stylesheet" href="css/app.css?v=20261224072758">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -59,6 +59,7 @@
 <aside class="plside">
 <fieldset><legend>นำเข้าแบบชิ้นงาน (DXF)</legend>
 <input type="file" id="plFile" accept=".dxf" multiple>
+<div class="btns"><button type="button" id="plOpenFileBtn">เปิดงานจากไฟล์สำรอง (.json)</button><input type="file" id="plOpenFile" accept=".json" hidden></div>
 
 <details class="hintd"><summary>ⓘ คำอธิบาย</summary><p class="hint">1 ไฟล์ = 1 ชิ้นงาน (หรือไฟล์ที่วางหลายชิ้นไว้แล้ว ระบบนับจำนวนชิ้นเหมือนกันให้ และตัดกรอบแผ่นทิ้ง) หน่วยเป็น มม. ทั้งหมด • ใช้เส้น LINE / ARC / CIRCLE / POLYLINE ต่อกันเป็นวงปิด วงในคือรู</p></details>
 <div id="plParts"></div>
@@ -85,7 +86,7 @@
 </fieldset>
 </div>
 <fieldset><legend>งานที่บันทึกไว้</legend><div class="btns" id="plBar" hidden><button type="button" class="pri" id="plBarSave" hidden>บันทึกงาน</button><button type="button" id="plClear2">เริ่มงานใหม่</button><button type="button" id="plBarExp" hidden>ส่งออก DXF</button><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button></div>
-<p class="hint" id="plOpenTxt" hidden style="margin:6px 0"></p><div id="plJobs"></div><div class="btns"><button type="button" id="plOpenFileBtn">เปิดงานจากไฟล์สำรอง (.json)</button><input type="file" id="plOpenFile" accept=".json" hidden></div></fieldset>
+<p class="hint" id="plOpenTxt" hidden style="margin:6px 0"></p><div id="plJobs"></div></fieldset>
 </aside>
 <main class="plmain">
 <fieldset><legend>ผังการจัดวาง</legend><div id="plOut"></div></fieldset>
@@ -264,6 +265,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224072702"></script>
+<script type="module" src="js/ui.js?v=20261224072758"></script>
 </body>
 </html>
