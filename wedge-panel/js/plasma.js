@@ -230,7 +230,19 @@ class RasterSheet {
     }
     return [x, y];
   }
+  bestRow(m, strideX, strideY) { // ล่างสุดก่อน แล้วค่อยซ้ายสุด (เติมเป็นแถวตามความยาวแผ่น)
+    const maxX = this.Gx - m.w, maxY = this.Gy - m.h; if (maxX < 0 || maxY < 0) return null;
+    for (let y = 0; y <= maxY + strideY - 1; y += strideY) {
+      const yy = Math.min(y, maxY); let hit = -1;
+      for (let x = 0; x <= maxX; x += strideX) if (this.fits(m, x, yy)) { hit = x; break; }
+      if (hit < 0 && this.fits(m, maxX, yy)) hit = maxX;
+      if (hit < 0) continue;
+      const [sx, sy] = this.slide(m, hit, yy); return { x: sx, y: sy, right: sx + m.w };
+    }
+    return null;
+  }
   best(m, strideX, strideY) { // ซ้ายสุดก่อน แล้วค่อยล่างสุด
+    if (this.rowFirst) return this.bestRow(m, strideX, strideY);
     const maxX = this.Gx - m.w, maxY = this.Gy - m.h; if (maxX < 0 || maxY < 0) return null;
     let found = null; const ys = []; for (let y = 0; y <= maxY; y += strideY) ys.push(y); if (ys[ys.length - 1] !== maxY) ys.push(maxY);
     for (const y of ys) {
@@ -247,19 +259,34 @@ class RasterSheet {
 
 function placeRaster(order, parts, o, cache) {
   const g = o.grid, usableW = o.sheetW - 2 * o.margin, usableH = o.sheetH - 2 * o.margin, Gx = Math.floor(usableW / g), Gy = Math.floor(usableH / g);
-  const R = Math.max(1, Math.ceil(o.gap / g - 1e-9)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2), pad = rt, sheets = [], failed = [], st = Math.max(1, Math.round(12 / g));
+  const R = Math.max(1, Math.ceil(o.gap / g - 1e-9) - (o.looseMask ? 1 : 0)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2), pad = rt, sheets = [], failed = [], st = Math.max(1, Math.round(12 / g));
   for (const idx of order) {
     const masks = maskFor(parts[idx.p], idx.p, o, rt, rs, cache); let done = false;
     for (let si = 0; si <= sheets.length && !done; si++) {
-      if (si === sheets.length) { if (sheets.length >= o.maxSheets) break; sheets.push(new RasterSheet(Gx, Gy, pad)); }
+      if (si === sheets.length) { if (sheets.length >= o.maxSheets) break; sheets.push(Object.assign(new RasterSheet(Gx, Gy, pad), { rowFirst: !!o.rowFirst })); }
       const sh = sheets[si]; let best = null;
-      for (const m of masks) { const f = sh.best(m, st, st); if (f && (!best || f.right < best.right || (f.right === best.right && f.y < best.y))) best = { ...f, m }; }
+      for (const m of masks) { const f = sh.best(m, st, st); if (f && (!best || (o.rowFirst ? (f.y < best.y || (f.y === best.y && f.x < best.x)) : (f.right < best.right || (f.right === best.right && f.y < best.y))))) best = { ...f, m }; }
       if (best) { sh.put(best.m, best.x, best.y); sh.items.push({ p: idx.p, n: idx.n, ang: best.m.ang, xmm: o.margin + best.x * g, ymm: o.margin + best.y * g }); sh.maxRight = Math.max(sh.maxRight, o.margin + best.right * g); done = true; }
       else if (si === sheets.length - 1 && sh.items.length === 0) { sheets.pop(); break; } // แผ่นเปล่ายังไม่พอ = ชิ้นนี้ใหญ่เกินแผ่น
     }
     if (!done) failed.push(idx);
   }
   return { sheets, failed };
+}
+// เติมช่องว่างที่เหลือด้วยชิ้นที่ยังวางไม่ได้ โดยลองหมุนหลายมุม (เจอชิ้นที่ใส่ไม่ได้ 1 ชิ้น = ชิ้นแบบเดียวกันที่เหลือก็ใส่ไม่ได้ จึงหยุด)
+function fillGaps(res, parts, o, cache, angles) {
+  const g = o.grid, R = Math.max(1, Math.ceil(o.gap / g - 1e-9)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2), st = Math.max(1, Math.round(12 / g)), oo = { ...o, angles }, seenFail = new Set();
+  const rest = [];
+  for (const idx of res.failed) {
+    if (seenFail.has(idx.p)) { rest.push(idx); continue; }
+    const masks = maskFor(parts[idx.p], idx.p, oo, rt, rs, cache); let done = false;
+    for (const sh of res.sheets) {
+      let best = null; for (const m of masks) { const f = sh.best(m, st, st); if (f && (!best || f.right < best.right || (f.right === best.right && f.y < best.y))) best = { ...f, m }; }
+      if (best) { sh.put(best.m, best.x, best.y); sh.items.push({ p: idx.p, n: idx.n, ang: best.m.ang, xmm: o.margin + best.x * g, ymm: o.margin + best.y * g }); sh.maxRight = Math.max(sh.maxRight, o.margin + best.right * g); done = true; break; }
+    }
+    if (!done) { seenFail.add(idx.p); rest.push(idx); }
+  }
+  res.failed = rest; return res;
 }
 function maskFor(part, pi, o, rt, rs, cache) {
   const key = pi + "|" + o.grid + "|" + rt + "|" + rs + "|" + o.angles.join(","); let c = cache.get(key); if (c) return c;
@@ -269,14 +296,15 @@ function maskFor(part, pi, o, rt, rs, cache) {
 }
 
 // แพ็กแบบตาข่าย: ชิ้นเดียวกันจำนวนมาก วางเรียงซ้ำด้วยระยะก้าวสองทิศทาง (ประสานรูปร่างกันเอง) • หาระยะก้าวที่แคบสุดจากการชนจริงของตารางจุด 1 มม.
-function latticePlan(part, pi, o, cache, tEnd, tight) {
-  const g = o.latGrid || 1, o2 = { ...o, grid: g }, R = Math.max(1, Math.ceil(o.gap / g - 1e-9) - (tight ? 1 : 0)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2);
+function latticePlan(part, pi, o, cache, tEnd, tight, angles, g) {
+  const o2 = { ...o, grid: g, angles }, R = Math.max(1, Math.ceil(o.gap / g - 1e-9) - (tight ? 1 : 0)), rt = Math.ceil(R / 2), rs = Math.floor(R / 2);
   const Gx = Math.floor((o.sheetW - 2 * o.margin) / g), Gy = Math.floor((o.sheetH - 2 * o.margin) / g), plans = [];
   for (const m of maskFor(part, pi + "L" + (tight ? "t" : ""), o2, rt, rs, cache)) {
     if (Date.now() > tEnd) break;
     const w = m.w, h = m.h; if (w > Gx || h > Gy) continue;
     const sh = new RasterSheet(3 * w, 3 * h, rt); sh.put(m, w, h);
     const memo = new Map(), F = (dx, dy) => { if (Math.abs(dx) > w + R || Math.abs(dy) > h + R) return true; const k = dx * 100000 + dy; let v = memo.get(k); if (v === undefined) { v = sh.fits(m, w + dx, h + dy); memo.set(k, v); } return v; };
+    if (m.ang % 90 !== 0) continue;
     let pa = 1; while (!F(0, pa)) pa++; // ก้าวตามแกน Y (เรียงเป็นคอลัมน์)
     const ok = (bx, by) => { for (let i = 1; i * bx <= w + R; i++) { let dy = (i * by) % pa; dy -= pa * Math.ceil((h + R + dy) / pa); for (; dy <= h + R; dy += pa) if (!F(i * bx, dy)) return false; } return true; };
     let best = null;
@@ -299,6 +327,7 @@ function latticePlan(part, pi, o, cache, tEnd, tight) {
     plans.push({ m, pa, bx: best.bx, by: best.by, g, alt });
   }
   return plans.map((pl) => { // สร้างจุดวางตามตาข่าย เรียงคอลัมน์ซ้าย→ขวา ล่าง→บน
+    if (pl.pts) return { m: pl.m, pts: pl.pts, g: pl.g };
     const { m, pa, bx, by } = pl, cols = Math.floor((Gx - m.w) / bx) + 1, build = (ph) => { const pts = []; for (let i = 0; i < cols; i++) { const x = i * bx, y0 = (((i * by + ph) % pa) + pa) % pa; for (let y = y0; y <= Gy - m.h; y += pa) pts.push([x, y]); } return pts; };
     let pts = build(0); for (let ph = 1; ph < pa; ph++) { const q = build(ph); if (q.length > pts.length) pts = q; } // เลือกจุดเริ่มของตาข่ายที่วางได้มากสุด
     if (pl.alt && pl.alt.length > pts.length) pts = pl.alt;
@@ -399,12 +428,22 @@ export function nest(parts, opt = {}) {
   // วิธี 3: ชิ้นเดียวกันจำนวนมาก → แพ็กแบบตาข่าย (ประสานรูปร่างกัน)
   const act = parts.map((p, i) => [p, i]).filter(([p]) => p.qty > 0);
   if (act.length === 1 && act[0][0].qty > 1 && o.only !== "rect") {
-    const tEnd = Date.now() + Math.max(o.timeMs, 4000), cache2 = new Map();
+    const part = act[0][0], pi = act[0][1], qty = part.qty, cache2 = new Map(), T0 = Date.now(), budget = Math.max(o.timeMs * 4, 16000), left = (f) => T0 + budget * f;
     try {
-      for (const pl of latticePlan(act[0][0], act[0][1], o, cache2, tEnd, false)) take(placeLattice(pl, act[0][1], act[0][0].qty, o));
-      // แบบกระชับ: ลดระยะกันชนของตารางจุด 1 ช่อง แล้วตรวจระยะจริงด้วยเรขาคณิต ต้องไม่น้อยกว่าที่ตั้งไว้ จึงรับผล
-      for (const pl of latticePlan(act[0][0], act[0][1], o, cache2, tEnd + 4000, true)) { const r = placeLattice(pl, act[0][1], act[0][0].qty, o); if (gapOK(r, parts, o)) take(r); }
-    } catch (e) { /* ข้ามถ้าล้มเหลว */ }
+      // ชิ้นเดียวกันจำนวนมาก: ลองทุกมุมเอียงของทั้งชิ้น (มุมเดียวทั้งแผ่น) แบบหยาบก่อน (ตารางจุด 4 มม.) แล้วปรับมุมละเอียดรอบมุมที่ดีสุด
+      const one = [{ p: pi, n: 0 }], capAt = (ang, g) => { const oo = { ...o, grid: g, angles: [ang], maxSheets: 1, looseMask: g >= 3 }, ord = []; const n = Math.ceil((o.sheetW * o.sheetH) / part.area) + 5; for (let i = 0; i < n; i++) ord.push({ p: pi, n: i }); const r = placeRaster(ord, parts, oo, cache2); return { r, n: r.sheets.length ? r.sheets[0].items.length : 0 }; };
+      const score = new Map(), scan = (ang) => { if (ang < 0 || ang >= 360 || score.has(ang)) return; score.set(ang, capAt(ang, 4).n); };
+      const coarse = o.autoAngle ? Array.from({ length: 36 }, (_, i) => i * 5) : o.angles.length > 4 ? o.angles : [];
+      for (const a of coarse) { if (Date.now() > left(0.45)) break; scan(a); }
+      const topA = () => [...score.entries()].sort((p, q) => q[1] - p[1]).map((e) => e[0]);
+      topA().slice(0, 2).forEach((a) => { for (const d of [-2, -1, 1, 2]) { if (Date.now() > left(0.6)) break; scan(((a + d) % 360 + 360) % 360); } });
+      if (globalThis.__dbg) globalThis.__dbg({ scan: [...score.entries()].map((e) => e.join(":")).join(" ") });
+      if (coarse.length) for (const a of topA().slice(0, 2)) { if (Date.now() > left(0.9)) break; const ord = []; for (let i = 0; i < qty; i++) ord.push({ p: pi, n: i }); const rr = placeRaster(ord, parts, { ...o, angles: [a] }, cache2); if (rr.failed.length) fillGaps(rr, parts, o, cache2, ANGLE_SETS.r15); take(rr); }
+      if (o.angles.length <= 4) { // ตาข่ายขนานขอบ (มุม 0/90) แบบละเอียด รวมแบบคอลัมน์อิสระ
+        for (const pl of latticePlan(part, pi, o, cache2, left(1) + 6000, false, o.angles.filter((a) => a % 90 === 0), 1)) take(placeLattice(pl, pi, qty, o));
+        for (const pl of latticePlan(part, pi, o, cache2, left(1) + 9000, true, o.angles.filter((a) => a % 90 === 0), 1)) { const r = placeLattice(pl, pi, qty, o); if (gapOK(r, parts, o)) take(r); }
+      }
+    } catch (e) { if (globalThis.__dbg) globalThis.__dbg({ err: String(e.stack) }); }
   }
   return finalize(best || { sheets: [], failed: [] }, parts, o);
 }

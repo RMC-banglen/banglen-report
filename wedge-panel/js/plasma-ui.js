@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, rectPart, splitParts, scalePrims, nest, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224035130";
-import { download } from "./pdf.js?v=20261224035130";
-import { esc } from "./draw2d.js?v=20261224035130";
+import { parseDxf, makePart, rectPart, splitParts, scalePrims, nest, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224050025";
+import { download } from "./pdf.js?v=20261224050025";
+import { esc } from "./draw2d.js?v=20261224050025";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -37,7 +37,7 @@ function renderParts() {
   box.querySelectorAll("[data-del]").forEach((b) => { b.onclick = () => { designs = designs.filter((x) => x.id != b.dataset.del); result = null; renderParts(); renderResult(); }; });
 }
 
-function opts() { const rot = $("plRot").value; return { sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS[rot] || ANGLE_SETS.r90, grid: +$("plQ").value || 2, timeMs: +$("plQ").dataset.t || 3000 }; }
+function opts() { const rot = $("plRot").value; return { autoAngle: rot === "auto", sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS[rot] || ANGLE_SETS.r90, grid: +$("plQ").value || 2, timeMs: +$("plQ").dataset.t || 3000 }; }
 
 function fill() {
   const act = designs.filter((d) => d.qty > 0 || designs.length === 1);
@@ -63,7 +63,7 @@ function fill() {
 function run() {
   const act = designs.filter((d) => d.qty > 0);
   if (!act.length) { setMsg("ยังไม่มีชิ้นงานที่จำนวน > 0", true); return; }
-  const rot = $("plRot").value, o = { sheetW: num("plSW", 6096), sheetH: num("plSH", 1524), margin: Math.max(0, num("plMargin", 6)), gap: Math.max(1, num("plGap", 6)), angles: ANGLE_SETS[rot] || ANGLE_SETS.r90, grid: +$("plQ").value || 2, timeMs: +$("plQ").dataset.t || 3000 };
+  const o = opts();
   const bt = $("plRun"); bt.disabled = true; setMsg("กำลังคำนวณการวาง… (ชิ้นเยอะอาจใช้เวลาหลายวินาที)");
   setTimeout(() => {
     try {
