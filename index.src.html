@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24e';
+var APP_VERSION='2026-12-24f';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -9009,6 +9009,8 @@ window.__dataReady.then(data => {
   const csBrief=c=>{if(c.brief)return c.brief;const t=String(c.problem||c.summary||'').split('\n')[0].trim();return t.length>56?t.slice(0,55)+'…':t;};
   // ข้อสรุป "สิ่งที่ทีมต้องจำ" ท้ายไฟล์ PowerPoint ของแต่ละกลุ่ม (ตามไฟล์ของเจ้านาย)
   const CS_TAKE={'อ่านสภาพดิน':['ดูดินให้เป็น','ดู boring log ไม่เป็น ให้ปรึกษาก่อน และนับ blow count 30 ฟุตตอนเริ่มงานทุกครั้ง'],'อุปกรณ์และทีมตอก':['เสาเฟล ดูให้ครบ','พิจารณาทั้งเสาเข็ม ดิน ทีมตอก และอุปกรณ์ส่งเสา'],'รอยต่อเสา':['คิดเรื่องรอยต่อแต่แรก','เสายาวควรเลือกเสาใหญ่ขึ้นหรือแจ้งความเสี่ยง และอย่าให้รอยเชื่อมอยู่ใกล้ผิวดิน'],'เสาสั่งพิเศษ':['เสาสั่งพิเศษ ต้องดูแบบ','ตรวจการเสริมเหล็กและลวด แล้วกำชับถึงคนตอก'],'รายงานและหลักฐาน':['Report ต้องตรงจริง','ระบุความลึกที่ลงจริง เก็บไว้เป็นหลักฐาน']};
+  // คู่เคสที่เจ้านายเทียบ (ไอยราวาณิชย์ กับ เอทติไนน์) หาจากชื่อลูกค้า ไม่ผูกกับเลขเคส — เลขเคสเปลี่ยนตามการจัดกลุ่มได้
+  const csBossPair=arr=>{const a=(arr||[]).find(c=>/ไอยราวาณิชย์/.test(String(c.customer||'')+String(c.title||''))),b=(arr||[]).find(c=>/เอทติไนน์/.test(String(c.customer||'')+String(c.title||'')));return a&&b?[a,b]:null;};
   const CS_STATUS=['ปิดเคสแล้ว','กำลังแก้ไข','เฝ้าระวัง'];
   // ---------- ส่งออก PowerPoint (โหลดไลบรารีตอนกดปุ่มครั้งแรกเท่านั้น) ----------
   const csLoadPptx=()=>new Promise((res,rej)=>{
@@ -9133,12 +9135,12 @@ window.__dataReady.then(data => {
     const cmpLast=cmp.length>=2?cmp.map(c=>sorted.indexOf(c)).sort((a,b)=>a-b).pop():-1;
     for(let i=0;i<sorted.length;i++){
       await makeSlides(sorted[i],i);
-      if(i===cmpLast&&cmp.length===2&&cmp.map(c=>c.seq).sort().join()==='2,4'){
-        const s=page('เทียบเคส 2 กับเคส 4','อาการเดียวกัน แต่สาเหตุคนละเรื่อง',30);
+      if(i===cmpLast&&cmp.length===2&&csBossPair(cmp)){
+        const [c2,c4]=csBossPair(cmp);
+        const s=page('เทียบเคส '+c2.seq+' กับเคส '+c4.seq,'อาการเดียวกัน แต่สาเหตุคนละเรื่อง',30);
         const hd={bold:true,color:'FFFFFF',fill:{color:DARK},fontFace:F,fontSize:18,align:'center',valign:'middle'};
         const lab=t=>({text:t,options:{bold:true,color:'5B6572',fontSize:17,valign:'middle'}});
         const ct=(t,o)=>({text:t,options:{align:'center',valign:'middle',color:DARK,fontSize:17,...(o||{})}});
-        const c2=cmp.find(c=>c.seq===2),c4=cmp.find(c=>c.seq===4);
         const rr=[[{text:'',options:{fill:{color:'FFFFFF'}}},{text:csShortName(c2),options:hd},{text:csShortName(c4),options:hd}],
           [lab('อาการ'),ct('เสาเฟลเยอะ'),ct('เสาเฟลเยอะ')],
           [lab('จุดที่ใช้แยกสาเหตุ'),ct('Blow count สูงราว 2 เท่า'),ct('เฟลเยอะที่ปั้นจั่นตัวเดียว')],
@@ -9254,7 +9256,7 @@ window.__dataReady.then(data => {
       setOpenId(null);load();};
     const exportPptx=async cases=>{
       if(!cases.length){alert('ยังไม่มีเรื่องให้ส่งออก');return;}
-      try{setExp('กำลังเตรียมไฟล์ …');const c24=cases.filter(c=>c.seq===2||c.seq===4);const p=await csBuildDeck(cases,setExp,{compareIds:(cmpSel.length>=2?cmpSel:(c24.length===2?c24.map(c=>c.id):[]))});setExp('กำลังบันทึกไฟล์ …');
+      try{setExp('กำลังเตรียมไฟล์ …');const c24=csBossPair(cases)||[];const p=await csBuildDeck(cases,setExp,{compareIds:(cmpSel.length>=2?cmpSel:(c24.length===2?c24.map(c=>c.id):[]))});setExp('กำลังบันทึกไฟล์ …');
         await p.writeFile({fileName:'CaseStudy_งานตอกเสาเข็ม_'+new Date().toISOString().slice(0,10)+(cases.length===1?'_'+cases[0].title.slice(0,20):'')+'.pptx'});
       }catch(e){alert('ส่งออก PowerPoint ไม่สำเร็จ: '+e.message);}
       setExp('');};
@@ -9429,7 +9431,7 @@ window.__dataReady.then(data => {
         <div><div style={{fontSize:24,fontWeight:800,color:'#1a2540'}}>Case Study งานตอกเสาเข็ม</div>
           <div style={{fontSize:14,color:'#64748b',marginTop:2}}>เคสจริงจากหน้างาน — ปัญหา สาเหตุ การแก้ไข และบทเรียน{list.length?' · '+shown.length+' เรื่อง · ความเสียหายรวม '+n0(totDmg)+' บาท':''}</div></div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-          {shown.length>1&&<button onClick={()=>{if(cmpMode){setCmpMode(false);setCmpSel([]);return;}setCmpMode(true);const a2=list.find(x=>x.seq===2),a4=list.find(x=>x.seq===4);if(a2&&a4){setCmpSel([a2.id,a4.id]);setCmpOpen(true);}else setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
+          {shown.length>1&&<button onClick={()=>{if(cmpMode){setCmpMode(false);setCmpSel([]);return;}setCmpMode(true);const bp=csBossPair(list),a2=bp&&bp[0],a4=bp&&bp[1];if(a2&&a4){setCmpSel([a2.id,a4.id]);setCmpOpen(true);}else setCmpSel([]);}} style={{border:'1px solid '+(cmpMode?'#1f3a5f':'#cbd5e1'),background:cmpMode?'#1f3a5f':'#fff',color:cmpMode?'#fff':'#475569',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>⚖ เทียบเคส</button>}
           {cmpMode&&cmpSel.length>=2&&<button onClick={()=>setCmpOpen(true)} style={{border:'none',background:'#c2410c',color:'#fff',borderRadius:8,padding:'7px 14px',cursor:'pointer',fontSize:14,fontWeight:700}}>ดูตารางเทียบ ({cmpSel.length})</button>}
           {shown.length>0&&<ExpBtn cases={shown} label={'ส่งออก PowerPoint รวม '+shown.length+' เรื่อง'}/>}
           {canEdit&&!missing&&list.length>1&&<button onClick={renumber} title="เรียงเลขเคสใหม่ให้ตรงกับลำดับกลุ่มปัญหา" style={{border:'1px solid #cbd5e1',background:'#fff',color:'#334155',borderRadius:10,padding:'10px 16px',cursor:'pointer',fontSize:14}}>🔢 จัดเลขเคสใหม่ตามกลุ่ม</button>}
@@ -9466,12 +9468,12 @@ window.__dataReady.then(data => {
       </div>}
       {cmpOpen&&(()=>{const sel=cmpSel.map(id=>list.find(x=>x.id===id)).filter(Boolean);
         const rows=[['กลุ่มปัญหา',c=>c.category],['งาน / ลูกค้า',c=>[c.customer,c.site].filter(Boolean).join(' · ')],['ช่วงเวลา',c=>c.period||fmtDate(c.case_date)],['ปัญหา',c=>c.problem],['ถามทำไม',c=>(c.whys||[]).filter(Boolean).map((w,i)=>'ทำไมที่ '+(i+1)+': '+w).join('\n')],['วิเคราะห์ / สาเหตุ',c=>c.cause],['การแก้ไข',c=>c.action],['ผลลัพธ์',c=>c.result],['ความเสียหาย',c=>c.damage_amount!=null?n0(c.damage_amount)+' บาท':''],['บทเรียน',c=>c.lesson]];
-        const isBoss=sel.length===2&&sel.map(c=>c.seq).sort().join()==='2,4';
+        const bossP=sel.length===2?csBossPair(sel):null;const isBoss=!!bossP;
         const kick='เทียบเคส '+sel.map(c=>c.seq!=null?c.seq:c.title).join(' กับ เคส ');
         const hdTh={background:'#23282d',color:'#fff',padding:'12px 14px',textAlign:'center',fontSize:20,fontWeight:800,border:'1px solid #e8eaed'};
         const lab={padding:'14px 12px',fontWeight:800,color:'#5b6572',fontSize:17,verticalAlign:'middle',border:'1px solid #e8eaed',width:180};
         const bossRows=[['อาการ',['เสาเฟลเยอะ','เสาเฟลเยอะ'],{}],['จุดที่ใช้แยกสาเหตุ',['Blow count สูงราว 2 เท่า','เฟลเยอะที่ปั้นจั่นตัวเดียว'],{}],['สาเหตุ',['ดินแข็ง','ทีมตอก'],{fontSize:28,fontWeight:800,color:'#c0502d'}],['เพิ่ม strength',['✓  หาย','✕  ยังเฟล'],{fontSize:21,fontWeight:800}]];
-        const c2=sel.find(c=>c.seq===2),c4=sel.find(c=>c.seq===4);
+        const [c2,c4]=bossP||[];
         return <div onClick={()=>setCmpOpen(false)} style={{position:'fixed',inset:0,background:'rgba(15,23,42,.6)',zIndex:300,overflowY:'auto',padding:'30px 16px'}}>
           <div onClick={e=>e.stopPropagation()} style={{maxWidth:1100,margin:'0 auto',background:'#fff',borderRadius:14,padding:'22px 26px',boxShadow:'0 20px 60px rgba(0,0,0,.3)'}}>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:10}}><div><div style={{fontSize:14.5,fontWeight:800,color:'#c0502d'}}>{kick}</div>
