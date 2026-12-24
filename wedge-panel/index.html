@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="RMC Design">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="app-version" content="20261224062525">
+<meta name="app-version" content="20261224062601">
 <script>
 // หน้านี้ถูกเบราว์เซอร์เก็บแคชได้ถึง 10 นาที: เช็กเลขเวอร์ชันจากเซิร์ฟเวอร์ ถ้าไม่ตรงให้โหลดใหม่ (ครั้งเดียวต่อเวอร์ชัน)
 (function(){
@@ -45,7 +45,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20261224062525">
+<link rel="stylesheet" href="css/app.css?v=20261224062601">
 </head>
 <body>
 <div id="login" hidden></div>
@@ -75,21 +75,21 @@
 <div class="btns"><button type="button" class="pri" id="plRun">จัดวางตามจำนวนที่ใส่</button><button type="button" class="pri" id="plFill">วางให้เต็มแผ่น (อัตโนมัติ)</button></div>
 <p class="hint">"วางให้เต็มแผ่น" = ให้โปรแกรมหาเองว่าแผ่นเดียวใส่ได้สูงสุดกี่ชิ้น แล้วใส่จำนวนให้ (หลายแบบ = คงสัดส่วนตามจำนวนที่ใส่)</p>
 <p class="hint" id="plMsg"></p>
-</aside>
-<main class="plmain">
-<fieldset><legend>3) ผลการจัดวาง</legend><div id="plOut"></div></fieldset>
-<fieldset><legend>4) ส่งออกไฟล์ตัด (DXF)</legend>
+<fieldset><legend>3) ส่งออกไฟล์ตัด (DXF)</legend>
 <div hidden id="plExpOpts">
 <label class="chk"><input type="checkbox" id="plFrames" checked> ใส่เส้นกรอบแผ่น + กรอบออฟเซ็ต (คนละเลเยอร์ SHEET / OFFSET)</label><label class="chk"><input type="checkbox" id="plVert" checked> ส่งออกแนวตั้ง (กว้าง 1524 × สูง 6096)</label><label class="chk"><input type="checkbox" id="plLabels"> ใส่เลขลำดับชิ้น (เลเยอร์ LABEL)</label>
 </div>
 <div class="btns"><button type="button" class="pri" id="plExp" disabled>ส่งออก DXF แผ่นนี้</button><button type="button" id="plExpAll" disabled>ส่งออกทุกแผ่น</button></div>
 <p class="hint">เส้นตัดอยู่เลเยอร์ CUT • ลำดับตัด: ไล่ซ้าย→ขวาเป็นแถบ ในแต่ละชิ้นตัดรูในก่อน วงนอกทีหลัง • ก่อนใช้งานจริงตรวจในโปรแกรมตัดอีกครั้ง</p>
 </fieldset>
-<fieldset><legend>5) บันทึกงานนี้</legend>
+<fieldset><legend>4) บันทึกงานนี้</legend>
 <label for="plJobName">ชื่องาน</label><input id="plJobName" type="text" placeholder="เช่น I-26 มอก. 150 ชิ้น">
 <div class="btns"><button type="button" class="pri" id="plSave">บันทึกงานนี้</button><button type="button" id="plSaveFile">ดาวน์โหลดเป็นไฟล์ (.json)</button><button type="button" id="plOpenFileBtn">เปิดจากไฟล์</button><input type="file" id="plOpenFile" accept=".json" hidden></div>
-<p class="hint">กด "บันทึกงานนี้" แล้วงานจะขึ้นในรายการ "งานที่บันทึกไว้" ด้านซ้ายบน (เก็บในเครื่องนี้) • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรกด "ดาวน์โหลดเป็นไฟล์" เก็บอีกชุด</p>
+<p class="hint">กด "บันทึกงานนี้" แล้วงานจะขึ้นในรายการ "งานที่บันทึกไว้" ด้านบนสุด (เก็บในเครื่องนี้) • ล้างข้อมูลเบราว์เซอร์แล้วจะหาย จึงควรกด "ดาวน์โหลดเป็นไฟล์" เก็บอีกชุด</p>
 </fieldset>
+</aside>
+<main class="plmain">
+<fieldset><legend>ผังการจัดวาง</legend><div id="plOut"></div></fieldset>
 </main>
 </div>
 </div>
@@ -265,6 +265,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script type="module" src="js/ui.js?v=20261224062525"></script>
+<script type="module" src="js/ui.js?v=20261224062601"></script>
 </body>
 </html>
