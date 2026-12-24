@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224063030";
-import { download } from "./pdf.js?v=20261224063030";
-import { esc } from "./draw2d.js?v=20261224063030";
+import { parseDxf, makePart, splitParts, scalePrims, nest, nestFill, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224063126";
+import { download } from "./pdf.js?v=20261224063126";
+import { esc } from "./draw2d.js?v=20261224063126";
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ["#4f8fd8", "#e08a3c", "#5fb37a", "#b36fc9", "#d65f6b", "#c9b43b", "#4bb5b5", "#8c8c99"];
@@ -32,7 +32,7 @@ async function loadFiles(files) {
       const act = designs.filter((d) => d.qty > 0), parts = act.map((d) => ({ ...d.part, qty: d.qty, _d: d }));
       if (parts.length) { result = nest(parts, { ...opts(), autoAngle: false, timeMs: 300, maxSheets: 1 }); result.parts = parts; cur = 0; renderResult(); }
     } catch (e) { result = null; }
-    setTimeout(fill, 300); // วางให้เต็มแผ่นอัตโนมัติหลังแสดงชิ้นงาน
+    if (designs.length === 1) setTimeout(fill, 300); // ไฟล์เดียว = วางเต็มแผ่นให้เอง • หลายไฟล์ (งานผสม) = ไม่แตะจำนวน รอให้กดเอง
   }
 }
 
