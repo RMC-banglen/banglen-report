@@ -499,6 +499,7 @@ function finalize(res, parts, o) {
       const it = { ...it0, xmm: it0.xmm - mx, ymm: it0.ymm - my }, part = parts[it.p]; let all = []; part.loops.forEach((l) => { all = all.concat(rotPts(l, it.ang)); }); const bb = bboxOf(all);
       return { part: it.p, n: it.n, ang: it.ang, dx: it.xmm - bb.x0, dy: it.ymm - bb.y0, x: it.xmm, y: it.ymm, w: bb.w, h: bb.h };
     });
+    if (placements.length) { const dY = o.sheetH - o.margin - Math.max(...placements.map((p) => p.y + p.h)); placements.forEach((p) => { p.y += dY; p.dy += dY; }); } // ชิดขอบ y สูงสุด = ริมซ้ายของภาพแนวตั้ง
     const used = placements.reduce((a, p) => a + parts[p.part].area, 0), right = placements.reduce((a, p) => Math.max(a, p.x + p.w), 0), usedLen = Math.min(o.sheetW, right + o.margin);
     return { index: si + 1, placements, partsArea: used, usedLen, util: used / (o.sheetW * o.sheetH), utilUsed: usedLen > 0 ? used / (usedLen * o.sheetH) : 0, remnantLen: o.sheetW - usedLen };
   });
