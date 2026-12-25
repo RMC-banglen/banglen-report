@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์
 // หน้าจอแท็บ "ตัดพลาสม่า": นำเข้า DXF → จัดวางบนแผ่น 5x20 ฟุต → ดูผัง/% ใช้งาน → ส่งออก DXF
-import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, runJob, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261224074007";
-import { download } from "./pdf.js?v=20261224074007";
-import { esc } from "./draw2d.js?v=20261224074007";
+import { parseDxf, makePart, splitParts, scalePrims, rotatePrims90, nest, nestFill, runJob, ANGLE_SETS, exportDxf, placedPrims } from "./plasma.js?v=20261225025731";
+import { download } from "./pdf.js?v=20261225025731";
+import { esc } from "./draw2d.js?v=20261225025731";
 
 const $ = (id) => document.getElementById(id);
 // คำนวณหนักในเธรดแยก (หน้าไม่ค้าง) • ใช้ไม่ได้ก็คำนวณในหน้าเดิม
@@ -186,13 +186,17 @@ function renderResult() {
 
 const safeName = (s) => String(s || "plasma").replace(/[\\/:*?"<>|]/g, "_");
 // ส่งออก DXF ทุกแผ่นของผังหนึ่ง: แนวตั้ง มีกรอบแผ่น+ออฟเซ็ต ไม่ใส่เลขลำดับ
-function exportResult(res, parts, name) {
-  res.sheets.forEach((_, i) => setTimeout(() => download(`${safeName(name)}${res.sheets.length > 1 ? "-แผ่น" + (i + 1) : ""}.dxf`, new Blob([exportDxf(res, parts, i, { frames: true, labels: false, vertical: true })], { type: "application/dxf" })), i * 400));
+async function exportResult(res, parts, name) {
+  const c = await askChoice("ส่งออก DXF", "เลือกรูปแบบไฟล์", [{ v: "f", t: "มีกรอบแผ่น", pri: true }, { v: "n", t: "ไม่มีกรอบ (เฉพาะชิ้นงาน)" }, { v: "cancel", t: "ยกเลิก" }]);
+  if (c === "cancel") return false;
+  const frames = c === "f";
+  res.sheets.forEach((_, i) => setTimeout(() => download(`${safeName(name)}${res.sheets.length > 1 ? "-แผ่น" + (i + 1) : ""}.dxf`, new Blob([exportDxf(res, parts, i, { frames, labels: false, vertical: true })], { type: "application/dxf" })), i * 400));
+  return true;
 }
 function exportJob(j) {
   if (!j.result || !j.result.sheets.length) { setMsg("งานนี้ยังไม่มีผังที่วางแล้ว", true); return; }
   const ds = j.designs.map((x) => ({ name: x.name, part: makePart(x.name, x.prims, 1) })), parts = j.act.map((i, k) => ({ ...ds[i].part, qty: j.partQty[k] }));
-  exportResult(j.result, parts, j.name); setMsg("ส่งออก DXF ของงาน \"" + j.name + "\" แล้ว");
+  exportResult(j.result, parts, j.name).then((ok) => { if (ok) setMsg("ส่งออก DXF ของงาน \"" + j.name + "\" แล้ว"); });
 }
 
 // ───── บันทึก/เปิดงาน (เก็บในเครื่อง + ดาวน์โหลดเป็นไฟล์ได้) ─────
@@ -271,7 +275,7 @@ export function initPlasma() {
   ["plSW", "plSH"].forEach((id) => $(id).addEventListener("input", syncPreset)); syncPreset();
   $("plCfgBtn").onclick = () => { const s = $("plSettings"), show = s.hidden; s.hidden = !show; $("plCfgBtn").textContent = show ? "⚙ ซ่อนการตั้งค่า" : "⚙ ตั้งค่า (แสดง/ซ่อน)"; };
   ["plSW", "plSH", "plMargin", "plGap"].forEach((id) => { $(id).addEventListener("change", () => stale("เปลี่ยนค่าตั้ง")); });
-  $("plSave").onclick = saveJob; $("plBarSave").onclick = saveJob; $("plBarEdit").onclick = startEdit; $("plBarExit").onclick = exitEdit; $("plBarExp").onclick = () => { if (!result || !result.sheets || !result.sheets.length) return; const jb = curJobId ? readJobs().find((x) => x.id === curJobId) : null; exportResult(result, result.parts, (jb && jb.name) || $("plJobName").value.trim() || designs[0].name); setMsg("ส่งออก DXF ของผังที่แสดงอยู่แล้ว"); }; renderJobs();
+  $("plSave").onclick = saveJob; $("plBarSave").onclick = saveJob; $("plBarEdit").onclick = startEdit; $("plBarExit").onclick = exitEdit; $("plBarExp").onclick = () => { if (!result || !result.sheets || !result.sheets.length) return; const jb = curJobId ? readJobs().find((x) => x.id === curJobId) : null; exportResult(result, result.parts, (jb && jb.name) || $("plJobName").value.trim() || designs[0].name).then((ok) => { if (ok) setMsg("ส่งออก DXF ของผังที่แสดงอยู่แล้ว"); }); }; renderJobs();
   $("plSaveFile").onclick = () => { if (!designs.length) { setMsg("ยังไม่มีชิ้นงานให้บันทึก", true); return; } const name = $("plJobName").value.trim() || designs[0].name, j = snapshot(name); download(name.replace(/[\\/:*?"<>|]/g, "_") + ".plasma.json", new Blob([JSON.stringify(j)], { type: "application/json" })); };
   $("plOpenFileBtn").onclick = () => $("plOpenFile").click();
   $("plOpenFile").onchange = async (e) => { const f = e.target.files[0]; e.target.value = ""; if (!f) return; try { const j = JSON.parse(await f.text()); if (!j.designs) throw new Error("ไม่ใช่ไฟล์งานตัดพลาสม่า"); if (await guardUnsaved()) restore(j); } catch (err) { setMsg("เปิดไฟล์ไม่ได้: " + err.message, true); } };
