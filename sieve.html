@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-11-24c';
+var APP_VERSION='2026-12-25a';
 (function(){
   var check=function(){
     fetch(location.pathname+'?_ck='+Date.now(),{cache:'no-store',headers:{Range:'bytes=0-2047'}})
@@ -91,7 +91,7 @@ const SB=supabase.createClient(
 function todayISO(){return new Date().toISOString().slice(0,10);}
 
 // โทเคน Telegram อยู่ใน Google Apps Script ไม่ใช่ในหน้านี้ (หน้านี้เป็น public)
-// จึงยิงไปบอก GAS ให้ส่งแจ้งเตือนแทน เฉพาะตอนผลไม่ผ่านเกณฑ์
+// จึงยิงไปบอก GAS ให้ส่งแจ้งเตือนแทน ตอนผลไม่ผ่าน และแจ้งผลผ่านของทราย/หินด้วย
 const ALERT_URL='https://script.google.com/macros/s/AKfycbzyu-ZNgAu9Rxof-PP-JVG6wmKfw1nSnbr75novSi3VbThXxwBfUvZjKrs1OuuW3617/exec';
 function alertFail(payload){
   try{
@@ -246,6 +246,8 @@ function SandForm(){
         bad_sieves:failSieves.map(r=>r.label+' ('+r.pass.toFixed(1)+'%)').join(', '),test_date:f.test_date,source:f.sand_source});
     else if(fm!=null&&(fm<FM_MIN||fm>FM_MAX))
       alertFail({test:'sand_fm',fm:fm.toFixed(2),lo:FM_MIN,hi:FM_MAX,test_date:f.test_date,source:f.sand_source});
+    else if(fm!=null)   // ผ่านทุกข้อ → แจ้งผลผ่านด้วย (kind ใหม่ GAS เก่าไม่รู้จักจะเงียบไปเอง)
+      alertFail({test:'sand_fm_ok',fm:fm.toFixed(2),lo:FM_MIN,hi:FM_MAX,loss_pct:chk.has?Math.abs(chk.pct).toFixed(2):'',test_date:f.test_date,source:f.sand_source});
     setDone(true);
   };
 
@@ -703,7 +705,7 @@ function SiltForm(){
       silt_pct:pct,note:f.note||''}]);
     setSaving(false);
     if(error){setErr('บันทึกไม่สำเร็จ: '+error.message);return;}
-    if(!ok) alertFail({test:'sand_silt',method:f.method,pct:pct,max_pct:maxPct,
+    alertFail({test:ok?'sand_silt_ok':'sand_silt',method:f.method,pct:pct,max_pct:maxPct,
       sand_mm:isWash?'':sand,silt_mm:isWash?'':silt,
       w_before:isWash?wb:'',w_after:isWash?wa:'',
       test_date:f.test_date,source:f.sand_source});
@@ -827,7 +829,7 @@ function StoneForm(){
     setSaving(false);
     if(error){setErr('บันทึกไม่สำเร็จ: '+error.message);return;}
     const bad=live.rows.filter(r=>r.pass<r.lo-0.05||r.pass>r.hi+0.05);
-    if(bad.length) alertFail({test:'stone',size:f.stone_size,
+    alertFail({test:bad.length?'stone':'stone_ok',size:f.stone_size,
       detail:bad.map(r=>r.label).join(', '),test_date:f.test_date,source:f.stone_source});
     setDone(true);
   };

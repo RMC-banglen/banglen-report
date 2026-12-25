@@ -1027,6 +1027,18 @@ function notifyMaterialFail(d) {
       if (d.pan_pct && Number(d.pan_pct) > 5) L.push('ถาดล่างสูง: <b>' + d.pan_pct + '%</b> (ปกติ ≲ 3%)');
       if (d.fm) L.push('ค่า FM: ' + d.fm + '  (เกณฑ์ ' + d.lo + '–' + d.hi + ')');
       L.push('<i>ให้ทดสอบซ้ำ — ตรวจความแห้งของตัวอย่าง การชั่งถาดล่างจริง และตะแกรงล้น</i>');
+    } else if (d.test === 'sand_fm_ok') {
+      L.push('🟢 <b>ขนาดคละทราย ผ่าน ✅</b>');
+      L.push('ค่า FM: <b>' + d.fm + '</b>  (เกณฑ์ ' + d.lo + '–' + d.hi + ')');
+      if (d.loss_pct) L.push('ชั่งหายตอนร่อน ' + d.loss_pct + '% (ไม่เกิน 0.3%)');
+    } else if (d.test === 'sand_silt_ok') {
+      var isWashOk = d.method === 'wash';
+      L.push('🟢 <b>ฝุ่นในทราย ผ่าน ✅</b>');
+      L.push('วิธี: ' + (isWashOk ? 'ล้างตะแกรง #200' : 'เขย่าขวด'));
+      L.push('ปริมาณฝุ่น: <b>' + d.pct + '%</b>  (เกณฑ์ไม่เกิน ' + d.max_pct + '%)');
+    } else if (d.test === 'stone_ok') {
+      L.push('🟢 <b>ขนาดคละหิน ผ่าน ✅</b>');
+      L.push('หิน ' + esc(d.size || '') + ' — ตะแกรงอยู่ในเกณฑ์ทุกตัว');
     } else if (d.test === 'stone') {
       L.push('⚠️ <b>ขนาดคละหิน ไม่ผ่านเกณฑ์</b>');
       L.push('หิน ' + esc(d.size || '') + ' — ตะแกรงที่หลุดเกณฑ์: <b>' + esc(d.detail || '-') + '</b>');
