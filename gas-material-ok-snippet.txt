@@ -1,6 +1,3 @@
-// วางบล็อกนี้ในฟังก์ชัน notifyMaterialFail ของ Apps Script (concrete)
-// วางก่อนบรรทัด  } else if (d.test === 'stone') {   แล้ว Deploy > Manage deployments > New version
-
     } else if (d.test === 'sand_fm_ok') {
       L.push('🟢 <b>ขนาดคละทราย ผ่าน ✅</b>');
       L.push('ค่า FM: <b>' + d.fm + '</b>  (เกณฑ์ ' + d.lo + '–' + d.hi + ')');
