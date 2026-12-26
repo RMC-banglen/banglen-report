@@ -1,6 +1,6 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // คำนวณข้อมูลแบบเสาเข็ม (ไม่แตะ DOM): แบ่งท่อน เลือกลวด/เหล็กเดือยตามความยาว ปลอกเกลียว บ่า เหล็กเสริมพิเศษ
-import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261225025731";
+import { PILE_SECTIONS, SHOULDER_STD } from "./pile-data.js?v=20261226072621";
 
 const r2 = (v) => Math.round(v * 100) / 100;
 export const m2 = (v) => r2(v).toFixed(2);
@@ -129,11 +129,42 @@ export const MICRO_LEN = 1.5; // ความยาวท่อนไมโค�
 export const MAX_SEG = 30; // ไมโครไพล์: ท่อนต่อกันได้สูงสุด
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export const microSpiral = (s, len) => ({ ...s, endLen: Math.min(s.endLen, r2(len * 0.27)), nearLen: 0, midStep: s.nearStep }); // ท่อนสั้น: ปลายใช้ระยะโซนหัวของหน้าตัดนั้น ส่วนที่เหลือใช้ระยะโซนถัดจากหัว (ไม่มีโซนกลาง)
+// ลวดบน/ล่างไม่เท่ากัน (เสาบ่า): cw = { t4, b4, t5, b5 } จำนวนลวด 4 มม./5 มม. แถวบน/ล่าง
+export function cwNorm(cw) {
+  if (!cw) return null;
+  const n = (v) => Math.max(0, Math.min(20, Math.floor(+v || 0))), o = { t4: n(cw.t4), b4: n(cw.b4), t5: n(cw.t5), b5: n(cw.b5) };
+  return o.t4 + o.b4 + o.t5 + o.b5 > 0 ? o : null;
+}
+export function cwText(cw) { // เช่น "บน 2-ล่าง 5 (5mm.)" หรือ "บน 2x4mm.+2x5mm. ล่าง 10x5mm."
+  const row = (n4, n5) => (n4 && n5 ? n4 + "x4mm.+" + n5 + "x5mm." : n4 ? n4 + "x4mm." : n5 ? n5 + "x5mm." : "0");
+  const o4 = cw.t4 + cw.b4, o5 = cw.t5 + cw.b5;
+  if (o4 === 0 || o5 === 0) return `บน ${cw.t4 + cw.t5}-ล่าง ${cw.b4 + cw.b5} (${o4 ? 4 : 5}mm.)`;
+  return `บน ${row(cw.t4, cw.t5)} ล่าง ${row(cw.b4, cw.b5)}`;
+}
+// ตำแหน่งลวดแบบกำหนดเอง: ต่อแถวไม่เกิน 7 เส้น (ห่าง 35 มม. ลดลงตามจำนวน) เกินนั้นขึ้นแถวที่สองถัดเข้าไป • ลวด 4 มม. อยู่ริมนอกก่อน
+export function customLayout(cw, B = 220) {
+  const hb = B / 2, yw = hb - 35, xe = hb - 35, w4 = [], w5 = [], rowsX = { top: [], bot: [] };
+  const xsOf = (m) => (m <= 0 ? [] : m === 1 ? [0] : m === 2 ? [-xe, xe] : [...Array(m)].map((_, i) => (i - (m - 1) / 2) * Math.min(35, (2 * xe) / (m - 1))));
+  const row = (n4, n5, y, key) => {
+    const m = n4 + n5, m1 = Math.min(7, m), m2 = m - m1, sgn = Math.sign(y);
+    [[m1, y, 0], [m2, y - sgn * 35, 1]].forEach(([k, yy, second]) => {
+      if (!k) return;
+      const xs = xsOf(k), ord = xs.map((x, i) => [x, i]).sort((p, q) => Math.abs(q[0]) - Math.abs(p[0]) || p[1] - q[1]);
+      const take4 = second ? Math.max(0, n4 - m1) : Math.min(n4, k);
+      ord.forEach(([x], j) => { (j < take4 ? w4 : w5).push([x, yy]); });
+      if (!second) rowsX[key] = xs.slice().sort((p, q) => p - q);
+    });
+  };
+  row(cw.t4, cw.t5, -yw, "top"); row(cw.b4, cw.b5, yw, "bot");
+  const per = Math.max(rowsX.top.length, rowsX.bot.length);
+  return { w4, w5, n4: cw.t4 + cw.b4, n5: cw.t5 + cw.b5, std: false, per, bl: Math.ceil(per / 2), br: Math.floor(per / 2), pitch: 35, cyv: 35, exv: 35, custom: true, cw, topX: rowsX.top, botX: rowsX.bot };
+}
 export function planPile(input) {
   const sec = PILE_SECTIONS[input.section];
   const warn = [];
   if (!sec) return { sec: null, pieces: [], rows: [], warn: ["ยังไม่มีข้อมูลหน้าตัดนี้"], title: "" };
   const joint = input.joint !== false;
+  const cw = +input.shoulder > 0 && sec.shoulder !== false && !input.full ? cwNorm(input.cw) : null, WL = (rule, ...a) => (rule && rule.cw ? customLayout(rule.cw, sec.geo ? sec.geo.B : 220) : wireLayout(...a));
   const full = !!input.full;
   const L = r2(+input.L || 0);
   let pieces = [], micro = false, segN = 0;
@@ -159,6 +190,7 @@ export function planPile(input) {
       return { full: false, len, mid: r2(len - ends), rule, spiral: micro ? s : undefined };
     });
   }
+  if (cw) pieces.forEach((p) => { p.rule = { ...(p.rule || {}), w4: cw.t4 + cw.b4, w5: cw.t5 + cw.b5, cw }; });
   const shortIdx = pieces.reduce((bi, p, i) => (p.len < pieces[bi].len ? i : bi), 0) + 1; // ไม่ได้เลือกท่อน = ท่อนสั้นที่สุดก่อน (เท่ากัน = ท่อนบน)
   // เหล็กเสริมพิเศษ: ความยาวว่าง = ยาวเท่าท่อน
   const extras = (full || sec.extras === false ? [] : input.extras || []).filter((e) => +e.d > 0 && +e.n > 0).map((e) => ({ d: +e.d, n: Math.floor(+e.n), pieces: +e.pieces < 0 ? "all" : +e.pieces > 0 ? Math.floor(+e.pieces) : (input.pieces > 1 ? shortIdx : "all"), len: +e.len > 0 ? r2(+e.len) : null }));
@@ -174,7 +206,7 @@ export function planPile(input) {
   const grp = (keyFn) => { const m = new Map(); pieces.forEach((p, i) => { const k = keyFn(p); if (!m.has(k)) m.set(k, { key: k, idx: [], first: p }); m.get(k).idx.push(i); }); return [...m.values()].sort((a, b) => (a.first.extras.length > 0) - (b.first.extras.length > 0)); };
   let cfgs = full ? [] : grp((p) => wk(p) + "#" + ek(p)), manyCfg = false;
   if (cfgs.length > 2) { cfgs = grp((p) => (p.extras.length ? ek(p) : "")); manyCfg = true; if (cfgs.length > 2) cfgs = [cfgs[0], { key: "rest", idx: cfgs.slice(1).flatMap((g) => g.idx), first: cfgs[1].first }]; }
-  const configs = cfgs.map((g, i) => ({ letter: "AB"[i], idx: g.idx, wires: wk(g.first), extras: g.first.extras, rule: g.first.rule || null, layout: g.first.rule ? wireLayout(g.first.rule.w4, g.first.rule.w5, sec.geo ? sec.geo.B : 220, !!(sec.geo && sec.geo.sq), sec.geo && sec.geo.wl, sec.geo && (sec.geo.two ? "two" : sec.geo.pat), sec.geo && sec.geo.p4, sec.fac && !sec.geo.sq ? sec.geo : undefined) : null, simple: manyCfg }));
+  const configs = cfgs.map((g, i) => ({ letter: "AB"[i], idx: g.idx, wires: wk(g.first), extras: g.first.extras, rule: g.first.rule || null, layout: g.first.rule ? WL(g.first.rule, g.first.rule.w4, g.first.rule.w5, sec.geo ? sec.geo.B : 220, !!(sec.geo && sec.geo.sq), sec.geo && sec.geo.wl, sec.geo && (sec.geo.two ? "two" : sec.geo.pat), sec.geo && sec.geo.p4, sec.fac && !sec.geo.sq ? sec.geo : undefined) : null, simple: manyCfg }));
   configs.forEach((cf) => cf.idx.forEach((i) => { pieces[i].cfg = cf.letter; }));
   const kinds = { A: true, B: configs.length > 1 };
   // บ่า: อ้างระยะจากหัวเสา (ท่อนบน)
@@ -200,7 +232,7 @@ export function planPile(input) {
   const xl = (e) => { if (e.len) return `x${m2(e.len)}m.`; if (full) return "xLm."; const ls = [...new Set(pieces.filter((p) => p.extras.includes(e)).map((p) => p.len))]; return `x${ls.map(m2).join("/")}m.`; };
   const xt = extras.map((e) => `${e.n}-DB${e.d}${xl(e)}`).join(" ");
   if (micro) jt = `micropile ${segN} ท่อนต่อเชื่อม`;
-  const title = `PC.PILE ${sz}x${lenTxt}m. (${jt})${xt ? " " + xt : ""}${shoulder ? ` มีบ่าที่ระยะ${m2(shoulder.at)}m.` : ""} ${sec.std}`;
-  const r0 = pieces[0] && pieces[0].rule, layout = r0 ? wireLayout(r0.w4, r0.w5, sec.geo ? sec.geo.B : 220, !!(sec.geo && sec.geo.sq), sec.geo && sec.geo.wl, sec.geo && (sec.geo.two ? "two" : sec.geo.pat), sec.geo && sec.geo.p4, sec.fac && !sec.geo.sq ? sec.geo : undefined) : null;
+  const title = `PC.PILE ${sz}x${lenTxt}m. (${jt})${xt ? " " + xt : ""}${shoulder ? ` มีบ่าที่ระยะ${m2(shoulder.at)}m.` : ""}${cw ? " ลวด " + cwText(cw) : ""} ${sec.std}`;
+  const r0 = pieces[0] && pieces[0].rule, layout = r0 ? WL(r0, r0.w4, r0.w5, sec.geo ? sec.geo.B : 220, !!(sec.geo && sec.geo.sq), sec.geo && sec.geo.wl, sec.geo && (sec.geo.two ? "two" : sec.geo.pat), sec.geo && sec.geo.p4, sec.fac && !sec.geo.sq ? sec.geo : undefined) : null;
   return { sec: micro && pieces[0] ? { ...sec, spiral: pieces[0].spiral } : sec, micro, segN, full, joint, pieces, extras, kinds, configs, layout, shoulder, rows, warn, title, L, project: input.project || {} };
 }

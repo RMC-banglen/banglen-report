@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261225025731";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261225025731";
-import { m2, wireLayout } from "./pile-calc.js?v=20261225025731";
+import { pilePoly, esc } from "./draw2d.js?v=20261226072621";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261226072621";
+import { m2, wireLayout } from "./pile-calc.js?v=20261226072621";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -144,7 +144,7 @@ export function sectionA(plan, cx, cy, s, simple, ex = [], letter = "A", pcSame 
   const legend = [];
   if (simple) legend.push([null, "PC.WIRE ดูตาราง"]);
   else if (pcSame) legend.push([null, "PC.WIRE เหมือน A-A"]);
-  else { if (lay.n4) legend.push([symW4, `${lay.n4}-PC.WIRE 4mm.`]); if (lay.n5) legend.push([symW5, `${lay.n5}-PC.WIRE 5mm.`]); }
+  else { const cwT = (a, b) => (lay.custom ? ` (บน${a}/ล่าง${b})` : ""), c = lay.cw || {}; if (lay.n4) legend.push([symW4, `${lay.n4}-PC.WIRE 4mm.${cwT(c.t4, c.b4)}`]); if (lay.n5) legend.push([symW5, `${lay.n5}-PC.WIRE 5mm.${cwT(c.t5, c.b5)}`]); }
   ex.forEach((e) => {
     // ความยาวเหล็ก: ระบุเอง = ตามนั้น • เต็มท่อน = ความยาวของท่อนที่ใช้เหล็กนี้ ถ้าหลายท่อนยาวไม่เท่ากัน = "เต็มท่อน" (ดูความยาวในภาพด้านข้าง)
     const ls = [...new Set(plan.pieces.filter((p) => p.extras && p.extras.includes(e) && p.len && (!p.cfg || p.cfg === letter)).map((p) => p.len))];
@@ -172,8 +172,12 @@ function wiresDetail(cx, cy, s, lay = wireLayout(4, 2)) {
   // ใส่ระยะ 0.035 ทุกช่วงตามตำแหน่งลวดจริง (สลับความสูงตัวเลขไม่ให้ชนกัน)
   const pp = lay.pitch || 35, off = (i) => (i === 0 ? 0 : EXv + pp * (i - 1)); // ตำแหน่งลวดที่ i = 35 + pp×i จากขอบ
   const chain = (x0c, dir, n, yd, yRef, below) => { let o2 = ""; if (n < 2) return o2; const pp = lay.pitchS && lay.pitchS !== lay.pitch && n === lay.br ? lay.pitchS : lay.pitch || 35, off = (i) => (i === 0 ? 0 : EXv + pp * (i - 1)); /* ฝั่งที่มีลวดน้อยกว่า (5 เส้น = 3+2) ห่าง 0.070 */ /* ลวดเส้นเดียวในฝั่ง ไม่ลงระยะแนวนอน (เหมือนแบบ I-22) */ for (let i = 0; i < n; i++) o2 += dimS(X(x0c + dir * off(i)), X(x0c + dir * (EXv + pp * i)), yd, yRef, (i % 2) * 9, below, i === 0 ? (EXv / 1000).toFixed(3) : (pp / 1000).toFixed(3)); return o2; };
-  o += chain(-HBv, 1, nl, y0 - 26, Y(-W35), false) + chain(HBv, -1, nr, y0 - 26, Y(-W35), false);
-  o += chain(-HBv, 1, nr, y1 + 26, Y(W35), true) + chain(HBv, -1, nl, y1 + 26, Y(W35), true);
+  const chainRow = (xs, yd, yRef, below) => { let o2 = ""; const pts = [-HBv, ...xs, HBv]; for (let i = 0; i < pts.length - 1; i++) o2 += dimS(X(pts[i]), X(pts[i + 1]), yd, yRef, (i % 2) * 9, below, (Math.abs(pts[i + 1] - pts[i]) / 1000).toFixed(3)); return o2; };
+  if (lay.custom) o += chainRow(lay.topX, y0 - 26, Y(-W35), false) + chainRow(lay.botX, y1 + 26, Y(W35), true);
+  else {
+    o += chain(-HBv, 1, nl, y0 - 26, Y(-W35), false) + chain(HBv, -1, nr, y0 - 26, Y(-W35), false);
+    o += chain(-HBv, 1, nr, y1 + 26, Y(W35), true) + chain(HBv, -1, nl, y1 + 26, Y(W35), true);
+  }
   const vd = (xd, ya, yb, ref) => L(ref, ya, xd + 5, ya, 0.6) + L(ref, yb, xd + 5, yb, 0.6) + dimV(xd, ya, yb, "") + T(xd + 7, (ya + yb) / 2 + 3.5, (CYv / 1000).toFixed(3), { size: ft, anchor: "start" });
   o += vd(x1 + 28, y0, Y(-W35), x1);
   o += `<g>${dimV(x0 - 28, Y(W35), y1, "")}${L(x0, Y(W35), x0 - 33, Y(W35), 0.6)}${L(x0, y1, x0 - 33, y1, 0.6)}${T(x0 - 35, (Y(W35) + y1) / 2 + 3.5, (CYv / 1000).toFixed(3), { size: ft, anchor: "end" })}</g>`;

@@ -277,3 +277,4 @@ select optgroup{font-weight:700;color:var(--muted);font-style:normal}
 #plFile{width:100%;font-size:1rem;color:var(--muted,#9aa)}
 #plFile::file-selector-button{background:#2f5fd0;color:#fff;border:0;border-radius:10px;padding:16px 22px;font-size:1.15rem;font-weight:700;cursor:pointer;margin-right:12px}
 #plFile::file-selector-button:hover{background:#3b6fe6}
+.pcwt{border-collapse:collapse}.pcwt th,.pcwt td{padding:3px 6px;text-align:left;font-weight:400}.pcwt input{width:72px}

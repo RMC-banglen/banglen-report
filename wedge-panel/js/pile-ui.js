@@ -1,15 +1,15 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // หน้าจอแท็บ "แบบเสาเข็ม": ฟอร์ม → พรีวิวแบบ → ส่งออก PDF A4 (ไม่เก็บลงฐานข้อมูล จำร่างในเครื่อง)
-import { planPile, autoSplit, m2 } from "./pile-calc.js?v=20261225025731";
-import { pileSheet } from "./pile-draw.js?v=20261225025731";
-import { PILE_SECTIONS } from "./pile-data.js?v=20261225025731";
-import { download } from "./pdf.js?v=20261225025731";
-import { esc } from "./draw2d.js?v=20261225025731";
-import { getSession, canEdit } from "./auth.js?v=20261225025731";
-import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261225025731";
-import { db } from "./db.js?v=20261225025731";
-import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt } from "./pile-struct.js?v=20261225025731";
-import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261225025731";
+import { planPile, autoSplit, m2, cwNorm, cwText } from "./pile-calc.js?v=20261226072621";
+import { pileSheet } from "./pile-draw.js?v=20261226072621";
+import { PILE_SECTIONS } from "./pile-data.js?v=20261226072621";
+import { download } from "./pdf.js?v=20261226072621";
+import { esc } from "./draw2d.js?v=20261226072621";
+import { getSession, canEdit } from "./auth.js?v=20261226072621";
+import { nextPileCode, savePileJob, listPileJobs, deleteProject, getProject, markRequestDrawn, newRequestData, createRequest, setRequestStatus, deleteRequest, updateRequest, reqSpecTxt, REQ_NEXT, REQ_BACK } from "./db.js?v=20261226072621";
+import { db } from "./db.js?v=20261226072621";
+import { structCalc, calcPage1, calcPage2, dividerPage, coverPage, sortPiles, pieceLensOf, exTxt, cwOpts } from "./pile-struct.js?v=20261226072621";
+import { askList, parseRequest, parseExtras, TEMPLATE, blowSheet, jobLabel } from "./pile-req.js?v=20261226072621";
 
 const $ = (id) => document.getElementById(id);
 const DKEY = "wp-pile-draft", MKEY = "wp-mode";
@@ -34,6 +34,7 @@ function read() {
     split: pieces >= 2 && sp.length === pieces && sp.every((v) => v > 0) ? sp : null,
     extras: extras.map((e) => ({ ...e })),
     shoulder: $("psh").checked ? num("pshAt") : 0,
+    cw: $("psh").checked && $("pcwOn").checked ? cwNorm({ t4: num("pcw4t"), b4: num("pcw4b"), t5: num("pcw5t"), b5: num("pcw5b") }) : null,
     blow: { W: num("pW"), Qa: num("pQa"), H: num("pH"), W2: num("pW2"), H2: num("pH2") },
     project: { pj: $("ppj").value.trim(), ow: $("pow").value.trim(), lo: $("plo").value.trim() },
     _raw: { micro: isMicro(), splits: splits.slice(0, pieces), shOn: $("psh").checked, shAt: $("pshAt").value, pt: radio("pt"), pn: String(pnVal()) },
@@ -74,7 +75,7 @@ function syncUi() {
   const mc = isMicro(); $("pmBox").hidden = full; $("pLbox").hidden = full; $("pnBox").hidden = full || mc; $("plSplit").hidden = full || mc || pnVal() < 2;
   if ($("pmHint")) { const L0 = num("pL"), n0 = Math.round(L0 / 1.5), ok = L0 > 0 && Math.abs(n0 * 1.5 - L0) < 1e-6; $("pmHint").style.color = mc && L0 > 0 && !ok ? "#c00000" : ""; $("pmHint").textContent = !mc ? "ติ๊กเมื่อเสาเป็นท่อนสั้นละ 1.5 ม. ต่อกัน (ความยาวรวมต้องหาร 1.5 ลงตัว)" : !(L0 > 0) ? "ใส่ความยาวรวม" : ok ? `${L0} ม. = ${n0} ท่อน × 1.5 ม.` : `${L0} ม. หาร 1.5 ไม่ลงตัว — ใกล้สุด ${Math.max(3, Math.floor(L0 / 1.5) * 1.5)} หรือ ${Math.ceil(L0 / 1.5) * 1.5} ม.`; } renderSplitRows(); $("pjHint").textContent = full ? "" : (pnVal() >= 2 ? "เสา 2 ท่อนขึ้นไป มีหัวต่อเชื่อม (แผ่นเหล็กและเหล็กเดือย) ทุกรอยต่อ" : "ท่อนเดี่ยว ไม่มีหัวต่อเชื่อม");
   const sc = PILE_SECTIONS[$("psec").value], noSh = !(sc && sc.shoulder); if (noSh) $("psh").checked = false; $("pshBox").hidden = full || noSh; // บ่ามีเฉพาะหน้าตัดที่มีแบบบ่า
-  $("pxBox").hidden = full || (sc && sc.extras === false); $("pshAtBox").hidden = !$("psh").checked || full || noSh;
+  $("pxBox").hidden = full || (sc && sc.extras === false); $("pshAtBox").hidden = !$("psh").checked || full || noSh; $("pcwBox").hidden = !$("psh").checked || full || noSh; $("pcwFields").hidden = !$("pcwOn").checked;
   if (mc) $("pxBox").hidden = true; // ไมโครไพล์ (ท่อนสั้น 1.5 ม.) ไม่มีเหล็กเสริมพิเศษ • เสาโรงงานใส่ได้เหมือน มอก.
   if ($("pwBox")) { const hasW = !!(sc && sc.rules.some((x) => x.wires)); $("pwBox").hidden = full || !hasW; if (!hasW) $("pWires").value = ""; } // I-15 โรงงาน: เลือกลวด 3 หรือ 4 เส้น
   const L = num("pL");
@@ -159,14 +160,14 @@ const blowItems = (inp) => { const b = inp.blow, base = blowItem(inp), two = b.W
 
 // ---- วางข้อความคำขอ → รายการเสา → PDF ทั้งชุด ----
 function pileInputOf(p, project) {
-  return { section: p.section, wires: p.wires || "", full: false, L: p.L, pieces: p.pieces, joint: p.pieces >= 2, split: p.split, extras: (p.extras || []).map((e) => ({ ...e })), shoulder: p.shoulder || 0, project, blow: { W: p.W, Qa: p.Qa, H: p.H, W2: p.W2, H2: p.H2 } };
+  return { section: p.section, wires: p.wires || "", full: false, L: p.L, pieces: p.pieces, joint: p.pieces >= 2, split: p.split, extras: (p.extras || []).map((e) => ({ ...e })), shoulder: p.shoulder || 0, cw: p.cw || null, project, blow: { W: p.W, Qa: p.Qa, H: p.H, W2: p.W2, H2: p.H2 } };
 }
 function loadPile(p, project) {
   const mic = p.pieces > 1 && Array.isArray(p.split) && p.split.length === p.pieces && p.split.every((v) => Math.abs(v - 1.5) < 1e-9); if ($("pMicro")) $("pMicro").checked = mic;
   pnManual = true; $("psec").value = p.section; $("pL").value = p.L; $("pnS").value = mic ? "1" : String(Math.min(4, p.pieces)); if ($("pWires")) $("pWires").value = p.wires ? String(p.wires) : "";
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   splits = p.split ? p.split.map(String) : []; extras = (p.extras || []).map((e) => ({ d: +e.d || 12, n: +e.n || 4, len: +e.len || 0, pieces: +e.pieces || 0 })); active = p;
-  $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : "";
+  $("psh").checked = (p.shoulder || 0) > 0; $("pshAt").value = p.shoulder > 0 ? p.shoulder : ""; { const c = cwNorm(p.cw); $("pcwOn").checked = !!c; $("pcw4t").value = c ? c.t4 : ""; $("pcw4b").value = c ? c.b4 : ""; $("pcw5t").value = c ? c.t5 : ""; $("pcw5b").value = c ? c.b5 : ""; }
   $("pW").value = p.W || ""; $("pQa").value = p.Qa || ""; $("pH").value = p.H || ""; $("pW2").value = p.W2 || ""; $("pH2").value = p.H2 || ""; $("pRig2").hidden = !(p.W2 > 0 || p.H2 > 0); $("pRig2Add").hidden = !$("pRig2").hidden;
   $("ppj").value = project.pj; $("pow").value = project.ow; $("plo").value = project.lo;
   $("plRows").dataset.n = ""; renderExtras(); render();
@@ -382,7 +383,7 @@ function fromTracker(r) {
 // แจ้งเตือนข้อที่ควรถามกลับฝ่ายที่ขอ + ปุ่มคัดลอกข้อความถามกลับ (วางกลับในไลน์ได้เลย)
 function showAsks(notes, project) {
   const box = $("preqAsk"); if (!box) return;
-  const asks = askList(project, notes, queue, (p) => { try { return structCalc({ secKey: p.section, pieceLens: pieceLensOf(p), Qa: p.Qa, wires: p.wires }); } catch (e) { return null; } });
+  const asks = askList(project, notes, queue, (p) => { try { return structCalc({ secKey: p.section, pieceLens: pieceLensOf(p), Qa: p.Qa, wires: p.wires, opts: cwOpts(p) }); } catch (e) { return null; } });
   box.innerHTML = "";
   if (!asks.length) return;
   const d = document.createElement("div"); d.className = "al w"; d.style.margin = "6px 0";
@@ -419,15 +420,15 @@ const editable = () => canEdit(getSession());
 function syncActive() {
   if (!active || !queue.includes(active)) return;
   const i = read();
-  Object.assign(active, { section: i.section, wires: i.wires || "", L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, kind: i.section[0], sizeCm: +i.section.slice(1) });
+  Object.assign(active, { section: i.section, wires: i.wires || "", L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, cw: i.cw || null, kind: i.section[0], sizeCm: +i.section.slice(1) });
 }
-const slim = (p) => ({ section: p.section, wires: p.wires || "", L: p.L, pieces: p.pieces, split: p.split || null, W: p.W, Qa: p.Qa, H: p.H, W2: p.W2 || 0, H2: p.H2 || 0, extras: p.extras || [], shoulder: p.shoulder || 0 });
+const slim = (p) => ({ section: p.section, wires: p.wires || "", L: p.L, pieces: p.pieces, split: p.split || null, W: p.W, Qa: p.Qa, H: p.H, W2: p.W2 || 0, H2: p.H2 || 0, extras: p.extras || [], shoulder: p.shoulder || 0, cw: cwNorm(p.cw) });
 const projectNow = () => ({ pj: $("ppj").value.trim(), ow: $("pow").value.trim(), lo: $("plo").value.trim() });
 function jobPiles() {
   syncActive();
   if (queue.length) return queue.filter((p) => !p.errs.length && PILE_SECTIONS[p.section]).map(slim);
   const i = read();
-  return i.full || !i.L || !i.section ? [] : [slim({ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder })];
+  return i.full || !i.L || !i.section ? [] : [slim({ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, cw: i.cw })];
 }
 const jobSnap = () => JSON.stringify({ project: projectNow(), piles: jobPiles() });
 const isDirty = () => { const p = projectNow(); return (p.pj || jobPiles().length) && jobSnap() !== lastSaved; };
@@ -523,7 +524,7 @@ async function deleteJob() {
 function resetJob() {
   queue = []; active = null; curJobId = null; curCode = null; curReq = null;
   $("preq").value = ""; $("preqList").innerHTML = ""; $("preqMsg").textContent = "";
-  ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pW2", "pH2", "pshAt"].forEach((id) => { $(id).value = ""; }); $("pRig2").hidden = true; $("pRig2Add").hidden = false;
+  ["ppj", "pow", "plo", "pL", "pW", "pQa", "pH", "pW2", "pH2", "pshAt", "pcw4t", "pcw4b", "pcw5t", "pcw5b"].forEach((id) => { $(id).value = ""; }); $("pcwOn").checked = false; $("pRig2").hidden = true; $("pRig2Add").hidden = false;
   pnManual = false; $("psec").value = ""; $("psh").checked = false; $("pnS").value = "1"; if ($("pMicro")) $("pMicro").checked = false; splits = []; extras = [];
   const pt = document.querySelector('input[name="pt"][value="len"]'); if (pt) pt.checked = true;
   $("plRows").dataset.n = ""; renderExtras(); // ล้างทุกช่อง เริ่มงานใหม่ต้องว่างทั้งหมด
@@ -543,7 +544,7 @@ async function pdfBook() {
   syncActive();
   const b = $("bPileBook"), msg = $("pileMsg"), project = projectNow();
   let piles = queue.length ? queue.filter((p) => !p.errs.length && PILE_SECTIONS[p.section]) : [];
-  if (!queue.length) { const i = read(); if (!i.full && i.L && i.section) piles = [{ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, errs: [] }]; }
+  if (!queue.length) { const i = read(); if (!i.full && i.L && i.section) piles = [{ section: i.section, wires: i.wires, L: i.L, pieces: i.pieces, split: i.split, W: i.blow.W, Qa: i.blow.Qa, H: i.blow.H, W2: i.blow.W2, H2: i.blow.H2, extras: i.extras, shoulder: i.shoulder, cw: i.cw, errs: [] }]; }
   if (!piles.length) { msg.textContent = "ใส่ข้อมูลเสาก่อน (หน้าตัดและความยาว)"; return; } // Qa ไม่บังคับ: ไม่มีค่า blow = ได้แค่รายการคำนวณกับแบบ
   piles = sortPiles(piles); b.disabled = true;
   try {
@@ -553,7 +554,7 @@ async function pdfBook() {
     let n = 0; const step = () => { msg.textContent = "กำลังสร้างรูปเล่ม… " + (++n) + "/" + total; };
     step(); await addPage(doc, coverPage(piles, project, logo), true, true);
     for (const p of piles) {
-      const inp = pileInputOf(p, project), plan = planPile(inp), lens = pieceLensOf(p), c = structCalc({ secKey: p.section, pieceLens: lens, Qa: p.Qa || 0, wires: p.wires });
+      const inp = pileInputOf(p, project), plan = planPile(inp), lens = pieceLensOf(p), c = structCalc({ secKey: p.section, pieceLens: lens, Qa: p.Qa || 0, wires: p.wires, opts: cwOpts(p) });
       step(); await addPage(doc, dividerPage(p), false, true);
       step(); await addPage(doc, calcPage1(p, project, c, logo, { cap: !!($("pShowCap") && $("pShowCap").checked) }), false, true);
       if (!PILE_SECTIONS[p.section].fac) { step(); await addPage(doc, calcPage2(p, project, c, logo), false, true); } // มาตรฐานโรงงาน: ไม่แสดงเหล็กปลอก/หัวเชื่อม
@@ -596,6 +597,7 @@ function fileTag(inp) {
   // เสาต่อเชื่อมธรรมดา (2-3 ท่อน) ไม่ใส่ในชื่อไฟล์ มีเฉพาะไมโครไพล์ • เหล็กเสริมบอกความยาวด้วย เช่น "เหล็กเสริม 4-DB16x11.00ม"
   t += exTxt(inp).split("m.").join("ม");
   if (inp.shoulder > 0) t += " บ่า" + m2(inp.shoulder) + "ม";
+  if (inp.shoulder > 0 && cwNorm(inp.cw)) t += " ลวด" + cwText(cwNorm(inp.cw)).replace(/ /g, "");
   return t;
 }
 
@@ -626,7 +628,7 @@ function setMode(m) {
   try { sessionStorage.setItem(MKEY, m); } catch (e) {}
   if (pile) render();
   if (req) loadReqTab();
-  if (pla) import("./plasma-ui.js?v=20261225025731").then((x) => x.initPlasma());
+  if (pla) import("./plasma-ui.js?v=20261226072621").then((x) => x.initPlasma());
 }
 
 // เลื่อนล้อเมาส์บนช่องตัวเลขที่โฟกัสอยู่ ห้ามเปลี่ยนค่า
@@ -644,11 +646,11 @@ export function initPile() {
   renderExtras();
   $("pL").addEventListener("input", autoPieces); // ต้องมาก่อน renderExtras/sched ของช่องความยาว
   $("psec").addEventListener("change", autoPieces); // เปลี่ยนหน้าตัด: ยาวเกินท่อนเดียว → แบ่งท่อนให้อัตโนมัติ
-  ["pL", "pshAt", "ppj", "pow", "plo", "pW", "pQa", "pH", "pW2", "pH2"].forEach((id) => $(id).addEventListener("input", sched));
+  ["pL", "pshAt", "pcw4t", "pcw4b", "pcw5t", "pcw5b", "ppj", "pow", "plo", "pW", "pQa", "pH", "pW2", "pH2"].forEach((id) => $(id).addEventListener("input", sched));
   $("pRig2Add").onclick = () => { $("pRig2").hidden = false; $("pRig2Add").hidden = true; $("pW2").focus(); };
   $("pRig2Del").onclick = () => { $("pW2").value = ""; $("pH2").value = ""; $("pRig2").hidden = true; $("pRig2Add").hidden = false; render(); };
   $("pL").addEventListener("input", renderExtras); // ความยาวท่อนเปลี่ยน → ตัวเลือกท่อนของเหล็กเสริมอัปเดต
-  ["psh", "psec", "pWires"].forEach((id) => { if ($(id)) $(id).addEventListener("change", render); });
+  ["psh", "psec", "pWires", "pcwOn"].forEach((id) => { if ($(id)) $(id).addEventListener("change", render); });
   $("pnS").addEventListener("change", () => { pnManual = true; });
   document.querySelectorAll('input[name="pt"],#pnS,#pMicro').forEach((x) => x.addEventListener("change", () => { renderExtras(); render(); }));
   $("pxAdd").onclick = () => { extras.push({ d: 12, n: 4, len: 0, pieces: pnVal() > 1 ? 1 : 0 }); renderExtras(); render(); };

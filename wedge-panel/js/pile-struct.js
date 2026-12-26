@@ -1,9 +1,9 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // รายการคำนวณเสาเข็มคอนกรีตอัดแรง (สูตรจากไฟล์ Excel บริษัท "691107-01 ... I-0.35_TIS.xlsx" ชีต I-35มอก) + หน้าปก/หน้าคั่น
 // ใช้ได้ทุกหน้าตัด: เปลี่ยนค่าตามหน้าตัด (พื้นที่/โมเมนต์) ลวด PC เหล็กเดือย และเกลียว จากข้อมูลหน้าตัดใน pile-data.js
-import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261225025731";
-import { ruleFor, autoSplit, planPile } from "./pile-calc.js?v=20261225025731";
-import { esc } from "./draw2d.js?v=20261225025731";
+import { PILE_SECTIONS, TITLE_BLOCK } from "./pile-data.js?v=20261226072621";
+import { ruleFor, autoSplit, planPile, cwNorm } from "./pile-calc.js?v=20261226072621";
+import { esc } from "./draw2d.js?v=20261226072621";
 
 export const FC = 350, FCI = 250, RH = 75, ES_MOD = 2000000; // ksc
 const AREA_RB = { 6: 0.283, 9: 0.636, 12: 1.131 }; // เหล็กเส้นกลม RB (SR24, fy 2400) ตร.ซม.
@@ -37,6 +37,8 @@ const wireSteel = (n4, n5, fac) => {
 };
 
 // opts.w4/w5/Lmax ใช้ทดสอบ/กำหนดเอง ปกติไม่ใส่ (ใช้ท่อนที่ยาวที่สุดและตารางลวดของท่อนนั้น)
+// ลวดกำหนดเอง (เสาบ่า) → จำนวนลวดรวมสำหรับ structCalc opts
+export const cwOpts = (p) => { const c = p && +p.shoulder > 0 ? cwNorm(p.cw) : null; return c ? { w4: c.t4 + c.b4, w5: c.t5 + c.b5 } : {}; };
 export function structCalc({ secKey, pieceLens, Qa, wires, opts = {} }) {
   const sec = PILE_SECTIONS[secKey], pr = sectionProps(sec);
   // ความยาวตรวจแรงยก = ท่อนที่ยาวที่สุด ส่วนลวด/เหล็กเดือย = ตารางของท่อนที่ให้แรงอัดรวม (Pi) น้อยที่สุด (ตามใบคำนวณเดิม: I-18 10+11 ใช้ลวด 2/2, I-35 11+12 ใช้ลวด 2/8)
@@ -96,7 +98,7 @@ const pcsTxt = (lens) => (lens.length > 1 && new Set(lens).size === 1 && Math.ab
 export function exTxt(p) {
   if (!p.extras || !p.extras.length) return "";
   try {
-    const plan = planPile({ section: p.section, L: p.L, pieces: p.pieces, split: p.split, extras: p.extras, joint: p.pieces > 1, wires: p.wires });
+    const plan = planPile({ section: p.section, L: p.L, pieces: p.pieces, split: p.split, extras: p.extras, joint: p.pieces > 1, wires: p.wires, shoulder: p.shoulder, cw: p.cw });
     if (!plan.extras.length) return "";
     return " เหล็กเสริม " + plan.extras.map((e) => { const ls = [...new Set(plan.pieces.filter((q) => q.extras.includes(e)).map((q) => q.len))]; return e.n + "-DB" + e.d + "x" + (e.len ? [e.len] : ls).map(m2).join("/") + "m."; }).join(" ");
   } catch (err) { return ""; }
