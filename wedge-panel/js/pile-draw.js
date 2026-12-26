@@ -1,8 +1,8 @@
 // © 2569 นุกูล ยอดเทียน — สร้างเพื่อบริษัท ร่วมมิตรคอนกรีต(บางเลน) จำกัด สงวนลิขสิทธิ์ ใช้ภายในบริษัทเท่านั้น ห้ามคัดลอกหรือเผยแพร่โดยไม่ได้รับอนุญาต
 // วาดแบบเสาเข็มไอ (A4 แนวนอน) เป็น SVG สตริง — ตามรูปแบบแบบ RMC (NOT TRUE SCALE)
-import { pilePoly, esc } from "./draw2d.js?v=20261226073046";
-import { TITLE_BLOCK } from "./pile-data.js?v=20261226073046";
-import { m2, wireLayout } from "./pile-calc.js?v=20261226073046";
+import { pilePoly, esc } from "./draw2d.js?v=20261226073350";
+import { TITLE_BLOCK } from "./pile-data.js?v=20261226073350";
+import { m2, wireLayout } from "./pile-calc.js?v=20261226073350";
 
 const W = 1188, H = 840, INK = "#111";
 const f1 = (n) => Math.round(n * 10) / 10;
@@ -672,7 +672,7 @@ export function pileSheet(plan, logoHref = "assets/logo.png") {
   const tx = (W / 2) * (1 - k);
   let o = `<defs><pattern id="stipple" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="0.8" fill="#222"/><circle cx="4.5" cy="4.5" r="0.8" fill="#222"/></pattern></defs>`;
   o += `<rect width="${W}" height="${H}" fill="#fff"/><rect x="20" y="20" width="1148" height="800" fill="none" stroke="${INK}" stroke-width="1.8"/>`;
-  o += L(20, 62, 1168, 62, 1.4) + T(W / 2, 48, plan.title, { size: 22, weight: 400 }); // ชื่อแบบอยู่ในกรอบหัวแบบเต็มความกว้าง
+  o += L(20, 62, 1168, 62, 1.4) + T(W / 2, 48, plan.title, { size: Math.min(22, Math.floor((1120 / (Array.from(plan.title).filter((ch) => !/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/.test(ch)).length * 0.56)) * 10) / 10), weight: 400 }); // ชื่อแบบอยู่ในกรอบหัวแบบเต็มความกว้าง
   o += `<g transform="translate(${f1(tx)},${top}) scale(${k.toFixed(4)})">${g}</g>`;
   o += tb.svg + titleBlock(plan, logoHref, lay);
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" style="background:#fff;display:block">${o}</svg>`;
