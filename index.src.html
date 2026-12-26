@@ -7,7 +7,7 @@
 <script>
 // iOS เก็บหน้าเว็บไว้ใน cache พอขึ้นโค้ดใหม่เครื่องเดิมจะยังเปิดของเก่า
 // จึงโหลดแค่ 2KB แรกของไฟล์ตัวเองมาเทียบเลขเวอร์ชัน ถ้าไม่ตรงก็โหลดใหม่ให้เอง
-var APP_VERSION='2026-12-24j';
+var APP_VERSION='2026-12-26a';
 (function(){
   // เพิ่งเปิดหน้า: ถ้าเจอเวอร์ชันใหม่ โหลดใหม่ให้ทันที (ยังไม่มีงานค้างอยู่)
   // เปิดค้างไว้แล้วสลับกลับมา: ไม่รีเฟรชเอง (กันงานที่กำลังทำอยู่หาย เช่น กรอกฟอร์ม/กำลังตรวจ PDF) แต่ขึ้นแถบให้กดรีเฟรชเอง
@@ -788,27 +788,38 @@ function LineChart({categories,series,targets=[],height=300,unit='',decimals=0,y
   if(showValues&&boxedLabels&&W>0){
     const lbls=[];
     series.forEach((s)=>{s.data.forEach((v,i)=>{if(v==null||(s.dashed&&!s.showLabel))return;lbls.push({xi:i,cx:x(i),cy:y(v)-16,py:y(v),amp:(s.amps&&s.amps[i]!=null)?s.amps[i]:null,color:s.color,text:fmt(v,decimals),danger:isBad(v,s),pass:isGood(v,s)});});});
-    const byXi={};
-    lbls.forEach((l,idx)=>{if(!byXi[l.xi])byXi[l.xi]=[];byXi[l.xi].push({...l,idx});});
-    const NEEDED=28; // box height(17) + gap(11)
-    Object.values(byXi).forEach(grp=>{
-      if(grp.length<=1)return;
-      grp.sort((a,b)=>a.cy-b.cy); // ascending cy = higher on screen = higher value
-      if(grp.length===2){
-        // place upper label above its data point, lower label below its data point
-        // cy was initialized as y(v)-16, so y(v) = cy+16
-        const yPt0=grp[0].cy+16, yPt1=grp[1].cy+16;
-        grp[0].cy=yPt0-26; // box bottom = yPt0-23 (clears dot+line above)
-        grp[1].cy=yPt1+24; // box top = yPt1+10 (clears dot+line below)
-        if(grp[1].cy-grp[0].cy<NEEDED){const mid=(grp[0].cy+grp[1].cy)/2;grp[0].cy=mid-NEEDED/2;grp[1].cy=mid+NEEDED/2;}
-      } else {
-        for(let iter=0;iter<60;iter++){let ok=true;for(let i=1;i<grp.length;i++){if(grp[i].cy-grp[i-1].cy<NEEDED){const mid=(grp[i].cy+grp[i-1].cy)/2;grp[i-1].cy=mid-NEEDED/2;grp[i].cy=mid+NEEDED/2;ok=false;}}if(ok)break;}
-      }
-      grp.forEach(l=>{lbls[l.idx]={...lbls[l.idx],cy:Math.max(pad.t+10,Math.min(pad.t+iH-8,l.cy))};});
+    // จัดตำแหน่งป้ายโดยลองหลายตำแหน่งรอบจุด (บน/ล่าง/ข้างซ้าย-ขวา) แล้วเลือกที่ไม่ทับสัญลักษณ์ ป้ายอื่น และเส้น
+    // เดิมจัดได้ดีแค่ 2 ป้ายต่อวัน ตั้งแต่ 3 ป้ายขึ้นไปแค่ดันห่างกัน จนป้ายไปทับสัญลักษณ์ของอีกเส้น
+    const marks=[];    // สัญลักษณ์ทุกจุดของทุกเส้น (กันพื้นที่ ±7px)
+    series.forEach(s=>s.data.forEach((v,i)=>{if(v!=null)marks.push({x:x(i),y:y(v)});}));
+    const segs=[];     // จุดตัวอย่างบนเส้นเชื่อม ห่างกัน ~5px ไว้เลี่ยงไม่ให้ป้ายขวางเส้น
+    series.forEach(s=>{for(let i=1;i<s.data.length;i++){const a=s.data[i-1],b=s.data[i];if(a==null||b==null)continue;const x1=x(i-1),y1=y(a),x2=x(i),y2=y(b);const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)/5));for(let k=0;k<=n;k++)segs.push({x:x1+(x2-x1)*k/n,y:y1+(y2-y1)*k/n});}});
+    const rectOf=(l,cy,dx)=>{const tw=l.text.length*6.8+10;const rx=Math.max(pad.l,Math.min(l.cx-tw/2+dx,W-pad.r-tw));
+      let top=cy-14,bot=cy+3;
+      if(l.amp!=null){if(cy>l.py)bot=cy+17;else top=cy-27;}   // ตัวเลขแอมป์ที่แปะใต้/เหนือป้าย
+      return {x1:rx,x2:rx+tw,y1:top,y2:bot};};
+    const inter=(a,b)=>Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1))*Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1));
+    const placed=[];
+    const order=lbls.map((l,idx)=>idx).sort((a,b)=>lbls[a].xi-lbls[b].xi||lbls[a].py-lbls[b].py);   // ซ้าย→ขวา ค่าสูงก่อน
+    order.forEach(idx=>{
+      const l=lbls[idx];const tw=l.text.length*6.8+10;
+      const cands=[];
+      for(let k=0;k<4;k++){cands.push({cy:l.py-16-k*19,dx:0},{cy:l.py+24+k*19,dx:0});}   // บน/ล่าง ห่างขึ้นทีละ 19px
+      if(l.amp==null){cands.splice(2,0,{cy:l.py+5.5,dx:tw/2+10},{cy:l.py+5.5,dx:-(tw/2+10)});}   // ข้างขวา/ซ้ายของจุด (ป้ายแอมป์ไม่วางข้าง)
+      let best=null;
+      cands.forEach((c,ci)=>{
+        const R=rectOf(l,c.cy,c.dx);let sc=ci*0.6;   // ชอบตำแหน่งใกล้จุดก่อน
+        marks.forEach(m=>{if(Math.abs(m.x-(R.x1+R.x2)/2)<(R.x2-R.x1)/2+7&&m.y>R.y1-7&&m.y<R.y2+7)sc+=100;});   // ทับสัญลักษณ์
+        placed.forEach(p=>{const o=inter(R,p);if(o>0)sc+=60+o*0.05;});   // ทับป้ายอื่น
+        let ln=0;segs.forEach(sg=>{if(sg.x>R.x1&&sg.x<R.x2&&sg.y>R.y1&&sg.y<R.y2)ln++;});sc+=ln*1.2;   // ขวางเส้น
+        if(R.y1<2||R.y2>pad.t+iH+3)sc+=200+Math.max(2-R.y1,R.y2-(pad.t+iH+3),0);   // หลุดขอบกราฟ
+        if(!best||sc<best.sc)best={sc,c,R};
+      });
+      lbls[idx]={...l,cy:best.c.cy,dx:best.c.dx};placed.push(best.R);
     });
     boxEls=lbls.map((l,idx)=>{
       const tw=l.text.length*6.8+10;
-      const rx=Math.max(pad.l, Math.min(l.cx-tw/2, W-pad.r-tw));
+      const rx=Math.max(pad.l, Math.min(l.cx-tw/2+(l.dx||0), W-pad.r-tw));
       const tx=rx+tw/2;
       return <g key={'bl'+idx}>
         <rect x={rx} y={l.cy-14} width={tw} height={17} rx="3" fill={l.danger?'#fff3f3':l.pass?'#f0fae8':'white'} stroke={l.color} strokeWidth="1.8"/>
@@ -5381,7 +5392,15 @@ window.__dataReady.then(data => {
         db.from('concrete_results').select('*').order('sample_date'),
         db.from('materials_daily').select('*').order('id')
       ]).then(([cr,mr])=>{
-        const data=(cr.data||[]).map(r=>cubeFixAvg(r.formula_name==null?r:{...r,formula_name:normFormula(r.formula_name)}));
+        const data0=(cr.data||[]).map(r=>cubeFixAvg(r.formula_name==null?r:{...r,formula_name:normFormula(r.formula_name)}));
+        // สูตรเดียวกันที่พิมพ์เว้นวรรคต่างกัน (เช่น "PCE T1" กับ "PCET1") รวมเป็นชื่อเดียว — รวมเฉพาะเมื่อมีทั้งสองแบบอยู่จริงในข้อมูล
+        // ส่วนต่อท้ายที่เป็นสูตรแยกจริง (NP315 CK, NP360 P) ถ้าไม่มีแบบติดกันอยู่คู่ จะไม่ถูกแตะ · ใช้ชื่อแบบไม่เว้นวรรคเป็นหลัก
+        const fCount={};data0.forEach(r=>{if(r.formula_name)fCount[r.formula_name]=(fCount[r.formula_name]||0)+1;});
+        const fGroups={};Object.keys(fCount).forEach(n=>{const k=n.replace(/\s+/g,'').toUpperCase();(fGroups[k]=fGroups[k]||[]).push(n);});
+        const fCanon={};Object.values(fGroups).forEach(g=>{if(g.length<2)return;
+          const best=g.find(n=>!/\s/.test(n))||g.slice().sort((a,b)=>fCount[b]-fCount[a])[0];
+          g.forEach(n=>{if(n!==best)fCanon[n]=best;});});
+        const data=data0.map(r=>fCanon[r.formula_name]?{...r,formula_name:fCanon[r.formula_name]}:r);
         const mats=mr.data||[];
         setRows(data);
         setMaterials(mats);
